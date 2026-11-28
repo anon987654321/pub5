@@ -323,11 +323,13 @@ module Operator
 
     # Stops at the first failure: the later checks load the same code, and the
     # first message is the one the operator needs.
-    def run(root:, rehearse: true, runner: method(:capture))
+    def run(root:, rehearse: true, runner: method(:capture), out: $stdout)
       results = []
       steps(root, rehearse, runner).each do |name, step|
+        out.puts("preflight0: #{name} started")
         results << step.call
         results.last.name = name
+        out.puts("preflight0: #{name} #{results.last.ok ? "passed" : "failed"}")
         break unless results.last.ok
       end
       results
@@ -531,7 +533,7 @@ module Operator
 
         preflight_word = "VPS_DEPLOY_SKIP_PREFLIGHT=1 I_UNDERSTAND_FAST_DEPLOY=1"
       else
-        results = run(root:, runner:)
+        results = run(root:, runner:, out:)
         out.puts(report(results))
         return [false, "preflight failed on #{sha[0, 9]}; nothing was sent to the box"] unless results.all?(&:ok)
 
