@@ -482,9 +482,12 @@ class TestBootModelPin < Minitest::Test
   def test_a_saved_cloud_model_is_never_pinned_in_local_only_mode
     agent = FakeAgent.new(saved: "grok-cli:sonnet", router: FakeRouter.new(reachable: true))
     agent.local_only = true
+    agent.chain = %w[ollama:gemma3:4b llama-cli:gguf]
 
-    assert_equal %w[free/a free/b], agent.routed_models
-    assert_equal "agy:gemini-3.8-flash-medium", agent.model_for(operation: :semantic_law)
+    assert_equal %w[ollama:gemma3:4b llama-cli:gguf], agent.routed_models
+    # LOCAL_ONLY outranks the operation's preferred lane: semantic_law asks for
+    # agy, a cloud lane, so the local chain head answers instead.
+    assert_equal "ollama:gemma3:4b", agent.model_for(operation: :semantic_law)
   end
 
   def test_the_reachability_probe_runs_once_per_agent
