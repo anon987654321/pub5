@@ -273,7 +273,7 @@ module Master
             row[:command] = Array(payload.fetch(:command)).first(3).map(&:to_s)
           else
             status = payload.fetch(:status)
-            row[:exitstatus] = status.exitstatus
+            row[:exitstatus] = status&.exitstatus
             row[:timed_out] = payload.fetch(:timed_out) == true
           end
           append_event("fix_child_#{state}", row, run_id: @current_run_id)

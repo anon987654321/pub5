@@ -57,6 +57,10 @@ module Master
       # on_stdout: receives each chunk of the first output stream as it is read, so a caller can show a
       # reply while the child is still writing it; the whole output is still returned at the end.
       def run_capture(opener, cmd, timeout, opts, raise_on_timeout: false)
+        started = nil
+        exited = false
+        status = nil
+        timed_out = false
         stdin_data, binmode, env, spawn_opts = split_opts(opts)
         on_stdout = spawn_opts.delete(:on_stdout)
         on_start = spawn_opts.delete(:on_start)
@@ -80,9 +84,16 @@ module Master
           exited = { pid: wait_thr.pid, status:, timed_out: }
           on_exit&.call(exited)
           notify_fix_child(observer, :exited, exited)
+          exited = true
           raise TimeoutError.new("process timed out after #{timeout}s", result:) if timed_out && raise_on_timeout
 
           result
+        end
+      ensure
+        if started && !exited
+          terminal = { pid: started.fetch(:pid), status: nil, timed_out: true }
+          on_exit&.call(terminal)
+          notify_fix_child(observer, :exited, terminal)
         end
       end
       private_class_method :run_capture
