@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.20 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.21 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -17,7 +17,7 @@
 #   ruby mov.rb --stall-timeout SEC
 #   ruby mov.rb --jobs N             download N titles at once (default 2)
 #   ruby mov.rb --dead-after SEC     drop a stream with no data after SEC (default 600)
-#   ruby mov.rb --max-mb 1200         ignore releases larger than 1200MB
+#   ruby mov.rb --max-mb 1200        ignore releases larger than 1200MB
 #   ruby mov.rb --peer-grace SEC     drop a magnet with no peers after SEC (default 90; 0 disables)
 #   ruby mov.rb --dead-attempts N    stop a title after N dead swarms (default 2)
 #   ruby mov.rb --dead-budget SEC    stop a title after SEC spent in dead swarms (default 1200)
@@ -34,6 +34,10 @@
 # Scores come from Wikidata; --require-rating rejects unrated titles.
 # IMDb IDs identify films but IMDb ratings are never used.
 # Content screening is based on available metadata, not the video itself.
+#
+# Output follows The Elements of Style: active voice, positive form, concrete
+# nouns, parallel lines, no needless words. A line names its device, then the
+# event.
 #
 # Optional env:
 #   MOV_DEST=~/Downloads
@@ -73,7 +77,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.20"
+MOV_VERSION = "8.21"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -329,13 +333,12 @@ class State
     end
     return if changed.zero?
     save
-    say("db0: #{changed} incomplete legacy records made retryable; files preserved")
+    say("db0: #{count_of(changed, 'incomplete record')} back in the queue; files untouched")
   end
 
-  # A completed record is only true while its file exists. Radarr calls this
-  # the missing state. mov keeps the record but stops tracking it as present,
-  # so a film deleted to reclaim disk is not downloaded over and over; --reset-all
-  # makes it fetchable again.
+  # A completed record stays true only while its file exists. Radarr calls this
+  # the missing state. mov keeps the record and stops treating it as present, so
+  # a film deleted for space stays deleted; --reset-all fetches it again.
   def reconcile_missing!
     return unless File.directory?(ROOT)
     moved = 0
@@ -359,8 +362,8 @@ class State
     save
   end
 
-  # A completed file that is not where mov left it may have been renamed by
-# hand, so look for its stem in the same directory before calling it missing.
+  # A completed file that leaves its place may have been renamed by hand, so
+  # look for its stem in the same directory before calling it missing.
 def relocated_path(path)
   dir  = File.dirname(path)
   return nil unless File.directory?(dir)
@@ -756,7 +759,7 @@ def best_streams(streams, limit: PICK_ATTEMPTS)
   scored = streams.filter_map { |s| score_stream(s) }.sort_by { |s| -s["_score"] }
   if $max_mb
     capped = scored.select { |s| within_size_cap?(s) }
-    say("release0: every release is over the #{$max_mb}MB cap") if capped.empty? && scored.any?
+    say("release0: all releases exceed the #{$max_mb}MB cap") if capped.empty? && scored.any?
     scored = capped
   end
   # A release with no listed seed costs the peer grace and returns nothing.
@@ -929,7 +932,7 @@ class Aria2
     uri = URI("http://127.0.0.1:#{@port}/jsonrpc")
     http = Net::HTTP.new(uri.host, uri.port, nil)
     # aria2 serves JSON-RPC from the same thread that writes to disk, so a busy
-    # transfer can make it mute for seconds. A 5s read timeout turned healthy
+    # transfer mutes it for seconds. A 5s read timeout turned healthy
     # 2GB downloads into "RPC unavailable after 3 checks".
     http.open_timeout = 5
     http.read_timeout = 20
@@ -1102,7 +1105,7 @@ def aria2_download(stream, hash, staging, trackers, title, stall:)
       if quiet_since.nil?
         quiet_since = now
         quiet_bytes = bytes
-        say("aria0: #{title[0, 40]} RPC interrupted; checking again")
+        say("aria0: #{title[0, 40]} RPC silent; asking again")
       elsif bytes > quiet_bytes
         # Bytes on disk are better evidence than a mute RPC socket.
         quiet_bytes = bytes
@@ -1143,7 +1146,7 @@ def aria2_download(stream, hash, staging, trackers, title, stall:)
         return [:failed, "completion did not contain a verified full video", log] if paths.empty?
         return [:ok, nil, log, paths]
       end
-      say("aria0: #{title[0, 40]} metadata complete; starting content")
+      say("aria0: #{title[0, 40]} metadata in hand; starting the download")
       gid = next_gid
       last_bytes = 0
       last_change = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -1176,7 +1179,7 @@ def aria2_download(stream, hash, staging, trackers, title, stall:)
       peers = st["connections"].to_i
       left  = metadata_drop_in(now, started, no_peer_since, peers)
       if left.positive?
-        say("aria0: #{title[0, 40]} waiting for metadata, #{count_of(peers, 'peer')}, drop in #{human_wait(left)}")
+        say("aria0: #{title[0, 40]} waits for metadata; #{count_of(peers, 'peer')}, drops in #{human_wait(left)}")
       end
       meta_gap   = [meta_gap * 2, 300].min
       meta_print = now + meta_gap
@@ -1312,11 +1315,11 @@ def download_attempt(stream, key, title, year, dest_dir, state, cache,
     end
   end
   if claim == :busy
-    say("mov0: #{title} already downloading in another worker")
+    say("mov0: #{title} runs in another worker")
     return :busy
   end
   if claim == :disk_full
-    say("disk0: skip need #{needed_gb.round(1)}GB + #{MIN_FREE_GB}GB reserve; #{(free_gb - $reserved_gb).round(1)}GB unreserved")
+    say("disk0: #{title} waits for space; needs #{needed_gb.round(1)}GB and the #{MIN_FREE_GB}GB reserve, #{(free_gb - $reserved_gb).round(1)}GB free")
     return :disk_full
   end
 
@@ -1355,7 +1358,7 @@ def run_download(stream, hash, key, title, year, dest_dir, state, cache,
     state.mark_skipped(key, { "title" => title, "year" => year })
     bytes = dir_size(staging)
     FileUtils.remove_entry(staging) if File.exist?(staging)
-    say("aria0: #{title} marked seen; staging removed (#{(bytes / 1024.0**2).round}MB)")
+    say("aria0: #{title} marked seen; staging cleared (#{(bytes / 1024.0**2).round}MB)")
     return :skipped_by_user
   end
 
@@ -1363,7 +1366,7 @@ def run_download(stream, hash, key, title, year, dest_dir, state, cache,
     moved = move_media(staging, dest_dir, title, year, stream["_res"],
                        season: season, episode: episode, verified_paths: paths)
     if moved.empty?
-      say("aria0: completion rejected; no verified video moved, staging preserved")
+      say("aria0: no verified video in staging; kept for the next try")
       return :failed
     end
     FileUtils.rm_rf(staging)
@@ -1382,14 +1385,14 @@ def run_download(stream, hash, key, title, year, dest_dir, state, cache,
 
   media_bytes = dir_size(staging)
   if $exit_now && !skip_requested?
-    say("aria0: #{title} interrupted, staging kept for resume")
+    say("aria0: #{title} interrupted; staging waits for the resume")
     return :interrupted
   end
   if media_bytes >= 1024 * 1024
-    say("aria0: failed, staging kept (#{(media_bytes / 1024.0**2).round}MB) — #{reason}") if reason
+    say("aria0: stopped at #{(media_bytes / 1024.0**2).round}MB; staging kept — #{reason}") if reason
   else
     FileUtils.rm_rf(staging)
-    say("aria0: failed — #{reason}") if reason
+    say("aria0: #{title} stopped — #{reason}") if reason
   end
   say("aria0: log #{log}") if log && File.exist?(log)
   result == :dead ? :dead : :failed
@@ -1418,13 +1421,13 @@ def attempt_streams(streams, key, title, year, dest_dir, state, cache,
                     season: nil, episode: nil, stall: DEFAULT_STALL)
   alive = drop_dead_swarms(streams, cache)
   if alive.size < streams.size
-    say("indexer0: #{title} skipping #{streams.size - alive.size} swarm(s) dead within 48h")
+    say("indexer0: #{title} skips #{count_of(streams.size - alive.size, 'swarm')} dead within 48h")
   end
   picks = alive.all? { |s| s["_direct"] } ? alive : best_streams(alive, limit: DEAD_PICK_LIMIT)
   return :no_streams if picks.empty?
 
   # Bytes already on disk are worth more than a slightly better score: resume
-  # the release that was interrupted before starting a different one.
+  # the interrupted release before starting a different one.
   picks = picks.partition { |s| staged_bytes(s) > MIN_VIDEO_BYTES }.flatten
   resumable = picks.find { |s| staged_bytes(s) > MIN_VIDEO_BYTES }
   if resumable
@@ -1482,11 +1485,11 @@ end
 def skip_reason(st)
   case st
   when "completed"   then "already have"
-  when "skipped"     then "skipped previously (--reset-skipped to retry)"
-  when "interrupted" then "skipped previously (--reset-skipped to retry)"
-  when "failed"      then "failed recently (retry in 24h or --reset-failed)"
-  when "unavailable" then "unavailable recently (retry in 7 days)"
-  when "missing"     then "file removed from disk; --reset-all to fetch it again"
+  when "skipped"     then "skipped before (--reset-skipped retries)"
+  when "interrupted" then "skipped before (--reset-skipped retries)"
+  when "failed"      then "failed today (retry in 24h, or --reset-failed)"
+  when "unavailable" then "unavailable (retry in 7 days)"
+  when "missing"     then "gone from disk; --reset-all fetches it again"
   else                    "already have"
   end
 end
@@ -1804,7 +1807,7 @@ end
 
 def process_movie(target, state, cache, dry_run, stats, stall)
   if skip_listed?(target)
-    say("mov0: skip #{target.title} (skip list)")
+    say("mov0: skip #{target.title}; on the skip list")
     return nil
   end
   if target.imdb_id.nil?
@@ -1849,7 +1852,7 @@ def process_movie(target, state, cache, dry_run, stats, stall)
   when :ok then bump(stats, :downloaded)
   when :no_streams
     bump(stats, :no_streams)
-    say("indexer0: no streams #{target.title}, retry in 7 days")
+    say("indexer0: no streams for #{target.title}; retry in 7 days")
     state.mark_unavailable(key, { "title" => target.title, "year" => target.year })
   when :interrupted, :busy
     nil
@@ -1858,10 +1861,10 @@ def process_movie(target, state, cache, dry_run, stats, stall)
     return :disk_full
   when :skipped_by_user
     bump(stats, :skipped_by_user)
-    say("mov0: skipped #{target.title} by user")
+    say("mov0: you skipped #{target.title}")
   else
     bump(stats, :failed)
-    say("aria0: failed #{target.title}")
+    say("aria0: #{target.title} failed")
     state.mark_failed(key, { "title" => target.title, "year" => target.year, "reason" => "download failed" })
   end
   nil
@@ -1869,7 +1872,7 @@ end
 
 def process_series(target, state, cache, dry_run, stats, stall)
   if skip_listed?(target)
-    say("mov0: skip #{target.title} (skip list)")
+    say("mov0: skip #{target.title}; on the skip list")
     return nil
   end
   if target.imdb_id.nil?
@@ -1936,11 +1939,11 @@ def process_series(target, state, cache, dry_run, stats, stall)
       return :disk_full
     when :skipped_by_user
       bump(stats, :skipped_by_user)
-      say("mov0: skipped #{label} by user")
+      say("mov0: you skipped #{label}")
       reset_skip
     else
       bump(stats, :failed)
-      say("aria0: failed #{label}")
+      say("aria0: #{label} failed")
       state.mark_failed(key, { "title" => label, "year" => target.year, "reason" => "download failed" })
     end
   end
@@ -1991,10 +1994,10 @@ def process_seeded_one(c, state, cache, dry_run, stats, stall)
     return :disk_full
   when :skipped_by_user
     bump(stats, :skipped_by_user)
-    say("mov0: skipped #{label} by user")
+    say("mov0: you skipped #{label}")
   else
     bump(stats, :failed)
-    say("aria0: failed #{label}")
+    say("aria0: #{label} failed")
     state.mark_failed(key, { "title" => c[:title], "year" => c[:year], "reason" => "download failed" })
   end
   nil
@@ -2074,14 +2077,14 @@ end
 def cmd_status(state, cache)
   c = state.counts
   say("mov0: #{MOV_VERSION} at #{ROOT} free #{free_gb.round(1)}GB")
-  say("state: #{c[:total]} tracks: #{c[:completed]} completed (#{(c[:bytes] / 1024.0**3).round(1)}GB), #{c[:skipped]} skipped, #{c[:failed]} failed")
+  say("state: #{c[:total]} records: #{c[:completed]} completed (#{(c[:bytes] / 1024.0**3).round(1)}GB), #{c[:skipped]} skipped, #{c[:failed]} failed")
   completed = state.all.select { |_, v| v["status"] == "completed" }.values
   if completed.any?
     last = completed.max_by { |v| v["at"].to_s }
     date = Time.parse(last["at"]).strftime("%Y-%m-%d") rescue "?"
     say("state: last #{last['title']} (#{date})")
   end
-  say("mov0: defaults source #{DEFAULT_SOURCE}, jobs #{DEFAULT_JOBS}, prefer 480/720p")
+  say("mov0: source #{DEFAULT_SOURCE}, jobs #{DEFAULT_JOBS}, prefer 480/720p")
   say("mov0: stall #{DEFAULT_STALL}s, dead #{DEFAULT_DEAD}s")
   say("tracker0: cache #{cache.get('trackers', TRACKER_TTL) ? 'present' : 'missing (--check-trackers)'}")
 end
@@ -2092,7 +2095,7 @@ def cmd_list(state)
     return
   end
   c = state.counts
-  say("db0: #{c[:total]} tracks #{c[:completed]} completed #{c[:skipped]} skipped #{c[:failed]} failed")
+  say("db0: #{c[:total]} records: #{c[:completed]} completed #{c[:skipped]} skipped #{c[:failed]} failed")
   state.all.sort_by { |_, v| v["at"].to_s }.reverse.each do |_, v|
     mb   = (v["size"].to_i / (1024.0**2)).round
     date = Time.parse(v["at"]).strftime("%Y-%m-%d") rescue "?"
@@ -2123,11 +2126,11 @@ def cmd_check(state, cache)
   stored = stored_spelling(ROOT)
   say("disk0: root stored as #{stored}") if stored != ROOT
   say("disk0: free #{free_gb.round(1)}GB")
-  say("mov0: defaults source #{DEFAULT_SOURCE}, jobs #{DEFAULT_JOBS}, prefer 480/720p")
-  say("mov0: stall #{DEFAULT_STALL}s, dead #{DEFAULT_DEAD}s, progress percent")
+  say("mov0: source #{DEFAULT_SOURCE}, jobs #{DEFAULT_JOBS}, prefer 480/720p")
+  say("mov0: stall #{DEFAULT_STALL}s, dead #{DEFAULT_DEAD}s, progress every 10%")
   c = state.counts
   say("db0: #{c[:completed]} completed #{c[:skipped]} skipped #{c[:failed]} failed")
-  say("db0: #{c[:missing]} completed file(s) missing on disk") if c[:missing].positive?
+  say("db0: #{count_of(c[:missing], 'film')} gone from disk") if c[:missing].positive?
   say("tracker0: #{TRACKERS.size} configured")
   public = cache.get("public_trackers", TRACKER_TTL)
   say("tracker0: public list #{public && public['list'].is_a?(Array) ? "#{public['list'].size} cached" : 'not fetched'}")
@@ -2915,11 +2918,11 @@ def run(argv)
   boot_banner(source, stall, jobs)
   say("mov0: ffprobe checks completed videos") if $verify
   if state.relocated_found.to_i.positive?
-    say("db0: #{state.relocated_found} completed file(s) found under a new name")
+    say("db0: #{count_of(state.relocated_found, 'film')} found under a new name")
   end
   if state.missing_found.to_i.positive?
-    say("db0: #{state.missing_found} completed file(s) missing on disk; kept out of the queue")
-    say("db0: ruby mov.rb --reset-all makes them fetchable again")
+    say("db0: #{count_of(state.missing_found, 'film')} gone from disk; kept out of the queue")
+    say("db0: mov --reset-all fetches them again")
   end
   public_trackers(cache)
 
@@ -2993,13 +2996,13 @@ def run(argv)
   run_pool(items, dry ? 1 : jobs)
 
   say("mov0: run complete")
-  say("mov0:   would #{stats[:would]}") if opts[:dry_run] && stats[:would].positive?
-  say("mov0:   downloaded #{stats[:downloaded]} (#{(state.counts[:bytes] / (1024.0**3)).round(1)}GB total)")
-  say("mov0:   skipped already-tracked #{stats[:skipped]}") if stats[:skipped].positive?
-  say("mov0:   skipped by user #{stats[:skipped_by_user]}") if stats[:skipped_by_user].positive?
-  say("mov0:   skipped no-stream #{stats[:no_streams]}") if stats[:no_streams].positive?
+  say("mov0:   would download #{stats[:would]}") if opts[:dry_run] && stats[:would].positive?
+  say("mov0:   downloaded #{stats[:downloaded]} (#{(state.counts[:bytes] / (1024.0**3)).round(1)}GB)")
+  say("mov0:   skipped #{stats[:skipped]}, already tracked") if stats[:skipped].positive?
+  say("mov0:   you skipped #{stats[:skipped_by_user]}") if stats[:skipped_by_user].positive?
+  say("mov0:   skipped #{stats[:no_streams]}, no stream") if stats[:no_streams].positive?
   say("mov0:   failed #{stats[:failed]}") if stats[:failed].positive?
-  say("mov0:   disk-full #{stats[:disk_full]}") if stats[:disk_full].positive?
+  say("mov0:   skipped #{stats[:disk_full]}, disk full") if stats[:disk_full].positive?
   say("disk0: free #{free_gb.round(1)}GB")
 
   if !opts[:dry_run] && stats[:downloaded].zero? && stats[:failed].positive?
