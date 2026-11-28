@@ -757,6 +757,11 @@ when "lint"
   changed_only = !ARGV.delete("--changed-lines").nil?
   staged = !ARGV.delete("--staged").nil?
   scanner = Master::Fix::Scanner.build(root: ROOT, agent: nil)
+  # The commit gate is deliberately deterministic: a semantic model review is
+  # evidence for /fix, never a prerequisite for committing one small repair.
+  # Without this explicit boundary Scanner#scan(:deep) still enters the
+  # semantic tier merely to conclude that no model is configured.
+  scanner.skip_semantic!
   lint = Operator::Lint.new(root: ROOT, scanner:, staged:, changed_only:)
   files = lint.targets(ARGV)
   findings = lint.findings(files)
