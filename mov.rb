@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.13 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.14 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -9,7 +9,7 @@
 #   ruby mov.rb --source all         taste + seeded
 #   ruby mov.rb "title"              explicit title
 #   ruby mov.rb --recommend --limit 20 --include-bw
-#   ruby mov.rb --stream-days 90     prioritize recent subscription catalog arrivals
+#   ruby mov.rb --stream-days 90     favour recent subscription catalog arrivals
 # Keyless streaming calendar: GoodWatch NO/US, last 14 days on first run;
 # retain dated arrivals for 90 days. Catalog arrival is not a global premiere.
 #   ruby mov.rb --dry-run
@@ -72,7 +72,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.13"
+MOV_VERSION = "8.14"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -2406,16 +2406,19 @@ def taste_rank(cands, want, terms: taste_terms)
     score = c["score"].to_f * 2 + matches.values.sum
     rating = c["rt_score"]
     score += (rating - 75) / 5.0 if rating
+    # An unknown score is not a 75% score: it is no evidence at all, and the
+    # obscure end of a streaming catalogue is where unknown scores cluster.
+    score -= 1.5 if c.key?("rt_score") && rating.nil?
     score += 0.5 if c["year"].to_i >= Time.now.year - 2
     arrival = stream_date(c["stream_date"])
-    score += 8.0 * (1 - (Date.today - arrival).to_f / ($stream_days || STREAM_DAYS)) if arrival
+    score += 4.0 * (1 - (Date.today - arrival).to_f / ($stream_days || STREAM_DAYS)) if arrival
     reasons = matches.sort_by { |term, weight| [-weight, term] }.first(4)
     reason = reasons.map { |term, weight| "#{term} (#{format('%+d', weight)})" }
     reason += [rating ? "Tomatometer #{rating}%" : "Tomatometer unknown"] if c.key?("rt_score")
     reason += Array(c["why"]).first(2)
     [c, score, reason.join(", ")]
   end
-  scored.sort_by { |c, score, _| [stream_date(c["stream_date"]) ? 0 : 1, -score, c["imdb"].to_s] }.first(want)
+  scored.sort_by { |c, score, _| [-score, c["imdb"].to_s] }.first(want)
         .map { |c, _, reason| [c, reason.empty? ? "metadata match" : reason] }
 end
 
