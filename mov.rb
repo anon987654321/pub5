@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.23 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.24 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -82,7 +82,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.23"
+MOV_VERSION = "8.24"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -259,7 +259,11 @@ end
 # A film that arrives on a streaming service this week is news whatever year it
 # was made, so arrivals get a wider window than fresh productions.
 def streaming_since
-  Time.now.year - ($stream_years || STREAM_YEARS)
+  floor = Time.now.year - ($stream_years || STREAM_YEARS)
+  # An explicit --years narrows every source, arrivals included; the default
+  # window must not shrink the arrival reach back to 2022.
+  floor = [floor, Time.now.year - $discover_years].max if $discover_years_set
+  floor
 end
 
 def streaming_year_allowed?(year)
@@ -2157,6 +2161,7 @@ def cmd_check(state, cache)
   say("disk0: free #{free_gb.round(1)}GB")
   say("mov0: source #{DEFAULT_SOURCE}, jobs #{DEFAULT_JOBS}, prefer 480/720p")
   say("mov0: stall #{DEFAULT_STALL}s, dead #{DEFAULT_DEAD}s, progress every 10%")
+  say("mov0: windows films #{discovery_since}+, arrivals #{streaming_since}+")
   c = state.counts
   say("db0: #{c[:completed]} completed #{c[:skipped]} skipped #{c[:failed]} failed")
   say("db0: #{count_of(c[:missing], 'film')} gone from disk") if c[:missing].positive?
@@ -2852,7 +2857,8 @@ def run(argv)
     o.on("--recommend", "Rank films only; no release lookups or downloads") { opts[:recommend] = true }
     o.on("--limit N", Integer, "Number of recommendations (default #{TASTE_WANT})") { |n| opts[:limit] = n }
     o.on("--stream-days N", Integer, "Recent streaming arrival window (default 90 days)") { |n| opts[:stream_days] = n }
-    o.on("--years N", Integer, "Narrow discovery window (never before #{MIN_MOVIE_YEAR})") { |n| opts[:years] = n }
+    o.on("--years N", Integer,
+         "Narrow discovery and arrival windows (never before #{MIN_MOVIE_YEAR})") { |n| opts[:years] = n }
     o.on("--stream-years N", Integer,
          "Accept a streaming arrival up to N years old (default #{STREAM_YEARS})") { |n| opts[:stream_years] = n }
     o.on("--min-rating N", Integer, "Minimum known Tomatometer percentage (default #{MIN_RT_RATING}; 0 disables)") { |n| opts[:min_rating] = n }
@@ -2891,6 +2897,7 @@ def run(argv)
   raise ArgumentError, "limit must be at most #{DISCOVER_PROBE}" if opts[:limit].to_i > DISCOVER_PROBE
   raise ArgumentError, "years must be at most 125" if opts[:years].to_i > 125
   $discover_years = opts[:years] || DISCOVER_YEARS
+  $discover_years_set = !opts[:years].nil?
   $stream_days = opts[:stream_days] || STREAM_DAYS
   $stream_years = opts[:stream_years] || STREAM_YEARS
   raise ArgumentError, "stream-days must be at most 180" if $stream_days > 180
