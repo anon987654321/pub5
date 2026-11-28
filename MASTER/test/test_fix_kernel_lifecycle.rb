@@ -333,6 +333,43 @@ class TestFixKernelLifecycle < Minitest::Test
     end
   end
 
+  def test_restart_reconciles_a_gone_child_without_an_exit_receipt
+    with_workspace do |root|
+      kernel = K.new(root:)
+      dead_pid = 2_147_483_647
+      record_orphaned_child(kernel, dead_pid)
+
+      kernel.send(:reconcile_coordinated_runs!)
+
+      receipt = kernel.verify_log!.find do |row|
+        row["kind"] == "fix_child_exited" && row["run_id"] == "orphaned-child-run"
+      end
+      assert_recovered_child_receipt(receipt)
+    end
+  end
+
+  def record_orphaned_child(kernel, pid)
+    kernel.append_event(
+      "coordinator_started", orphaned_coordinator(pid), run_id: "orphaned-child-run",
+    )
+    kernel.append_event(
+      "fix_child_started", { pid:, attempt_id: "orphan-attempt", command: %w[ruby worker] },
+      run_id: "orphaned-child-run",
+    )
+  end
+
+  def orphaned_coordinator(pid)
+    { actor: "test", host: Socket.gethostname, pid:, target: ".", max_passes: 2,
+      budget_seconds: 60, requested: false, attempt_id: "orphan-attempt" }
+  end
+
+  def assert_recovered_child_receipt(receipt)
+    assert_equal true, receipt.dig("payload", "recovered")
+    assert_equal true, receipt.dig("payload", "timed_out")
+    assert_nil receipt.dig("payload", "exitstatus")
+    assert_match(/without an exit receipt/, receipt.dig("payload", "reason"))
+  end
+
   def test_restart_reconciliation_does_not_terminalize_a_live_same_process_run
     with_workspace do |root|
       kernel = K.new(root:)

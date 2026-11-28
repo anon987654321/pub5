@@ -287,47 +287,106 @@ module Master
         # turn a possibly live peer into an apparent completed or failed run.
         def reconcile_coordinated_runs!
           events = verify_log!
-          terminal_ids = events.each_with_object({}) do |row, seen|
+          terminal_ids = terminal_attempt_ids(events)
+          events.each { |row| recover_orphaned_coordinator(row, terminal_ids) }
+          reconcile_orphaned_fix_children!(events, terminal_ids)
+          true
+        end
+
+        def terminal_attempt_ids(events)
+          events.each_with_object({}) do |row, seen|
             next unless row["kind"] == "coordinator_terminal" && row["run_id"]
 
-            terminal_payload = row["payload"].is_a?(Hash) ? row["payload"] : {}
-            attempt_key = terminal_payload["attempt_id"].to_s
-            seen[attempt_key.empty? ? row["run_id"] : attempt_key] = true
+            attempt_key = event_attempt_key(row)
+            seen[attempt_key] = true
           end
-          events.each do |row|
+        end
+
+        # A PID may have been reused after the old process died. A process-wide
+        # random token distinguishes that case from another live Kernel instance
+        # in this process; older receipts without a token remain conservative.
+        def recover_orphaned_coordinator(row, terminal_ids)
+          return unless row["kind"] == "coordinator_started" && row["run_id"]
+
+          run_id = row.fetch("run_id")
+          payload = event_payload(row)
+          attempt_key = event_attempt_key(row)
+          return if terminal_ids[attempt_key] || payload["host"].to_s != Socket.gethostname
+
+          pid = process_id(payload["pid"])
+          return unless stale_coordinator?(pid, payload["process_token"])
+
+          append_event("coordinator_terminal", orphaned_coordinator_payload(pid, attempt_key), run_id:)
+          terminal_ids[attempt_key] = true
+        end
+
+        def stale_coordinator?(pid, token)
+          return false unless pid&.positive?
+          return token.to_s != kernel_process_token if pid == Process.pid
+
+          !coordinator_process_alive?(pid)
+        end
+
+        def orphaned_coordinator_payload(pid, attempt_key)
+          { state: "unknown_outcome", recovered: true,
+            reason: "coordinator process ended without a terminal receipt",
+            previous_process_id: pid, attempt_id: attempt_key }
+        end
+
+        # A hard crash can happen after Exec has recorded a child start but before
+        # its ensure block writes the matching exit.  Do not guess that a live
+        # child belongs to an old coordinator: PID reuse makes that unsafe.  Once
+        # the same-host coordinator is known terminal, however, a gone child has
+        # one truthful outcome — it ended without an observed exit receipt.
+        def reconcile_orphaned_fix_children!(events, terminal_ids)
+          hosts = coordinator_hosts(events)
+          orphaned_fix_children(events).each do |run_id, attempt_key, pid_text|
+            next unless terminal_ids[attempt_key]
+            next unless hosts[[run_id, attempt_key]] == Socket.gethostname
+
+            recover_gone_fix_child(run_id:, attempt_key:, pid: process_id(pid_text))
+          end
+        end
+
+        def coordinator_hosts(events)
+          events.each_with_object({}) do |row, hosts|
             next unless row["kind"] == "coordinator_started"
 
-            run_id = row["run_id"]
-            next if run_id.nil?
-
-            payload = row["payload"].is_a?(Hash) ? row["payload"] : {}
-            attempt_key = payload["attempt_id"].to_s
-            attempt_key = run_id if attempt_key.empty?
-            next if terminal_ids[attempt_key]
-            next unless payload["host"].to_s == Socket.gethostname
-
-            pid = Integer(payload["pid"]) rescue nil
-            # A PID may have been reused after the old process died. A process-wide
-            # random token distinguishes that case from another live Kernel instance
-            # in this process; older receipts without a token remain conservative.
-            next unless pid && pid.positive?
-            if pid == Process.pid
-              token = payload["process_token"].to_s
-              next if token.empty? || token == kernel_process_token
-            elsif coordinator_process_alive?(pid)
-              next
-            end
-
-            append_event("coordinator_terminal", {
-              state: "unknown_outcome",
-              recovered: true,
-              reason: "coordinator process ended without a terminal receipt",
-              previous_process_id: pid,
-              attempt_id: attempt_key,
-            }, run_id:)
-            terminal_ids[attempt_key] = true
+            hosts[[row["run_id"].to_s, event_attempt_key(row)]] = event_payload(row)["host"].to_s
           end
-          true
+        end
+
+        def orphaned_fix_children(events)
+          open = events.each_with_object({}) do |row, children|
+            next unless %w[fix_child_started fix_child_exited].include?(row["kind"])
+
+            key = [row["run_id"].to_s, event_attempt_key(row), event_payload(row)["pid"].to_s]
+            row["kind"] == "fix_child_started" ? children[key] = true : children.delete(key)
+          end
+          open.keys
+        end
+
+        def recover_gone_fix_child(run_id:, attempt_key:, pid:)
+          return unless pid&.positive? && !coordinator_process_alive?(pid)
+
+          payload = { pid:, attempt_id: attempt_key, exitstatus: nil, timed_out: true,
+                      recovered: true, reason: "child process ended without an exit receipt" }
+          append_event("fix_child_exited", payload, run_id:)
+          @bus&.publish("fix:child_exited", **payload, run_id:)
+        end
+
+        def event_payload(row) = row["payload"].is_a?(Hash) ? row["payload"] : {}
+
+        def event_attempt_key(row)
+          attempt_key = event_payload(row)["attempt_id"].to_s
+          attempt_key.empty? ? row["run_id"].to_s : attempt_key
+        end
+
+        def process_id(value)
+          text = value.to_s
+          return unless text.match?(/\A[1-9][0-9]*\z/)
+
+          Integer(text)
         end
 
         def kernel_process_token
