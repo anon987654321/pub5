@@ -91,6 +91,8 @@ DEFAULT_DEAD       = 600
 DEFAULT_PEER_GRACE = 90
 DEFAULT_DEAD_ATTEMPTS = 2
 DEFAULT_DEAD_BUDGET   = 1200
+INDEXER_FAIL_LIMIT = 3
+INDEXER_COOLDOWN   = 600
 DEFAULT_JOBS       = 2
 PICK_ATTEMPTS      = 3
 DEAD_PICK_LIMIT    = 5
@@ -1367,14 +1369,63 @@ end
 $torrentio_throttle = Throttle.new(1.5)
 $apibay_throttle    = Throttle.new(1.0)
 
-def torrentio_streams(type, id)
+# Prowlarr disables an indexer after repeated failures; mov cools it down for
+# ten minutes, which is long enough for a flapping host to recover.
+def indexer_health(cache)
+  cached = cache.get("indexer_health", 86_400)
+  cached && cached["hosts"].is_a?(Hash) ? cached["hosts"] : {}
+end
+
+def indexer_cooling?(cache, name)
+  st = indexer_health(cache)[name]
+  return false unless st.is_a?(Hash) && st["fails"].to_i >= INDEXER_FAIL_LIMIT
+  last = begin
+    Time.parse(st["at"].to_s)
+  rescue StandardError
+    nil
+  end
+  last ? (Time.now.utc - last) < INDEXER_COOLDOWN : false
+end
+
+def indexer_failed(cache, name)
+  LOCK.synchronize do
+    hosts = indexer_health(cache)
+    prev  = hosts[name].is_a?(Hash) ? hosts[name] : {}
+    fails = prev["fails"].to_i + 1
+    hosts[name] = { "fails" => fails, "at" => Time.now.utc.iso8601 }
+    cache.put("indexer_health", { "hosts" => hosts })
+    fails
+  end
+end
+
+def indexer_ok(cache, name)
+  LOCK.synchronize do
+    hosts = indexer_health(cache)
+    if hosts.key?(name)
+      hosts.delete(name)
+      cache.put("indexer_health", { "hosts" => hosts })
+    end
+  end
+end
+
+def indexer_skip(cache, name)
+  say("indexer0: #{name} cooling down after #{INDEXER_FAIL_LIMIT} failures")
+  []
+end
+
+def torrentio_streams(type, id, cache: nil)
   key = [type.to_s, id]
   hit = LOCK.synchronize { ($stream_cache ||= {})[key] }
   return hit if hit
+  return indexer_skip(cache, "torrentio") if cache && indexer_cooling?(cache, "torrentio")
   $torrentio_throttle.wait
   data = http_json("#{TORRENTIO}/stream/#{type}/#{id}.json")
-  return [] unless data.is_a?(Hash) && data["streams"].is_a?(Array)
+  unless data.is_a?(Hash) && data["streams"].is_a?(Array)
+    indexer_failed(cache, "torrentio") if cache
+    return []
+  end
   streams = data["streams"]
+  indexer_ok(cache, "torrentio") if cache
   LOCK.synchronize { $stream_cache[key] = streams }
   streams
 end
@@ -1390,13 +1441,18 @@ def apibay_query_string(title, year: nil, season: nil, episode: nil)
   end
 end
 
-def apibay_streams(title, year: nil, season: nil, episode: nil)
+def apibay_streams(title, year: nil, season: nil, episode: nil, cache: nil)
   q = apibay_query_string(title, year: year, season: season, episode: episode)
   return [] if q.empty?
+  return indexer_skip(cache, "apibay") if cache && indexer_cooling?(cache, "apibay")
 
   $apibay_throttle.wait
   data = http_json("#{APIBAY}/q.php?q=#{CGI.escape(q)}&cat=200")
-  return [] unless data.is_a?(Array)
+  unless data.is_a?(Array)
+    indexer_failed(cache, "apibay") if cache
+    return []
+  end
+  indexer_ok(cache, "apibay") if cache
 
   data.filter_map do |t|
     next unless t.is_a?(Hash)
@@ -1411,12 +1467,13 @@ def apibay_streams(title, year: nil, season: nil, episode: nil)
     }
   end
 rescue StandardError
+  indexer_failed(cache, "apibay") if cache
   []
 end
 
-def find_streams(kind, stream_id, title, year: nil, season: nil, episode: nil)
-  from_torrentio = torrentio_streams(kind, stream_id)
-  from_apibay    = apibay_streams(title, year: year, season: season, episode: episode)
+def find_streams(kind, stream_id, title, year: nil, season: nil, episode: nil, cache: nil)
+  from_torrentio = torrentio_streams(kind, stream_id, cache: cache)
+  from_apibay    = apibay_streams(title, year: year, season: season, episode: episode, cache: cache)
   merged = (from_torrentio + from_apibay).uniq { |s| infohash(s) }
 
   sources = []
@@ -1429,19 +1486,25 @@ def find_streams(kind, stream_id, title, year: nil, season: nil, episode: nil)
   merged
 end
 
-def apibay_top_recent
-  [
+def apibay_top_recent(cache: nil)
+  return [] if cache && indexer_cooling?(cache, "apibay")
+  urls = [
     "#{APIBAY}/precompiled/data_top100_recent.json",
     "#{APIBAY}/precompiled/data_top100_48h.json",
-  ].each do |url|
+  ]
+  urls.each do |url|
     data = http_json(url)
-    return data if data.is_a?(Array) && data.any?
+    if data.is_a?(Array) && data.any?
+      indexer_ok(cache, "apibay") if cache
+      return data
+    end
   end
+  indexer_failed(cache, "apibay") if cache
   []
 end
 
-def seeded_candidates(state, _cache)
-  raw = apibay_top_recent
+def seeded_candidates(state, cache)
+  raw = apibay_top_recent(cache: cache)
   return [] if raw.empty?
 
   out = []
@@ -1608,7 +1671,7 @@ def process_movie(target, state, cache, dry_run, stats, stall)
     return nil
   end
 
-  streams = find_streams(:movie, target.imdb_id, target.title, year: target.year)
+  streams = find_streams(:movie, target.imdb_id, target.title, year: target.year, cache: cache)
   if dry_run
     picks = best_streams(streams)
     if picks.empty?
@@ -1684,7 +1747,7 @@ def process_series(target, state, cache, dry_run, stats, stall)
     end
 
     streams = find_streams(:series, "#{target.imdb_id}:#{sn}:#{en}", target.title,
-                           year: target.year, season: sn, episode: en)
+                           year: target.year, season: sn, episode: en, cache: cache)
     if dry_run
       picks = best_streams(streams)
       if picks.empty?
