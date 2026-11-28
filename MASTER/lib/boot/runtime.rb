@@ -163,7 +163,7 @@ module Master
       # reachable during startup.
       return "grok-4.3" if api_key_present?("XAI_API_KEY") && !api_key_present?("OPENROUTER_API_KEY")
       return free_primary_model if api_key_present?("OPENROUTER_API_KEY")
-      return "deepseek-chat" if api_key_present?("DEEPSEEK_API_KEY")
+      return "deepseek-flash" if api_key_present?("DEEPSEEK_API_KEY")
       return "gemini-2.5-flash" if api_key_present?("GOOGLE_API_KEY") || api_key_present?("GEMINI_API_KEY")
 
       lane = Master::Io::LaneSelection.live_lanes.first

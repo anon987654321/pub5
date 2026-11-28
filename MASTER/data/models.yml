@@ -98,21 +98,20 @@ model_defs:
     id: mistralai/mistral-small-3.1-24b-instruct
     <<: *model_defaults
     score: { quality: 0.78, speed: 0.85, cost: 0.90 }
+  # DeepSeek scheduled deepseek-chat and deepseek-reasoner for discontinuation
+  # on 2026-07-24, and deepseek-coder left the catalogue earlier. The API now
+  # names deepseek-flash (V4.1-Flash, 1M context, vision) and deepseek-v4-pro
+  # (V4-Pro, 1M context). The anchor names stay: tiers and chains alias them.
   deepseek_chat: &deepseek_chat
-    id: deepseek-chat
+    id: deepseek-flash
     <<: *model_defaults
-    context_window: 64000
+    context_window: 1000000
     score: { quality: 0.96, speed: 0.85, cost: 0.95 }
   deepseek_reasoner: &deepseek_reasoner
-    id: deepseek-reasoner
+    id: deepseek-v4-pro
     <<: *model_defaults
-    context_window: 64000
+    context_window: 1000000
     score: { quality: 0.97, speed: 0.55, cost: 0.85 }
-  deepseek_coder: &deepseek_coder
-    id: deepseek-coder
-    <<: *model_defaults
-    context_window: 64000
-    score: { quality: 0.85, speed: 0.70, cost: 0.95 }
   claude_sonnet: &claude_sonnet
     id: claude-sonnet-5-5
     <<: *model_defaults

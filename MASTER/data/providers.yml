@@ -55,7 +55,7 @@ deepseek:
   ruby_llm_key: deepseek_api_key
   min_key_length: 20
   strengths: [coding, cheap]
-  default_model: deepseek-chat
+  default_model: deepseek-flash
 
 xai:
   env: [XAI_API_KEY]
