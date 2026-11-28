@@ -81,6 +81,7 @@ MIN_FREE_GB        = 5.0
 MAX_RES            = 1080
 MAX_EPISODES       = 20
 TRACKER_TTL        = 7 * 86_400
+PUBLIC_TRACKERS    = "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt"
 STAGING_TTL        = 2 * 86_400
 ARIA2_LOG_TTL      = 7 * 86_400
 DEAD_SWARM_TTL     = 2 * 86_400
@@ -709,6 +710,26 @@ def dest_name(title, year: nil, season: nil, episode: nil)
   end
 end
 
+# trackerslist rebuilds this file daily from live probes; the embedded list
+# goes stale, and a stale tracker list is one reason a live magnet sees no peer.
+def public_trackers(cache)
+  cached = cache.get("public_trackers", TRACKER_TTL)
+  if cached && cached["list"].is_a?(Array) && cached["list"].any?
+    return cached["list"].map(&:to_s)
+  end
+  body = http_get(PUBLIC_TRACKERS, retries: 1)
+  list = utf8_text(body.to_s).lines.map(&:strip)
+                     .select { |l| l.match?(%r{\A(?:udp|https?)://}i) }
+                     .uniq
+  if list.empty?
+    say("tracker0: public list unavailable; built-in #{TRACKERS.size} trackers")
+    return []
+  end
+  cache.put("public_trackers", { "list" => list })
+  say("tracker0: #{list.size} public trackers from trackerslist")
+  list
+end
+
 def tracker_list(cache)
   cached = cache.get("trackers", TRACKER_TTL)
   udp = if cached && cached["list"].is_a?(Array) && cached["list"].any?
@@ -716,7 +737,12 @@ def tracker_list(cache)
         else
           TRACKERS.select(&:ascii_only?).select { |u| (URI.parse(u) rescue nil) }
         end
-  HTTP_TRACKERS | udp
+  public = begin
+    public_trackers(cache)
+  rescue StandardError
+    []
+  end
+  HTTP_TRACKERS | udp | public
 rescue StandardError
   HTTP_TRACKERS | TRACKERS
 end
@@ -1844,6 +1870,8 @@ def cmd_check(state, cache)
   c = state.counts
   say("db0: #{c[:completed]} completed #{c[:skipped]} skipped #{c[:failed]} failed")
   say("tracker0: #{TRACKERS.size} configured")
+  public = cache.get("public_trackers", TRACKER_TTL)
+  say("tracker0: public list #{public && public['list'].is_a?(Array) ? "#{public['list'].size} cached" : 'not fetched'}")
   cached = cache.get("trackers", TRACKER_TTL)
   say("tracker0: cache #{cached ? "#{cached['list'].size} entries" : 'missing (--check-trackers)'}")
 end
