@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.8 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.9 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -68,7 +68,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.8"
+MOV_VERSION = "8.9"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -699,6 +699,9 @@ class Aria2
       "--rpc-secret=#{@secret}",
       "--rpc-max-request-size=16M",
       "--seed-time=0",
+      # A pack lists every member as a file; only the selected index downloads and
+      # the rest would stay as 0-byte placeholders in staging.
+      "--bt-remove-unselected-file=true",
       "--file-allocation=none",
       "--enable-dht=true",
       "--enable-peer-exchange=true",
