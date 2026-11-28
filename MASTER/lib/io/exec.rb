@@ -59,9 +59,12 @@ module Master
       def run_capture(opener, cmd, timeout, opts, raise_on_timeout: false)
         stdin_data, binmode, env, spawn_opts = split_opts(opts)
         on_stdout = spawn_opts.delete(:on_stdout)
+        on_start = spawn_opts.delete(:on_start)
+        on_exit = spawn_opts.delete(:on_exit)
         options = ProcessSpawn.options(spawn_opts.merge(pgroup: true))
         command = command_with_clean_environment(cmd, env)
         Open3.public_send(opener, *command, **options) do |stdin, *streams, wait_thr|
+          on_start&.call(pid: wait_thr.pid, command: command.drop(1))
           if binmode
             stdin.binmode
             streams.each(&:binmode)
@@ -71,6 +74,7 @@ module Master
           status, timed_out = bounded_wait(wait_thr, timeout, readers)
           writer&.join
           result = [*readers.map { |reader| reap(reader) }, status]
+          on_exit&.call(pid: wait_thr.pid, status:, timed_out:)
           raise TimeoutError.new("process timed out after #{timeout}s", result:) if timed_out && raise_on_timeout
 
           result

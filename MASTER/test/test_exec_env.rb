@@ -49,4 +49,19 @@ class TestExecEnv < Minitest::Test
                                              timeout: 10, raise_on_timeout: true)
     assert status.success?, out
   end
+
+  def test_lifecycle_callbacks_name_the_owned_child_and_terminal_status
+    started = []
+    exited = []
+    out, status = Master::Io::Exec.capture2e(
+      RbConfig.ruby, "--disable-gems", "-e", "print :ok",
+      on_start: ->(row) { started << row }, on_exit: ->(row) { exited << row },
+    )
+
+    assert status.success?, out
+    assert_equal 1, started.size
+    assert_equal started.first.fetch(:pid), exited.first.fetch(:pid)
+    assert_equal false, exited.first.fetch(:timed_out)
+    assert exited.first.fetch(:status).success?
+  end
 end
