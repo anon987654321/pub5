@@ -596,6 +596,36 @@ def not_dubbed?(title)
   true
 end
 
+# Vocabulary taken from guessit and oleoo: a release name states its source,
+# codec and edition, and the source outranks the pixel count.
+SOURCE_SCORE = {
+  "remux" => 14, "bluray" => 12, "web-dl" => 10, "webrip" => 4,
+  "brrip" => 6, "hdtv" => 2, "hdrip" => 0, "dvdrip" => 0, "unknown" => 0,
+}.freeze
+CAM_SOURCE = /\b(cam|hdcam|camrip|hdts|ts|telesync|telecine|dvdscr|screener|scr)\b/i
+
+def release_info(title)
+  t = title.to_s.downcase
+  source = if t.match?(/\bremux\b/)                then "remux"
+           elsif t.match?(/\bblu-?ray\b|\bbdrip\b/)   then "bluray"
+           elsif t.match?(/\bbrrip\b/)              then "brrip"
+           elsif t.match?(/\bweb-?dl\b/)           then "web-dl"
+           elsif t.match?(/\bweb-?rip\b/)          then "webrip"
+           elsif t.match?(/\bweb\b/)                then "web-dl"
+           elsif t.match?(/\bhdtv\b/)              then "hdtv"
+           elsif t.match?(/\bhdrip\b/)             then "hdrip"
+           elsif t.match?(/\bdvdrip\b/)            then "dvdrip"
+           elsif t.match?(CAM_SOURCE)                then "cam"
+           else                                          "unknown"
+           end
+  codec = if t.match?(/\b(x265|h\.?265|hevc)\b/)   then "h265"
+          elsif t.match?(/\b(x264|h\.?264|avc)\b/) then "h264"
+          else                                             "unknown"
+          end
+  { "source" => source, "codec" => codec,
+    "fixed" => t.match?(/\b(proper|repack|rerip)\b/) ? true : false }
+end
+
 def normalize_hash(value)
   text = value.to_s
   return text.downcase if text.match?(/\A[a-fA-F0-9]{40}\z/)
@@ -628,6 +658,9 @@ def score_stream(stream)
   return nil unless not_dubbed?(t)
   return nil unless infohash(stream)
 
+  info = release_info(t)
+  return nil if info["source"] == "cam"
+
   seeds = stream["seeds"].to_i
   seeds = t[/👤\s*(\d+)/, 1].to_i if seeds.zero?
   seeds = [seeds, 0].max
@@ -635,12 +668,16 @@ def score_stream(stream)
   score  = RES_SCORE.fetch(r, 0)
   score += t =~ /\.mp4\b|\bmp4\b/i ? 10 : 0
   score += t =~ /x\.?264|h\.?264|avc/i ? 8 : 0
+  score += SOURCE_SCORE.fetch(info["source"], 0)
+  score -= 6 if info["codec"] == "h265"
+  score += 5 if info["fixed"]
   score += [5 * Math.log2(seeds + 1), 35].min
   score -= 25 if seeds < 3
   score -= 20 if size_mib(t) > 3000
   score -= Math.log10([size_mib(t), 1].max) * 3
 
-  stream.merge("_score" => score, "_res" => r, "_seeds" => seeds)
+  stream.merge("_score" => score, "_res" => r, "_seeds" => seeds,
+               "_source" => info["source"], "_codec" => info["codec"])
 end
 
 def best_streams(streams, limit: PICK_ATTEMPTS)
