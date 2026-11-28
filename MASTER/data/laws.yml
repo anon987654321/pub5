@@ -4192,6 +4192,33 @@ prose:
       auxiliary: '(?:was|were|been)'
       participle: '(?:\w+ly\s+)?\w+ed'
       agent: 'by'
+    # Strunk's first principle of composition, and the half the opener list
+    # cannot reach: a phrase whose whole meaning is a shorter word or nothing.
+    # The list stays short and holds only phrases with no second sense in this
+    # tree. "There is" and "there are" are absent on purpose: as expletives
+    # they delay a subject (a fault), as statements of absence they are the
+    # sentence ("there is no live lane"), and a line-scoped detector cannot
+    # tell one from the other. The vocabulary is read by OMIT_NEEDLESS_WORDS,
+    # which is unscoped, so one list judges every file it reaches.
+    needless:
+      - 'in order to'
+      - 'the fact that'
+      - 'due to the fact that'
+      - 'in the event that'
+      - 'at this point in time'
+      - 'in terms of'
+      - 'prior to'
+      - 'subsequent to'
+      - 'with regard to'
+      - 'with respect to'
+      - 'a number of'
+      - 'is able to'
+      - 'has the ability to'
+      - 'in spite of the fact that'
+      - 'it should be noted that'
+      - 'it is important to note that'
+      - 'for the purpose of'
+      - 'in the near future'
   # The English locale values (config/locales/*.en.yml) carry the same operator-
   # facing prose the Bokmål pair already judges in nb.yml: Strunk and White apply
   # to both languages, so both get a values reach. The scope is the locale file

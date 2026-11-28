@@ -427,19 +427,37 @@ module Master
     end
   end
 
+  # A wordy comment often opens on a formula ("This is a", "Here we") and
+  # often pads its middle with a phrase whose meaning is a shorter word. The
+  # openers are English words; the phrases live in data/laws.yml#prose because
+  # the same vocabulary is prose wherever it appears, and this Law is unscoped,
+  # so one list judges every file it reaches.
+  #
+  # QUOTED repeats Law::Prose's pattern rather than sharing it: a Law proves its
+  # fixtures as it is defined, and law/ loads this file before prose.rb, so the
+  # constant would not exist yet.
+  NEEDLESS_PHRASES = Array(Master.law("prose").dig("en", "needless"))
+  NEEDLESS_PADDING = /\b(?:#{NEEDLESS_PHRASES.map { |phrase| Regexp.escape(phrase) }.join('|')})\b/i
+  NEEDLESS_OPENER = /\b(?:This is a|Here we|This function|Note that)\b/i
+  NEEDLESS_QUOTED = /`[^`]*`/
+
   ::Law.define(:OMIT_NEEDLESS_WORDS) do
     tags %i[BE_CONCISE]
-    fix "Strunk & White: omit needless words in comments"
-    bad "# This is a helper for totals\n"
-    good "# Sums the line items\n"
-    check do |src, path|
+    source "Strunk, Elements of Style (1918) - omit needless words"
+    fix "'in order to' -> 'to', 'prior to' -> 'before', 'the fact that' -> 'that'"
+    bad "# In order to total, sum the items\n"
+    good "# To total, sum the items\n"
+    check do |src, _path|
       src.lines.each_with_index.filter_map do |line, n|
         next unless line.strip.start_with?("#")
         next if line.match?(/scan:\s*intentional\b/)
 
-        # a wordy comment usually starts with "This is a", "Here we", "This function"
-        if line.match?(/\b(?:This is a|Here we|This function|Note that)\b/i)
+        text = line.gsub(NEEDLESS_QUOTED) { |quoted| " " * quoted.length }
+
+        if text.match?(NEEDLESS_OPENER)
           finding(line: n + 1, message: "wordy comment - omit needless words")
+        elsif (phrase = text[NEEDLESS_PADDING])
+          finding(line: n + 1, message: "needless words - \"#{phrase.downcase}\" says no more than the shorter word")
         end
       end
     end
