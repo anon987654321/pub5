@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.18 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.19 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -72,7 +72,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.18"
+MOV_VERSION = "8.19"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -740,7 +740,11 @@ def score_stream(stream)
 end
 
 def best_streams(streams, limit: PICK_ATTEMPTS)
-  streams.filter_map { |s| score_stream(s) }.sort_by { |s| -s["_score"] }.first(limit)
+  scored = streams.filter_map { |s| score_stream(s) }.sort_by { |s| -s["_score"] }
+  # A release with no listed seed costs the peer grace and returns nothing.
+  seeded = scored.reject { |s| !s["_direct"] && s["_seeds"].to_i.zero? }
+  scored = seeded if seeded.any?
+  scored.first(limit)
 end
 
 # Indexers list one release from several swarms; identical size, resolution
@@ -1001,13 +1005,25 @@ def human_wait(seconds)
   s >= 120 ? "#{(s / 60.0).round}min" : "#{s}s"
 end
 
+def count_of(n, word)
+  "#{n} #{word}#{n == 1 ? "" : "s"}"
+end
+
+def metadata_drop_in(now, started, no_peer_since, peers)
+  left = [($dead_after - (now - started)).ceil, 0].max
+  if peers.zero? && $peer_grace.positive?
+    left = [$peer_grace - (now - (no_peer_since || now)).ceil, left].min
+  end
+  [left, 0].max
+end
+
 def format_progress(title, done, total, speed, peers)
   pct = total.positive? ? (done * 100 / total) : 0
   dmb = (done / 1024.0**2).round
   tmb = (total / 1024.0**2).round
   return "aria0: #{title[0, 40]} 100% #{tmb}MB" if pct >= 100
   smb = (speed / 1024.0**2).round(1)
-  "aria0: #{title[0, 40]} #{pct}% #{dmb}/#{tmb}MB #{smb}MB/s #{peers} peers"
+  "aria0: #{title[0, 40]} #{pct}% #{dmb}/#{tmb}MB #{smb}MB/s #{count_of(peers, 'peer')}"
 end
 
 def aria2_download(stream, hash, staging, trackers, title, stall:)
@@ -1134,10 +1150,10 @@ def aria2_download(stream, hash, staging, trackers, title, stall:)
         print_bytes = done
       end
     elsif now >= meta_print
-      left = [($dead_after - (now - started)).ceil, 0].max
+      peers = st["connections"].to_i
+      left  = metadata_drop_in(now, started, no_peer_since, peers)
       if left.positive?
-        peers = st["connections"].to_i
-        say("aria0: #{title[0, 40]} waiting for metadata, #{peers} peers, drop in #{human_wait(left)}")
+        say("aria0: #{title[0, 40]} waiting for metadata, #{count_of(peers, 'peer')}, drop in #{human_wait(left)}")
       end
       meta_gap   = [meta_gap * 2, 300].min
       meta_print = now + meta_gap
@@ -1306,7 +1322,7 @@ def run_download(stream, hash, key, title, year, dest_dir, state, cache,
   quality = stream["_quality"]
   quality = nil if quality.nil? || quality == "unknown"
   meta = host || ["#{size_mib(stream['title'])}MB", quality,
-                  "#{stream['_seeds'].to_i} seeds listed"].compact.join(", ")
+                  "#{count_of(stream['_seeds'].to_i, 'seed')} listed"].compact.join(", ")
   say("aria0: <#{desc}> #{meta}")
 
   trackers = tracker_list(cache) | stream_trackers(stream)
@@ -1923,7 +1939,7 @@ def process_seeded_one(c, state, cache, dry_run, stats, stall)
 
   if dry_run
     say("would: #{label} [direct input]") if c[:stream]["_direct"]
-    say("would: #{label} — #{c[:res]}p, #{c[:size_mib]}MB, #{c[:seeds]} seeds [seeded]") unless c[:stream]["_direct"]
+    say("would: #{label} — #{c[:res]}p, #{c[:size_mib]}MB, #{count_of(c[:seeds], 'seed')} [seeded]") unless c[:stream]["_direct"]
     bump(stats, :would)
     return nil
   end
@@ -2021,7 +2037,7 @@ end
 
 def cmd_status(state, cache)
   c = state.counts
-  say("mov0: mov #{MOV_VERSION} at #{ROOT} free #{free_gb.round(1)}GB")
+  say("mov0: #{MOV_VERSION} at #{ROOT} free #{free_gb.round(1)}GB")
   say("state: #{c[:total]} tracks: #{c[:completed]} completed (#{(c[:bytes] / 1024.0**3).round(1)}GB), #{c[:skipped]} skipped, #{c[:failed]} failed")
   completed = state.all.select { |_, v| v["status"] == "completed" }.values
   if completed.any?
@@ -2921,6 +2937,15 @@ def run(argv)
   if planned.positive?
     spare = free_gb - MIN_FREE_GB
     say("mov0: queue needs #{planned.round(1)}GB incl. headroom; #{spare.round(1)}GB unreserved")
+    if spare < planned
+      used = 0.0
+      fits = 0
+      items.each do |it|
+        used += it[:est_mb].to_i / 1024.0 * 1.2
+        fits += 1 if used <= spare
+      end
+      say("disk0: #{fits} of #{items.size} fit before the #{MIN_FREE_GB.round}GB reserve")
+    end
   end
   run_pool(items, dry ? 1 : jobs)
 
