@@ -61,10 +61,13 @@ module Master
         on_stdout = spawn_opts.delete(:on_stdout)
         on_start = spawn_opts.delete(:on_start)
         on_exit = spawn_opts.delete(:on_exit)
+        observer = Fiber[:master_fix_child_observer]
         options = ProcessSpawn.options(spawn_opts.merge(pgroup: true))
         command = command_with_clean_environment(cmd, env)
         Open3.public_send(opener, *command, **options) do |stdin, *streams, wait_thr|
-          on_start&.call(pid: wait_thr.pid, command: command.drop(1))
+          started = { pid: wait_thr.pid, command: command.drop(1) }
+          on_start&.call(started)
+          notify_fix_child(observer, :started, started)
           if binmode
             stdin.binmode
             streams.each(&:binmode)
@@ -74,13 +77,22 @@ module Master
           status, timed_out = bounded_wait(wait_thr, timeout, readers)
           writer&.join
           result = [*readers.map { |reader| reap(reader) }, status]
-          on_exit&.call(pid: wait_thr.pid, status:, timed_out:)
+          exited = { pid: wait_thr.pid, status:, timed_out: }
+          on_exit&.call(exited)
+          notify_fix_child(observer, :exited, exited)
           raise TimeoutError.new("process timed out after #{timeout}s", result:) if timed_out && raise_on_timeout
 
           result
         end
       end
       private_class_method :run_capture
+
+      def notify_fix_child(observer, state, payload)
+        observer&.call(state, payload)
+      rescue StandardError => error
+        Master::Ground::Swallow.log(error, context: "Exec.fix_child_observer")
+      end
+      private_class_method :notify_fix_child
 
       def command_with_clean_environment(command, env = nil)
         args = command.dup

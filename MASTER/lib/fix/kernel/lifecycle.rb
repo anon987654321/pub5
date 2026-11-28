@@ -80,6 +80,8 @@ module Master
               adapter.with_cancellation(cancellation) do
                 coordinator_run_id = nil
                 attempt_id = SecureRandom.hex(12)
+                prior_child_observer = Fiber[:master_fix_child_observer]
+                Fiber[:master_fix_child_observer] = method(:record_fix_child_lifecycle)
                 begin
                   @current_run_id = nil
                   @current_attempt_id = attempt_id
@@ -135,6 +137,7 @@ module Master
                   end
                   raise
                 ensure
+                  Fiber[:master_fix_child_observer] = prior_child_observer
                   @current_run_id = previous_run_id
                   @current_attempt_id = previous_attempt_id
                 end
@@ -260,6 +263,21 @@ module Master
             law: law.to_s, status: status.to_s, fixed: Integer(fixed), breakdown: counts,
             attempt_id: @current_attempt_id
           }, run_id: @current_run_id)
+        end
+
+        def record_fix_child_lifecycle(state, payload)
+          return unless @current_run_id
+
+          row = { pid: Integer(payload.fetch(:pid)), attempt_id: @current_attempt_id }
+          if state == :started
+            row[:command] = Array(payload.fetch(:command)).first(3).map(&:to_s)
+          else
+            status = payload.fetch(:status)
+            row[:exitstatus] = status.exitstatus
+            row[:timed_out] = payload.fetch(:timed_out) == true
+          end
+          append_event("fix_child_#{state}", row, run_id: @current_run_id)
+          @bus&.publish("fix:child_#{state}", row.merge(run_id: @current_run_id))
         end
 
         private
