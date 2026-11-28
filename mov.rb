@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.21 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.22 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -18,6 +18,7 @@
 #   ruby mov.rb --jobs N             download N titles at once (default 2)
 #   ruby mov.rb --dead-after SEC     drop a stream with no data after SEC (default 600)
 #   ruby mov.rb --max-mb 1200        ignore releases larger than 1200MB
+#   ruby mov.rb --stream-years N     accept a streaming arrival up to N years old (default 10)
 #   ruby mov.rb --peer-grace SEC     drop a magnet with no peers after SEC (default 90; 0 disables)
 #   ruby mov.rb --dead-attempts N    stop a title after N dead swarms (default 2)
 #   ruby mov.rb --dead-budget SEC    stop a title after SEC spent in dead swarms (default 1200)
@@ -28,6 +29,8 @@
 #
 # Ctrl-C marks the least-progressing active title as seen and removes its staging.
 # Ctrl-\ quits. Ctrl-C between downloads is ignored during a run. Movies: 2022+.
+# A film that has just arrived on a streaming service is news whatever year it
+# was made, so arrivals reach back --stream-years (default 10) instead.
 # Excludes horror, gore, children's/family films, LGBTQ-focused stories,
 # documentaries and biographies.
 # Known Tomatometer scores below 75% are excluded; --min-rating 0 disables the floor.
@@ -77,7 +80,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.21"
+MOV_VERSION = "8.22"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -107,6 +110,7 @@ RPC_QUIET_SECONDS  = 240
 SEEDED_MIN_SEEDERS = 10
 TASTE_WANT         = 10
 STREAM_DAYS        = 90
+STREAM_YEARS       = 10
 MIN_MOVIE_YEAR     = 2022
 MIN_RT_RATING      = 75
 HEARTBEAT          = 30
@@ -201,7 +205,8 @@ HTTP_TRACKERS = %w[
   https://tracker.pmman.tech:443/announce
 ].freeze
 
-Target = Struct.new(:title, :year, :media_type, :imdb_id, :est_mb, keyword_init: true) do
+Target = Struct.new(:title, :year, :media_type, :imdb_id, :est_mb, :stream_date,
+                    keyword_init: true) do
   def movie? = media_type == :movie
   def tv?    = media_type == :tv
 end
@@ -245,6 +250,26 @@ end
 
 def movie_year_allowed?(year, since: MIN_MOVIE_YEAR)
   year.to_i.between?(since, Time.now.year)
+end
+
+# A film that arrives on a streaming service this week is news whatever year it
+# was made, so arrivals get a wider window than fresh productions.
+def streaming_since
+  Time.now.year - ($stream_years || STREAM_YEARS)
+end
+
+def streaming_year_allowed?(year)
+  year.to_i.between?(streaming_since, Time.now.year)
+end
+
+def taste_year_allowed?(film, since)
+  return true if film["stream_date"].to_s != "" && streaming_year_allowed?(film["year"])
+  movie_year_allowed?(film["year"], since: since)
+end
+
+def year_allowed_for?(target)
+  return true if target.stream_date && streaming_year_allowed?(target.year)
+  movie_year_allowed?(target.year)
 end
 
 # Lines follow OpenBSD dmesg: "dev0 at parent0: description", "dev0: event".
@@ -1816,8 +1841,8 @@ def process_movie(target, state, cache, dry_run, stats, stall)
   end
   meta = cinemeta_meta("movie", target.imdb_id)
   target.year = metadata_year(meta || {})
-  reason = if !movie_year_allowed?(target.year)
-             "movie year outside #{MIN_MOVIE_YEAR}–#{Time.now.year} or unknown"
+  reason = if !year_allowed_for?(target)
+             "movie year outside #{MIN_MOVIE_YEAR}–#{Time.now.year}, no streaming arrival, or unknown"
            else
              content_exclusion(meta)
            end
@@ -2625,7 +2650,7 @@ def parse_streaming_calendar(html, region, today: Date.today)
     labels = [attrs[/\baria-label\s*=\s*["']([^"']+)["']/i, 1], attrs[/\btitle\s*=\s*["']([^"']+)["']/i, 1], inner[/\balt\s*=\s*["']([^"']+)["']/i, 1], inner]
     match = labels.compact.filter_map { |s| html_text(s).match(/\A(.+?)\s*\(((?:19|20)\d{2})\)/) }.first
     match ||= html_text(inner).match(/\A(.+?)\s*((?:19|20)\d{2})(?:\s|\z)/)
-    next unless match && movie_year_allowed?(match[2].to_i)
+    next unless match && streaming_year_allowed?(match[2].to_i)
     title = match[1].strip
     next if title.empty?
     key = [title_identity(title), match[2].to_i]
@@ -2719,7 +2744,7 @@ def discover_by_taste(cache, state, want: TASTE_WANT, recommend: false)
   fresh = pool.values.reject { |f| seen.include?(f["imdb"]) }
   bw    = fresh.count { |f| f["bw"] }
   fresh = fresh.reject { |f| f["bw"] } unless $include_bw
-  fresh = fresh.reject { |f| f["year"].to_i.positive? && !movie_year_allowed?(f["year"], since: since) }
+  fresh = fresh.reject { |f| f["year"].to_i.positive? && !taste_year_allowed?(f, since) }
   say("taste0: #{pool.size} candidates, #{fresh.size} unseen (#{bw} black-and-white#{ $include_bw ? " included" : " dropped"})")
 
   terms = taste_terms
@@ -2731,7 +2756,7 @@ def discover_by_taste(cache, state, want: TASTE_WANT, recommend: false)
   rejected = Hash.new(0)
   probed = probe.size
   probe.select! do |film|
-    reason = if !movie_year_allowed?(film["year"], since: since) || film["title"].to_s.empty?
+    reason = if !taste_year_allowed?(film, since) || film["title"].to_s.empty?
                "year/title"
              elsif skip_listed?(Target.new(title: film["title"], imdb_id: film["imdb"]))
                "skip list"
@@ -2765,7 +2790,7 @@ def discover_by_taste(cache, state, want: TASTE_WANT, recommend: false)
   selected.first(want).map do |film, reason|
     say("taste0: <#{film['title']}, #{film['year']}> #{reason}")
     Target.new(title: film["title"], year: film["year"], media_type: :movie, imdb_id: film["imdb"],
-               est_mb: film.dig("avail", "mb").to_i)
+               est_mb: film.dig("avail", "mb").to_i, stream_date: film["stream_date"])
   end
 end
 
@@ -2796,7 +2821,8 @@ def boot_banner(source, stall, jobs)
   say("ruby #{RUBY_VERSION} (#{RUBY_PLATFORM})")
   say("avail disk = #{free_gb.round(1)}GB, min free #{MIN_FREE_GB}GB")
   say("mov0 at root: source #{source}, jobs #{jobs}, stall #{stall}s, dead #{$dead_after}s, dead tries #{$dead_attempts}, peer grace #{$peer_grace}s")
-  say("mov0: movies #{MIN_MOVIE_YEAR}+, prefer 480/720p, Ctrl-C skips and marks seen; Ctrl-\\ quits")
+  say("mov0: movies #{MIN_MOVIE_YEAR}+, streaming arrivals #{streaming_since}+, prefer 480/720p")
+  say("mov0: Ctrl-C skips and marks seen; Ctrl-\\ quits")
   say("taste0: no horror/gore, children/family, LGBTQ themes, documentaries or biographies; Tomatometer floor #{$min_rating || MIN_RT_RATING}%")
   say("disk0 at mov0: #{ROOT}")
   say("staging0 at disk0: #{STAGING}")
@@ -2817,6 +2843,8 @@ def run(argv)
     o.on("--limit N", Integer, "Number of recommendations (default #{TASTE_WANT})") { |n| opts[:limit] = n }
     o.on("--stream-days N", Integer, "Recent streaming arrival window (default 90 days)") { |n| opts[:stream_days] = n }
     o.on("--years N", Integer, "Narrow discovery window (never before #{MIN_MOVIE_YEAR})") { |n| opts[:years] = n }
+    o.on("--stream-years N", Integer,
+         "Accept a streaming arrival up to N years old (default #{STREAM_YEARS})") { |n| opts[:stream_years] = n }
     o.on("--min-rating N", Integer, "Minimum known Tomatometer percentage (default #{MIN_RT_RATING}; 0 disables)") { |n| opts[:min_rating] = n }
     o.on("--require-rating", "Exclude films without a known Tomatometer score") { opts[:require_rating] = true }
     o.on("--include-bw", "Include black-and-white films") { opts[:include_bw] = true }
@@ -2846,7 +2874,7 @@ def run(argv)
   ENV["MOV_DEBUG"] = "1" if opts[:verbose]
   $stream_cache = {}
 
-  %i[limit years stream_days jobs stall dead prune_days dead_attempts dead_budget].each do |key|
+  %i[limit years stream_days stream_years jobs stall dead prune_days dead_attempts dead_budget].each do |key|
     raise ArgumentError, "#{key} must be positive" if opts[key] && opts[key] <= 0
   end
   raise ArgumentError, "peer-grace must be zero or positive" if opts[:peer_grace]&.negative?
@@ -2854,6 +2882,7 @@ def run(argv)
   raise ArgumentError, "years must be at most 125" if opts[:years].to_i > 125
   $discover_years = opts[:years] || DISCOVER_YEARS
   $stream_days = opts[:stream_days] || STREAM_DAYS
+  $stream_years = opts[:stream_years] || STREAM_YEARS
   raise ArgumentError, "stream-days must be at most 180" if $stream_days > 180
   $include_bw = opts[:include_bw]
   $max_mb = opts[:max_mb]
