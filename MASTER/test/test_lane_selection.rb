@@ -371,8 +371,11 @@ class TestLaneSelection < Minitest::Test
 
   def test_the_primary_report_names_the_lane_and_why
     Quota.note(AGY, AGY_REPLY)
-    assert_match(/\Aprimary: #{Regexp.escape(GLM_FLASH)} \(first live lane in configured model-tier order.*; dead: agy/,
-                 Selection.primary_report(env: {}, alive: ALL))
+    # The dead list names every lane this host cannot reach, which depends on
+    # its keys; the report must say why the primary won and that agy is out.
+    report = Selection.primary_report(env: {}, alive: ALL)
+    assert_match(/\Aprimary: #{Regexp.escape(GLM_FLASH)} \(first live lane in configured model-tier order/, report)
+    assert_match(/dead: [^)]*\bagy\b/, report)
     assert_match(/pinned \(MASTER_MODEL\), no failover/,
                  Selection.primary_report(env: { "MASTER_MODEL" => GROK }, alive: ALL))
     assert_match(/pinned \(MASTER_MODEL\), failover on/,
