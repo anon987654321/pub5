@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.10 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.11 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -71,7 +71,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.10"
+MOV_VERSION = "8.11"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -275,6 +275,7 @@ class State
     @lock = Monitor.new
     @data = read
     repair_incomplete
+    reconcile_missing!
   end
 
   def read
@@ -319,6 +320,24 @@ class State
     say("db0: #{changed} incomplete legacy records made retryable; files preserved")
   end
 
+  # A completed record is only true while its file exists. Radarr calls this
+  # the missing state; mov demotes the record so the next run can fetch it.
+  def reconcile_missing!
+    return unless File.directory?(ROOT)
+    changed = 0
+    @data["downloaded"].each_value do |v|
+      next unless v.is_a?(Hash) && v["status"] == "completed"
+      path = v["path"].to_s
+      next if path.empty? || File.exist?(path)
+      v["status"] = "missing"
+      v["reason"] = "file missing on disk"
+      changed += 1
+    end
+    return if changed.zero?
+    save
+    say("db0: #{changed} completed file(s) missing on disk; made retryable")
+  end
+
   def fresh_data = { "version" => 8, "downloaded" => {} }
 
   def save
@@ -340,7 +359,7 @@ class State
       ttl = case v["status"]
             when "unavailable" then 7 * 86_400
             when "failed" then FAILED_TTL
-            when "incomplete" then return false
+            when "incomplete", "missing" then return false
             else return true
             end
       Time.now.utc - Time.parse(v.fetch("at")) < ttl
@@ -390,6 +409,7 @@ class State
         completed: dl.values.count { |v| v["status"] == "completed" },
         skipped:   dl.values.count { |v| %w[skipped interrupted].include?(v["status"]) },
         failed:    dl.values.count { |v| v["status"] == "failed" },
+        missing:   dl.values.count { |v| v["status"] == "missing" },
         bytes:     dl.values.select { |v| v["status"] == "completed" }.sum { |v| v["size"].to_i },
       }
     end
@@ -1306,6 +1326,7 @@ def skip_reason(st)
   when "interrupted" then "skipped previously (--reset-skipped to retry)"
   when "failed"      then "failed recently (retry in 24h or --reset-failed)"
   when "unavailable" then "unavailable recently (retry in 7 days)"
+  when "missing"     then "file missing on disk, fetching again"
   else                    "already have"
   end
 end
@@ -1853,6 +1874,7 @@ def cmd_list(state)
            when "skipped", "interrupted" then " [skipped]"
            when "failed"                 then " [failed]"
            when "incomplete"             then " [incomplete]"
+           when "missing"                then " [missing]"
            else                               ""
            end
     tag += " [missing]" if v["status"] == "completed" && !File.exist?(v["path"].to_s)
@@ -1869,6 +1891,7 @@ def cmd_check(state, cache)
   say("mov0: stall #{DEFAULT_STALL}s, dead #{DEFAULT_DEAD}s, progress percent")
   c = state.counts
   say("db0: #{c[:completed]} completed #{c[:skipped]} skipped #{c[:failed]} failed")
+  say("db0: #{c[:missing]} completed file(s) missing on disk") if c[:missing].positive?
   say("tracker0: #{TRACKERS.size} configured")
   public = cache.get("public_trackers", TRACKER_TTL)
   say("tracker0: public list #{public && public['list'].is_a?(Array) ? "#{public['list'].size} cached" : 'not fetched'}")
@@ -2612,7 +2635,7 @@ def run(argv)
   return cmd_prune(state, days: opts[:prune_days] || 30, yes: opts[:yes]) if opts[:prune]
 
   if opts[:reset_all]
-    n = state.clear_status("skipped", "interrupted", "failed")
+    n = state.clear_status("skipped", "interrupted", "failed", "missing")
     clear_dead_swarms
     say("db0: cleared #{n} entries")
     return
