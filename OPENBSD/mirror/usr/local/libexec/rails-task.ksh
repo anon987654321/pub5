@@ -222,6 +222,12 @@ fi
 
 export SECRET_KEY_BASE
 
+# A production database task may wait on SQLite or an external adapter, but it
+# may not hold the deploy lock forever.  OpenBSD timeout(1) signals the child
+# process tree by default, then SIGKILL closes a task that ignores TERM.
+# The CPU ceiling below remains an independent resource limit.
+database_timeout='timeout -k 30s 30m'
+
 case "$task" in
   bundle-check)
     command="BUNDLE_FROZEN=true $bundle check" ;;
@@ -301,13 +307,13 @@ for file in db/production*.sqlite3; do
   printf "moved %s -> %s\\n" "$file" "$target"
 done' ;;
   db-prepare)
-    command="RAILS_ENV=production $bundle exec rails db:prepare" ;;
+    command="RAILS_ENV=production $database_timeout $bundle exec rails db:prepare" ;;
   db-seed)
     command="RAILS_ENV=production $bundle exec rails db:seed" ;;
   demo-seed)
     command="RAILS_ENV=production $bundle exec rails ${app}:demo_seed" ;;
   schema-load)
-    command="DISABLE_DATABASE_ENVIRONMENT_CHECK=1 RAILS_ENV=production $bundle exec rails db:schema:load:${database}" ;;
+    command="DISABLE_DATABASE_ENVIRONMENT_CHECK=1 RAILS_ENV=production $database_timeout $bundle exec rails db:schema:load:${database}" ;;
   secondary-db-check)
     schema="/home/$app/app/db/${database}_schema.rb"
     db_file="/home/$app/app/storage/production_${database}.sqlite3"

@@ -145,7 +145,16 @@ else
 fi
 
 echo "==> db prepare"
-BUNDLE_GEMFILE="$WEB/Gemfile" BUNDLE_WITHOUT=development:test "$BUNDLE" exec rails db:prepare
+if BUNDLE_GEMFILE="$WEB/Gemfile" BUNDLE_WITHOUT=development:test \
+  /usr/bin/timeout -k 30s 30m "$BUNDLE" exec rails db:prepare; then
+  :
+else
+  status=$?
+  if [ "$status" -eq 124 ]; then
+    echo "vps_deploy_master: db:prepare exceeded its 30-minute deployment budget" >&2
+  fi
+  exit "$status"
+fi
 
 echo "==> runtime dirs"
 doas /bin/ksh -c '

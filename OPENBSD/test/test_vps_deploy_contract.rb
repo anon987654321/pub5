@@ -164,6 +164,15 @@ class VpsDeployContractTest < Minitest::Test
     assert_operator MASTER_DEPLOY.index(runner_calls.first), :>, guard
   end
 
+  def test_database_tasks_have_a_wall_clock_deadline_and_forced_cleanup
+    tasks = File.read(File.join(ROOT, "OPENBSD", "mirror", "usr", "local", "libexec", "rails-task.ksh"), encoding: "UTF-8")
+
+    assert_includes tasks, "database_timeout='timeout -k 30s 30m'"
+    assert_match(/db-prepare\).*?\$database_timeout.*rails db:prepare/m, tasks)
+    assert_match(/schema-load\).*?\$database_timeout.*db:schema:load/m, tasks)
+    assert_includes MASTER_DEPLOY, "/usr/bin/timeout -k 30s 30m"
+  end
+
   def test_master_deploy_refuses_root_override
     source = File.read(File.join(ROOT, "OPENBSD", "bin", "vps_deploy_master.sh"), encoding: "UTF-8")
     assert_includes source, 'if [ "$ROOT" != "/home/dev/pub5" ]; then'
