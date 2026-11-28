@@ -180,7 +180,7 @@ module Master
       blanked
     end
 
-    # Blanks the media queries that exist in order to override: reduced
+    # Blanks the media queries that exist to override: reduced
     # motion, forced colors, contrast preferences and print. Brace-counted
     # from the @media rather than regexed, because these blocks nest, and
     # blanked to spaces with newlines kept so line numbers still line up.

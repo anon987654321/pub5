@@ -4,7 +4,7 @@ require "test_helper"
 require "shared/destroy_cascade_examples"
 
 # ApplicationRecord sets strict_loading_by_default, and test/production both
-# raise. A `dependent: :destroy` cascade has to load its dependents in order to
+# raise. A `dependent: :destroy` cascade has to load its dependents to
 # delete them, and there is no preload that avoids that — so strict loading on
 # such an association can only ever produce a crash, never catch an N+1 worth
 # catching. Every controller `destroy` action finds its record by id, with

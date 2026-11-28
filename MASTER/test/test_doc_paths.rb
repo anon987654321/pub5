@@ -428,8 +428,8 @@ class TestDocPaths < Minitest::Test
 
   # A citation resolves from the repo root, from the document's own directory,
   # or as the tail of a tracked path — because `bin/ci` in OPENBSD/CLAUDE.md
-  # means the one in RAILS, and requiring every doc to spell full paths would
-  # make the prose worse to read in order to make this test easier to write.
+  # means the one in RAILS, and spelling full paths everywhere would cost the
+  # reader clarity for the test's convenience.
   def resolves?(candidate, doc)
     return true if File.exist?(File.join(REPO, candidate))
     return true if File.exist?(File.expand_path(candidate, File.join(REPO, File.dirname(doc))))
