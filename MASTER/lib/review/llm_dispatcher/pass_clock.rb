@@ -1,5 +1,16 @@
 # frozen_string_literal: true
 
+# RunBudget needs this tiny clock before any model lane exists. Remove
+# Zeitwerk's pending autoload first: opening LLMDispatcher otherwise loads the
+# full dispatcher, every provider protocol and ruby_llm during deploy
+# preflight—despite preflight making no model call.
+module Master
+  module Review
+    remove_const(:LLMDispatcher) if autoload?(:LLMDispatcher, false)
+    class LLMDispatcher; end
+  end
+end
+
 module Master
   module Review
     class LLMDispatcher
