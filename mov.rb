@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.12 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.13 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -72,7 +72,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.12"
+MOV_VERSION = "8.13"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -211,6 +211,7 @@ $pool_running  = false
 $dead_after   = DEFAULT_DEAD
 $peer_grace = DEFAULT_PEER_GRACE
 $verify     = false
+$public_trackers = nil
 $dead_attempts = DEFAULT_DEAD_ATTEMPTS
 $dead_budget   = DEFAULT_DEAD_BUDGET
 $active       = {}
@@ -275,6 +276,8 @@ def dir_size(path)
 end
 
 class State
+  attr_reader :missing_found
+
   def initialize(path)
     @path = path
     @lock = Monitor.new
@@ -338,9 +341,9 @@ class State
       v["reason"] = "file missing on disk"
       changed += 1
     end
+    @missing_found = changed
     return if changed.zero?
     save
-    say("db0: #{changed} completed file(s) missing on disk; made retryable")
   end
 
   def fresh_data = { "version" => 8, "downloaded" => {} }
@@ -738,9 +741,11 @@ end
 # trackerslist rebuilds this file daily from live probes; the embedded list
 # goes stale, and a stale tracker list is one reason a live magnet sees no peer.
 def public_trackers(cache)
+  return $public_trackers if $public_trackers
   cached = cache.get("public_trackers", TRACKER_TTL)
   if cached && cached["list"].is_a?(Array) && cached["list"].any?
-    return cached["list"].map(&:to_s)
+    $public_trackers = cached["list"].map(&:to_s)
+    return $public_trackers
   end
   body = http_get(PUBLIC_TRACKERS, retries: 1)
   list = utf8_text(body.to_s).lines.map(&:strip)
@@ -748,11 +753,12 @@ def public_trackers(cache)
                      .uniq
   if list.empty?
     say("tracker0: public list unavailable; built-in #{TRACKERS.size} trackers")
-    return []
+    $public_trackers = []
+    return $public_trackers
   end
   cache.put("public_trackers", { "list" => list })
   say("tracker0: #{list.size} public trackers from trackerslist")
-  list
+  $public_trackers = list
 end
 
 def tracker_list(cache)
@@ -2773,6 +2779,10 @@ def run(argv)
   $verify = !opts[:no_verify] && ffprobe_available?
   boot_banner(source, stall, jobs)
   say("mov0: ffprobe checks completed videos") if $verify
+  if state.missing_found.to_i.positive?
+    say("db0: #{state.missing_found} completed file(s) missing on disk; made retryable")
+  end
+  public_trackers(cache)
 
   dry   = opts[:dry_run]
   run_t = lambda do |t|
