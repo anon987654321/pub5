@@ -13,7 +13,7 @@ if ARGV.include?("--help") || ARGV.include?("-h")
       --fix          remove dangling Law-map references from laws.yml (writes)
 
     The interactive /doctor runs this report with security and capability context.
-    Checkout/host readiness (disk, Ruby, bundle, hooks, Git, worktrees, vm23):
+    Checkout/host readiness (disk, Ruby, shell, bundle, hooks, Git, worktrees, vm23):
       MASTER/bin/operator doctor [--remote]
 
     Help does not boot MASTER and makes no changes.
@@ -78,6 +78,15 @@ end
 def check_command(name, *cmd)
   ok, out, err = run(*cmd, chdir: REPO)
   Check.new(name:, state: ok ? :pass : :fail, detail: ok ? out.lines.first.to_s.strip : err)
+end
+
+# zsh is the shell the repository contract names for shell and file operations.
+# A host without it still runs MASTER, so absence is unmeasured, not failed.
+def check_shell
+  ok, out, = run("zsh", "--version", chdir: REPO)
+  return Check.new(name: "shell", state: :pass, detail: out.lines.first.to_s.strip) if ok
+
+  unmeasured("shell", "zsh not on PATH")
 end
 
 def check_dependencies
@@ -351,6 +360,7 @@ end
 
 checks = [
   check_ruby,
+  check_shell,
   check_command("git", "git", "--version"),
   check_command("sqlite3", "ruby", "-e", "require 'sqlite3'; puts SQLite3::SQLITE_VERSION"),
   check_dependencies,

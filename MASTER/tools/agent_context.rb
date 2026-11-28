@@ -18,6 +18,9 @@
 # catalogue on every turn. The projection carries governing conduct, the
 # checks that can block the task and the gaps that remain unmeasured.
 
+require_relative "../lib/boot/entrypoint"
+Master::Boot::Entrypoint.prepare!(root: File.expand_path("..", __dir__))
+
 require "digest"
 require "yaml"
 require_relative "../lib/fix/protocol"
