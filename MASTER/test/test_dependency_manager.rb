@@ -954,6 +954,17 @@ class TestDependencyManager < Minitest::Test
                  plan[:commands].first[:argv]
   end
 
+  # A native gem in a tracked Gemfile needs its shared library, and the Debian
+  # plan is what installs it. ruby-vips loads libvips at require time, so a plan
+  # without the package reports a healthy deps sweep and boots nothing.
+  def test_the_debian_plan_carries_the_shared_library_a_tracked_gemfile_needs
+    gemfiles = Dir[File.join(Master::ROOT, "..", "RAILS", "*", "Gemfile")]
+    needs_vips = gemfiles.any? { |path| File.read(path).match?(/gem "ruby-vips"/) }
+
+    assert needs_vips, "expected a tracked RAILS Gemfile to require ruby-vips"
+    assert_includes MANAGER::SYSTEM_PACKAGES[:debian], "libvips-dev"
+  end
+
   def test_bootstrap_and_master_share_the_same_dependency_preflight
     bootstrap = File.read(File.join(Master::ROOT, "bin", "bootstrap"))
     master = File.read(File.join(Master::ROOT, "bin", "master"))

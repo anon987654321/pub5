@@ -25,7 +25,11 @@ module Master
         termux: %w[git clang make cmake pkg-config sqlite openssl libffi libyaml libvips],
         openbsd: %w[pkgconf gmake sqlite3 libffi],
         macos: %w[pkg-config openssl@3 libyaml libffi sqlite],
-        debian: %w[build-essential pkg-config libssl-dev libyaml-dev libffi-dev libsqlite3-dev],
+        # libvips-dev rather than the runtime package: Debian renames the
+        # runtime for the 64-bit time_t transition (libvips42 -> libvips42t64),
+        # and the -dev name resolves to whichever runtime the release carries.
+        # RAILS apps load ruby-vips, so a plan without it boots nothing.
+        debian: %w[build-essential pkg-config libssl-dev libyaml-dev libffi-dev libsqlite3-dev libvips-dev],
         fedora: %w[gcc gcc-c++ make cmake pkgconf-pkg-config openssl-devel libyaml-devel libffi-devel sqlite-devel],
         arch: %w[base-devel cmake pkgconf openssl libyaml libffi sqlite],
       }.freeze
