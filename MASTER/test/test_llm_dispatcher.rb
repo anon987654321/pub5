@@ -11,6 +11,20 @@ class TestLLMDispatcher < Minitest::Test
     assert_equal 60, Master::Review::LLMDispatcher::CLI_LANE_TIMEOUT_S
   end
 
+  # models.yml#tool_capable_prefixes answers what each adapter can carry, not
+  # what each model can do. A lane outside it still gets tools, through the
+  # emulated <tool_call> protocol in ReactLoop, which costs a round trip and
+  # can be malformed. Six of the seven lanes at the head of the `primary` tier
+  # sit there, the promoted session primary among them. Pin the partition so a
+  # promotion moves a lane's protocol deliberately rather than by accident.
+  def test_the_promoted_primary_runs_the_emulated_tool_protocol
+    gate = Master::Review::LLMDispatcher::TOOL_CAPABLE_RE
+
+    assert gate.match?("deepseek-flash"), "a direct API lane sends native tools"
+    refute gate.match?("glm-5.3-flash"),
+           "the session primary is emulated; add a prefix only when its adapter carries tools"
+  end
+
   class FakeBus
     attr_reader :events
 
