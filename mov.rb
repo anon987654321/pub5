@@ -698,7 +698,7 @@ def score_stream(stream)
   score -= Math.log10([size_mib(t), 1].max) * 3
 
   stream.merge("_score" => score, "_res" => r, "_seeds" => seeds,
-               "_source" => info["source"], "_codec" => info["codec"])
+               "_quality" => info["source"], "_codec" => info["codec"])
 end
 
 def best_streams(streams, limit: PICK_ATTEMPTS)
@@ -1212,7 +1212,10 @@ def run_download(stream, hash, key, title, year, dest_dir, state, cache,
   rescue StandardError
     nil
   end
-  meta = host || "#{size_mib(stream['title'])}MB, #{stream['_seeds'].to_i} seeds listed"
+  quality = stream["_quality"]
+  quality = nil if quality.nil? || quality == "unknown"
+  meta = host || ["#{size_mib(stream['title'])}MB", quality,
+                  "#{stream['_seeds'].to_i} seeds listed"].compact.join(", ")
   say("aria0: <#{desc}> #{meta}")
 
   trackers = tracker_list(cache) | stream_trackers(stream)
