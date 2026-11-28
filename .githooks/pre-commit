@@ -27,6 +27,37 @@
 # Installed by `bin/operator hooks`, which sets core.hooksPath to this directory.
 
 TREES = %w[MASTER RAILS OPENBSD STUDIO].freeze
+HOOK_CHILDREN = []
+
+# A hook is an operation owner.  If Git or its caller is interrupted, every
+# checker it launched must leave with it; otherwise a cancelled commit keeps
+# competing with /fix for CPU and the shared checkout.
+def stop_hook_children
+  HOOK_CHILDREN.each do |pid|
+    Process.kill("TERM", -pid)
+  rescue Errno::ESRCH
+    nil
+  end
+end
+
+%w[INT TERM HUP].each do |signal|
+  trap(signal) do
+    stop_hook_children
+    exit(128)
+  end
+end
+
+def run_hook_child(*command, chdir: nil)
+  options = { pgroup: true }
+  options[:chdir] = chdir if chdir
+  pid = Process.spawn(*command, **options)
+  HOOK_CHILDREN << pid
+  _finished, status = Process.wait2(pid)
+  status.success?
+ensure
+  HOOK_CHILDREN.delete(pid) if defined?(pid) && pid
+  stop_hook_children if $!
+end
 
 def tree_of(path)
   head = path.split("/").first
@@ -197,7 +228,7 @@ committing_in_repo = IO.popen(%w[git rev-parse --show-toplevel], &:read).to_s.st
 if committing_in_repo && ENV["LINT"] != "0" && ENV["LINT_SKIP"] != "1"
   repo = File.expand_path("../MASTER/bin/operator", __dir__)
   master = File.expand_path("../MASTER", __dir__)
-  ran = system(RbConfig.ruby, repo, "lint", "--staged", "--changed-lines", chdir: master)
+  ran = run_hook_child(RbConfig.ruby, repo, "lint", "--staged", "--changed-lines", chdir: master)
   if ran == false
     warn ""
     warn "pre-commit: REFUSED - bin/operator lint found violations in the lines you staged."
