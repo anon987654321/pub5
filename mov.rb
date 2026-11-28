@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.16 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.17 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -72,7 +72,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.16"
+MOV_VERSION = "8.17"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -97,7 +97,8 @@ INDEXER_COOLDOWN   = 600
 DEFAULT_JOBS       = 2
 PICK_ATTEMPTS      = 3
 DEAD_PICK_LIMIT    = 5
-RPC_MISS_LIMIT     = 3
+RPC_MISS_LIMIT     = 8
+RPC_QUIET_SECONDS  = 240
 SEEDED_MIN_SEEDERS = 10
 TASTE_WANT         = 10
 STREAM_DAYS        = 90
@@ -883,7 +884,7 @@ class Aria2
     ]
   end
 
-  def wait_ready(timeout: 10)
+  def wait_ready(timeout: 20)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     loop do
       return if rpc("aria2.getVersion")
@@ -905,8 +906,11 @@ class Aria2
     )
     uri = URI("http://127.0.0.1:#{@port}/jsonrpc")
     http = Net::HTTP.new(uri.host, uri.port, nil)
-    http.open_timeout = 2
-    http.read_timeout = 5
+    # aria2 serves JSON-RPC from the same thread that writes to disk, so a busy
+    # transfer can make it mute for seconds. A 5s read timeout turned healthy
+    # 2GB downloads into "RPC unavailable after 3 checks".
+    http.open_timeout = 5
+    http.read_timeout = 20
     res = http.start do |h|
       h.post(uri.path, body, "Content-Type" => "application/json")
     end
@@ -1035,6 +1039,8 @@ def aria2_download(stream, hash, staging, trackers, title, stall:)
   meta_gap    = 90
   last_pct    = -10
   rpc_misses  = 0
+  quiet_since = nil
+  quiet_bytes = 0
   no_peer_since = nil
 
   loop do
@@ -1052,18 +1058,32 @@ def aria2_download(stream, hash, staging, trackers, title, stall:)
     unless st
       reason = client.exit_reason
       return [:failed, reason, log] if reason
+      now   = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      bytes = dir_size(staging)
+      if quiet_since.nil?
+        quiet_since = now
+        quiet_bytes = bytes
+        say("aria0: #{title[0, 40]} RPC interrupted; checking again")
+      elsif bytes > quiet_bytes
+        # Bytes on disk are better evidence than a mute RPC socket.
+        quiet_bytes = bytes
+        rpc_misses  = 0
+      end
+      if now - quiet_since > RPC_QUIET_SECONDS
+        return [:failed, "RPC silent for #{(now - quiet_since).round}s; aria2 wrote #{bytes / 1024**2}MB meanwhile", log]
+      end
       rpc_misses += 1
       if rpc_misses >= RPC_MISS_LIMIT
         return [:failed, "RPC unavailable after #{rpc_misses} checks: #{client.rpc_error || 'no status'}", log]
       end
-      say("aria0: #{title[0, 40]} RPC interrupted; checking again") if rpc_misses == 1
-      sleep 1
+      sleep [rpc_misses * 2, 10].min
       next
     end
     if rpc_misses.positive?
       say("aria0: #{title[0, 40]} RPC recovered")
       rpc_misses = 0
     end
+    quiet_since = nil
 
     done   = st["completedLength"].to_i
     total  = st["totalLength"].to_i
