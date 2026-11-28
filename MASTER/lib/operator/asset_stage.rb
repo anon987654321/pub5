@@ -32,19 +32,29 @@ module Operator
 
       def app_dir = File.dirname(local_dir, 2)
 
-      # Unpacks a tar stream on the box. Existing digested files stay, so the
-      # release still serving keeps its own.
+      # Unpacks into a sibling, validates the actual release markers, then
+      # swaps the directory. An interrupted stream must leave the release
+      # currently serving untouched rather than mixing two asset revisions.
       def unpack_command
         dir = Shellwords.escape(remote_dir)
-        return "mkdir -p #{dir} && tar -xf - -C #{dir}" if owner == "dev"
+        parent = Shellwords.escape(File.dirname(remote_dir))
+        variables = "dir=#{dir}; stage=\"$dir.stage.$$\"; previous=\"$dir.previous.$$\""
+        verify = "[ -s \"$stage/.manifest.json\" ] && [ -s \"$stage/#{STAMP}\" ]"
+        swap = ["rm -rf \"$stage\"", "mkdir -p #{parent}", "mkdir \"$stage\"",
+                "tar -xf - -C \"$stage\"", verify,
+                "[ ! -e #{dir} ] || mv #{dir} \"$previous\"", "mv \"$stage\" #{dir}",
+                "rm -rf \"$previous\""].join("; ")
+        return "sh -c #{Shellwords.escape("set -eu; #{variables}; #{swap}")}" if owner == "dev"
 
         user = Shellwords.escape(owner)
-        make = [File.dirname(remote_dir, 2), File.dirname(remote_dir), remote_dir].map do |path|
+        make = [File.dirname(remote_dir, 2), File.dirname(remote_dir)].map do |path|
           quoted = Shellwords.escape(path)
           "[ -d #{quoted} ] || install -d -o #{user} #{quoted}"
         end
 
-        script = ["set -e", *make, "tar -xf - -C #{dir}", "chown -R #{user} #{dir}"].join("; ")
+        script = ["set -eu", variables, *make,
+                  "#{swap.sub("mkdir \\\"$stage\\\"", "mkdir \\\"$stage\\\"; chown #{user} \\\"$stage\\\"")}",
+                  "chown -R #{user} #{dir}"].join("; ")
         "doas sh -c #{Shellwords.escape(script)}"
       end
     end

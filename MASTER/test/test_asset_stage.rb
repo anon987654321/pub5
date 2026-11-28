@@ -26,12 +26,14 @@ class AssetStageTest < Minitest::Test
     assert_equal ["brgen", "/home/brgen/app/public/assets"], [brgen.owner, brgen.remote_dir]
   end
 
-  def test_a_rails_target_unpacks_as_root_and_hands_the_tree_to_the_app_user
+  def test_a_rails_target_stages_and_swaps_before_handing_the_tree_to_the_app_user
     target = Operator::AssetStage.targets(root: ROOT, app: "brgen").first
     script = Shellwords.split(target.unpack_command).last
 
-    assert script.start_with?("set -e; ")
-    assert_includes script, "install -d -o brgen /home/brgen/app/public/assets"
+    assert script.start_with?("set -eu; ")
+    assert_includes script, "assets.stage.$$"
+    assert_includes script, "tar -xf - -C \"$stage\""
+    assert_includes script, "mv \"$stage\" /home/brgen/app/public/assets"
     assert script.end_with?("chown -R brgen /home/brgen/app/public/assets")
   end
 
