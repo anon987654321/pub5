@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.19 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.20 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -17,6 +17,7 @@
 #   ruby mov.rb --stall-timeout SEC
 #   ruby mov.rb --jobs N             download N titles at once (default 2)
 #   ruby mov.rb --dead-after SEC     drop a stream with no data after SEC (default 600)
+#   ruby mov.rb --max-mb 1200         ignore releases larger than 1200MB
 #   ruby mov.rb --peer-grace SEC     drop a magnet with no peers after SEC (default 90; 0 disables)
 #   ruby mov.rb --dead-attempts N    stop a title after N dead swarms (default 2)
 #   ruby mov.rb --dead-budget SEC    stop a title after SEC spent in dead swarms (default 1200)
@@ -72,7 +73,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.19"
+MOV_VERSION = "8.20"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -104,6 +105,8 @@ TASTE_WANT         = 10
 STREAM_DAYS        = 90
 MIN_MOVIE_YEAR     = 2022
 MIN_RT_RATING      = 75
+HEARTBEAT          = 30
+QUIET_HEARTBEAT    = 300
 RT_TTL             = 7 * 86_400
 RT_LOCK            = Mutex.new
 DISCOVER_YEARS     = [Time.now.year - MIN_MOVIE_YEAR, 1].max
@@ -630,14 +633,18 @@ def release_label(name, size_bytes, seeds)
   "#{name} 💾 #{mb} MB 👤 #{seeds}"
 end
 
-def size_mib(title)
+def parsed_size_mib(title)
   m = title.to_s.match(/💾\s*([\d.]+)\s*(GB|GiB|MB|MiB|TB|TiB)/i)
-  return 1200 unless m
+  return nil unless m
   case m[2].downcase[0]
   when "g" then (m[1].to_f * 1024).round
   when "t" then (m[1].to_f * 1024 * 1024).round
   else          m[1].to_f.round
   end
+end
+
+def size_mib(title)
+  parsed_size_mib(title) || 1200
 end
 
 def resolution(title)
@@ -739,8 +746,19 @@ def score_stream(stream)
                "_quality" => info["source"], "_codec" => info["codec"])
 end
 
+def within_size_cap?(stream)
+  return true unless $max_mb
+  mb = parsed_size_mib(stream["title"])
+  mb.nil? || mb <= $max_mb
+end
+
 def best_streams(streams, limit: PICK_ATTEMPTS)
   scored = streams.filter_map { |s| score_stream(s) }.sort_by { |s| -s["_score"] }
+  if $max_mb
+    capped = scored.select { |s| within_size_cap?(s) }
+    say("release0: every release is over the #{$max_mb}MB cap") if capped.empty? && scored.any?
+    scored = capped
+  end
   # A release with no listed seed costs the peer grace and returns nothing.
   seeded = scored.reject { |s| !s["_direct"] && s["_seeds"].to_i.zero? }
   scored = seeded if seeded.any?
@@ -1005,6 +1023,11 @@ def human_wait(seconds)
   s >= 120 ? "#{(s / 60.0).round}min" : "#{s}s"
 end
 
+def progress_due?(pct, last_pct, done, print_bytes, since)
+  return true if pct >= last_pct + 10
+  since >= (done == print_bytes ? QUIET_HEARTBEAT : HEARTBEAT)
+end
+
 def count_of(n, word)
   "#{n} #{word}#{n == 1 ? "" : "s"}"
 end
@@ -1141,7 +1164,7 @@ def aria2_download(stream, hash, staging, trackers, title, stall:)
     now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     if total >= MIN_VIDEO_BYTES
       pct = (done * 100 / total)
-      if pct >= last_pct + 10 || (now - last_print) >= 30
+      if progress_due?(pct, last_pct, done, print_bytes, now - last_print)
         span = now - last_print
         rate = speed.positive? || span < 1 ? speed : (done - print_bytes) / span
         say(format_progress(title, done, total, rate, st["connections"].to_i))
@@ -1370,6 +1393,18 @@ def run_download(stream, hash, key, title, year, dest_dir, state, cache,
   end
   say("aria0: log #{log}") if log && File.exist?(log)
   result == :dead ? :dead : :failed
+end
+
+def fit_to_disk(items, spare)
+  keep = []
+  used = 0.0
+  items.each do |it|
+    gb = it[:est_mb].to_i / 1024.0 * 1.2
+    next if gb.positive? && used + gb > spare && !keep.empty?
+    used += gb
+    keep << it
+  end
+  keep
 end
 
 def staged_bytes(stream)
@@ -1659,6 +1694,7 @@ def seeded_candidates(state, cache)
     next if type == "movie" && !movie_year_allowed?(year)
     next if skip_listed?(Target.new(title: meta["name"], imdb_id: imdb))
     size_mb = (t["size"].to_i / 1024 / 1024)
+    next if $max_mb && size_mb > $max_mb
     out << {
       key:      key,
       title:    meta["name"] || name,
@@ -2073,11 +2109,19 @@ def cmd_list(state)
   end
 end
 
+def stored_spelling(path)
+  File.realpath(path)
+rescue StandardError
+  path
+end
+
 def cmd_check(state, cache)
   say("mov0: ruby #{RUBY_VERSION}")
   say("mov0: aria2c #{Open3.capture2e('which', 'aria2c')[1].success? ? 'ok' : 'missing'}")
   say("mov0: ffprobe #{ffprobe_available? ? 'checks completed videos' : 'missing; size check only'}")
   say("mov0: dest #{ROOT} #{File.writable?(ROOT) ? 'writable' : 'NOT WRITABLE'}")
+  stored = stored_spelling(ROOT)
+  say("disk0: root stored as #{stored}") if stored != ROOT
   say("disk0: free #{free_gb.round(1)}GB")
   say("mov0: defaults source #{DEFAULT_SOURCE}, jobs #{DEFAULT_JOBS}, prefer 480/720p")
   say("mov0: stall #{DEFAULT_STALL}s, dead #{DEFAULT_DEAD}s, progress percent")
@@ -2784,6 +2828,7 @@ def run(argv)
     o.on("--stall-timeout SEC", Integer, "Kill aria2 after SEC without bytes (default #{DEFAULT_STALL})") { |n| opts[:stall] = n }
     o.on("-j", "--jobs N", Integer, "Download N titles at once (default #{DEFAULT_JOBS})") { |n| opts[:jobs] = n }
     o.on("--dead-after SEC", Integer, "Drop a stream with no data after SEC (default #{DEFAULT_DEAD})") { |n| opts[:dead] = n }
+    o.on("--max-mb MB", Integer, "Ignore releases larger than MB megabytes") { |n| opts[:max_mb] = n }
     o.on("--peer-grace SEC", Integer, "Drop a magnet with no peers after SEC (default #{DEFAULT_PEER_GRACE}; 0 disables)") { |n| opts[:peer_grace] = n }
     o.on("--dead-attempts N", Integer, "Stop a title after N dead swarms (default #{DEFAULT_DEAD_ATTEMPTS})") { |n| opts[:dead_attempts] = n }
     o.on("--dead-budget SEC", Integer, "Stop a title after SEC spent in dead swarms (default #{DEFAULT_DEAD_BUDGET})") { |n| opts[:dead_budget] = n }
@@ -2808,6 +2853,8 @@ def run(argv)
   $stream_days = opts[:stream_days] || STREAM_DAYS
   raise ArgumentError, "stream-days must be at most 180" if $stream_days > 180
   $include_bw = opts[:include_bw]
+  $max_mb = opts[:max_mb]
+  raise ArgumentError, "max-mb must be positive" if $max_mb && $max_mb <= 0
   $min_rating = opts.fetch(:min_rating, MIN_RT_RATING)
   raise ArgumentError, "min-rating must be between 0 and 100" unless $min_rating.between?(0, 100)
   $require_rating = opts[:require_rating]
@@ -2932,21 +2979,17 @@ def run(argv)
             end
   end
 
-  say("mov0: #{items.size} titles queued on #{dry ? 1 : jobs} aria")
+  requested = items.size
   planned = items.sum { |it| it[:est_mb].to_i } / 1024.0 * 1.2
   if planned.positive?
     spare = free_gb - MIN_FREE_GB
+    items = fit_to_disk(items, spare) if spare < planned
     say("mov0: queue needs #{planned.round(1)}GB incl. headroom; #{spare.round(1)}GB unreserved")
-    if spare < planned
-      used = 0.0
-      fits = 0
-      items.each do |it|
-        used += it[:est_mb].to_i / 1024.0 * 1.2
-        fits += 1 if used <= spare
-      end
-      say("disk0: #{fits} of #{items.size} fit before the #{MIN_FREE_GB.round}GB reserve")
+    if items.size < requested
+      say("disk0: #{items.size} of #{requested} fit before the #{MIN_FREE_GB.round}GB reserve; the rest wait for another run")
     end
   end
+  say("mov0: #{items.size} titles queued on #{dry ? 1 : jobs} aria")
   run_pool(items, dry ? 1 : jobs)
 
   say("mov0: run complete")
