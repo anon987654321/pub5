@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.11 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.12 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -20,6 +20,7 @@
 #   ruby mov.rb --peer-grace SEC     drop a magnet with no peers after SEC (default 90; 0 disables)
 #   ruby mov.rb --dead-attempts N    stop a title after N dead swarms (default 2)
 #   ruby mov.rb --dead-budget SEC    stop a title after SEC spent in dead swarms (default 1200)
+#   ruby mov.rb --no-verify          accept a completed video without ffprobe
 #
 # Progress is a single line per update:
 #   aria0: <Title> 42% 312/740MB 1.2MB/s 18 peers
@@ -71,7 +72,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.11"
+MOV_VERSION = "8.12"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -116,6 +117,7 @@ KEEP_CATS = %w[205 207 208].freeze
 # 480/720p beat 1080p unless 1080p is dramatically better in every other way.
 # A logarithmic bonus rewards availability without overwhelming resolution preference.
 RES_SCORE  = { 480 => 50, 720 => 58, 1080 => 10 }.freeze
+MIN_SECONDS     = 60
 MIN_VIDEO_BYTES = 1024 * 1024
 VIDEO_EXTS = %w[.mp4 .mkv .avi .m4v .webm].freeze
 SUB_EXTS   = %w[.srt .ass .vtt].freeze
@@ -208,6 +210,7 @@ $skip_handled  = 0
 $pool_running  = false
 $dead_after   = DEFAULT_DEAD
 $peer_grace = DEFAULT_PEER_GRACE
+$verify     = false
 $dead_attempts = DEFAULT_DEAD_ATTEMPTS
 $dead_budget   = DEFAULT_DEAD_BUDGET
 $active       = {}
@@ -1126,6 +1129,30 @@ ensure
   end
 end
 
+# A 1 MiB file with a video extension is not proof of a video. ffprobe is the
+# only check that reads the container, so use it when the user has it.
+def video_seconds(path)
+  out, status = Open3.capture2e("ffprobe", "-v", "error", "-select_streams", "v:0",
+                                "-show_entries", "format=duration", "-of", "csv=p=0", path)
+  return nil unless status.success?
+  secs = out.to_s.strip.lines.first.to_f
+  secs.positive? ? secs : nil
+rescue StandardError
+  nil
+end
+
+def playable?(path)
+  secs = video_seconds(path)
+  secs ? secs >= MIN_SECONDS : false
+end
+
+def ffprobe_available?
+  _out, status = Open3.capture2e("ffprobe", "-version")
+  status.success?
+rescue StandardError
+  false
+end
+
 def move_media(staging, dest_dir, title, year, res, season: nil, episode: nil, verified_paths: [])
   videos = []
   subs   = []
@@ -1135,6 +1162,13 @@ def move_media(staging, dest_dir, title, year, res, season: nil, episode: nil, v
     ext = File.extname(f).downcase
     videos << f if VIDEO_EXTS.include?(ext) && File.size(f) >= MIN_VIDEO_BYTES
     subs   << f if SUB_EXTS.include?(ext) && File.size(f).positive?
+  end
+  if $verify
+    videos = videos.select do |v|
+      ok = playable?(v)
+      say("aria0: #{File.basename(v)} does not decode; rejected") unless ok
+      ok
+    end
   end
   return [] if videos.empty?
 
@@ -1951,6 +1985,7 @@ end
 def cmd_check(state, cache)
   say("mov0: ruby #{RUBY_VERSION}")
   say("mov0: aria2c #{Open3.capture2e('which', 'aria2c')[1].success? ? 'ok' : 'missing'}")
+  say("mov0: ffprobe #{ffprobe_available? ? 'checks completed videos' : 'missing; size check only'}")
   say("mov0: dest #{ROOT} #{File.writable?(ROOT) ? 'writable' : 'NOT WRITABLE'}")
   say("disk0: free #{free_gb.round(1)}GB")
   say("mov0: defaults source #{DEFAULT_SOURCE}, jobs #{DEFAULT_JOBS}, prefer 480/720p")
@@ -2661,6 +2696,7 @@ def run(argv)
     o.on("--reset-skipped",       "Clear skipped entries for retry") { opts[:reset_skipped] = true }
     o.on("--reset-failed",        "Clear failed entries for retry")  { opts[:reset_failed] = true }
     o.on("--reset-all",           "Clear both skipped and failed")   { opts[:reset_all] = true }
+    o.on("--no-verify",           "Skip the ffprobe check on completed videos") { opts[:no_verify] = true }
     o.on("--verbose",             "Show backtraces and aria2 logs")  { opts[:verbose] = true }
     o.on("-h", "--help")          { puts o; exit 0 }
   end.parse!(argv)
@@ -2734,7 +2770,9 @@ def run(argv)
   $dead_attempts = opts[:dead_attempts] || DEFAULT_DEAD_ATTEMPTS
   $dead_budget = opts[:dead_budget] || DEFAULT_DEAD_BUDGET
 
+  $verify = !opts[:no_verify] && ffprobe_available?
   boot_banner(source, stall, jobs)
+  say("mov0: ffprobe checks completed videos") if $verify
 
   dry   = opts[:dry_run]
   run_t = lambda do |t|
