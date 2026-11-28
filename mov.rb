@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.9 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.10 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -17,6 +17,9 @@
 #   ruby mov.rb --stall-timeout SEC
 #   ruby mov.rb --jobs N             download N titles at once (default 2)
 #   ruby mov.rb --dead-after SEC     drop a stream with no data after SEC (default 600)
+#   ruby mov.rb --peer-grace SEC     drop a magnet with no peers after SEC (default 90; 0 disables)
+#   ruby mov.rb --dead-attempts N    stop a title after N dead swarms (default 2)
+#   ruby mov.rb --dead-budget SEC    stop a title after SEC spent in dead swarms (default 1200)
 #
 # Progress is a single line per update:
 #   aria0: <Title> 42% 312/740MB 1.2MB/s 18 peers
@@ -68,7 +71,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.9"
+MOV_VERSION = "8.10"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -80,12 +83,16 @@ MAX_EPISODES       = 20
 TRACKER_TTL        = 7 * 86_400
 STAGING_TTL        = 2 * 86_400
 ARIA2_LOG_TTL      = 7 * 86_400
+DEAD_SWARM_TTL     = 2 * 86_400
 MAX_BODY           = 20 * 1024 * 1024
 DEFAULT_STALL      = 1200
 DEFAULT_DEAD       = 600
+DEFAULT_PEER_GRACE = 90
+DEFAULT_DEAD_ATTEMPTS = 2
+DEFAULT_DEAD_BUDGET   = 1200
 DEFAULT_JOBS       = 2
 PICK_ATTEMPTS      = 3
-DEAD_PICK_ATTEMPTS = 5
+DEAD_PICK_LIMIT    = 5
 RPC_MISS_LIMIT     = 3
 SEEDED_MIN_SEEDERS = 10
 TASTE_WANT         = 10
@@ -197,6 +204,9 @@ $skip_requests = 0
 $skip_handled  = 0
 $pool_running  = false
 $dead_after   = DEFAULT_DEAD
+$peer_grace = DEFAULT_PEER_GRACE
+$dead_attempts = DEFAULT_DEAD_ATTEMPTS
+$dead_budget   = DEFAULT_DEAD_BUDGET
 $active       = {}
 $inflight     = Set.new
 $reserved_gb  = 0.0
@@ -423,6 +433,39 @@ class Cache
   ensure
     FileUtils.rm_f(tmp) if tmp
   end
+end
+
+# A magnet that produced no data is worth skipping for a while; swarms do
+# revive, but not usually within the same two days.
+def dead_swarms(cache)
+  cached = cache.get("dead_swarm", DEAD_SWARM_TTL)
+  hashes = cached && cached["hashes"].is_a?(Hash) ? cached["hashes"] : {}
+  cutoff = Time.now.utc - DEAD_SWARM_TTL
+  hashes.select do |_, at|
+    seen = begin
+      Time.parse(at.to_s)
+    rescue StandardError
+      nil
+    end
+    seen && seen > cutoff
+  end
+end
+
+def remember_dead_swarm(cache, hash)
+  return unless hash
+  current = dead_swarms(cache)
+  current[hash] = Time.now.utc.iso8601
+  cache.put("dead_swarm", { "hashes" => current })
+end
+
+def drop_dead_swarms(streams, cache)
+  dead = dead_swarms(cache)
+  return streams if dead.empty?
+  streams.reject { |s| dead.key?(infohash(s)) }
+end
+
+def clear_dead_swarms
+  FileUtils.rm_f(File.join(CACHE_DIR, "dead_swarm.json"))
 end
 
 # HTTP chunks arrive as bytes; decode once after the complete response.
@@ -851,7 +894,9 @@ def aria2_download(stream, hash, staging, trackers, title, stall:)
 
   uri = stream["_uri"] || stream["url"] || "magnet:?xt=urn:btih:#{hash}"
   select = (stream["fileIdx"] && !stream["_uri"] && !stream["url"]) ? stream["fileIdx"].to_i + 1 : nil
-  max_bytes = (stream["_direct"] || stream["_uri"] || stream["url"]) ? nil : (size_mib(stream["title"]) * 1024**2 * 1.5).to_i
+  direct  = stream["_direct"] || stream["_uri"] || stream["url"]
+  torrent = !direct
+  max_bytes = direct ? nil : (size_mib(stream["title"]) * 1024**2 * 1.5).to_i
 
   claim_skip!
   return [:interrupted, nil, log] if skip_requested? || $exit_now
@@ -867,6 +912,7 @@ def aria2_download(stream, hash, staging, trackers, title, stall:)
   meta_gap    = 90
   last_pct    = -10
   rpc_misses  = 0
+  no_peer_since = nil
 
   loop do
     claim_skip!
@@ -925,6 +971,7 @@ def aria2_download(stream, hash, staging, trackers, title, stall:)
       print_bytes = 0
       meta_print = started + 30
       meta_gap = 90
+      no_peer_since = nil
       LOCK.synchronize { $active[Thread.current][:last_change] = started if $active[Thread.current] }
       next
     end
@@ -951,6 +998,15 @@ def aria2_download(stream, hash, staging, trackers, title, stall:)
       end
       meta_gap   = [meta_gap * 2, 300].min
       meta_print = now + meta_gap
+    end
+
+    # No peer at all means the metadata cannot arrive: not slow, impossible.
+    if torrent && total < MIN_VIDEO_BYTES && $peer_grace.positive?
+      no_peer_since = st["connections"].to_i.positive? ? nil : (no_peer_since || now)
+      if no_peer_since && (now - no_peer_since) >= $peer_grace
+        client.remove(gid)
+        return [:dead, "no peers, metadata unreachable after #{$peer_grace}s", log]
+      end
     end
 
     dead     = done < 1024 * 1024 && (now - started) > $dead_after
@@ -1073,7 +1129,7 @@ def run_download(stream, hash, key, title, year, dest_dir, state, cache,
   rescue StandardError
     nil
   end
-  meta = host || "#{size_mib(stream['title'])}MB, #{stream['_seeds'].to_i} seeds"
+  meta = host || "#{size_mib(stream['title'])}MB, #{stream['_seeds'].to_i} seeds listed"
   say("aria0: <#{desc}> #{meta}")
 
   trackers = tracker_list(cache) | stream_trackers(stream)
@@ -1125,23 +1181,35 @@ end
 
 def attempt_streams(streams, key, title, year, dest_dir, state, cache,
                     season: nil, episode: nil, stall: DEFAULT_STALL)
-  picks = streams.all? { |s| s["_direct"] } ? streams : best_streams(streams, limit: DEAD_PICK_ATTEMPTS)
+  alive = drop_dead_swarms(streams, cache)
+  if alive.size < streams.size
+    say("indexer0: #{title} skipping #{streams.size - alive.size} swarm(s) dead within 48h")
+  end
+  picks = alive.all? { |s| s["_direct"] } ? alive : best_streams(alive, limit: DEAD_PICK_LIMIT)
   return :no_streams if picks.empty?
 
   tried = Set.new
   attempts = 0
   dead = 0
+  dead_seconds = 0.0
   picks.each do |s|
     id = release_identity(s)
     next if tried.include?(id)
     tried << id
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     r = download_attempt(s, key, title, year, dest_dir, state, cache,
                          season: season, episode: episode, stall: stall)
     return r if %i[ok disk_full skipped_by_user interrupted busy].include?(r)
     attempts += 1
-    dead += 1 if r == :dead
-    # A dead swarm says little about the other releases, so allow more tries.
-    break if dead >= DEAD_PICK_ATTEMPTS
+    if r == :dead
+      dead += 1
+      dead_seconds += Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+      remember_dead_swarm(cache, infohash(s))
+    end
+    # A dead swarm says little about the other releases, so allow more than one
+    # try; but one hopeless title must not hold a worker for the whole run.
+    break if dead >= $dead_attempts
+    break if dead_seconds >= $dead_budget
     break if r != :dead && attempts >= PICK_ATTEMPTS
   end
   :failed
@@ -2397,7 +2465,7 @@ def boot_banner(source, stall, jobs)
   say("    #{ENV['USER']}@#{Socket.gethostname.split('.').first}:#{ROOT}")
   say("ruby #{RUBY_VERSION} (#{RUBY_PLATFORM})")
   say("avail disk = #{free_gb.round(1)}GB, min free #{MIN_FREE_GB}GB")
-  say("mov0 at root: source #{source}, jobs #{jobs}, stall #{stall}s, dead #{$dead_after}s")
+  say("mov0 at root: source #{source}, jobs #{jobs}, stall #{stall}s, dead #{$dead_after}s, dead tries #{$dead_attempts}, peer grace #{$peer_grace}s")
   say("mov0: movies #{MIN_MOVIE_YEAR}+, prefer 480/720p, Ctrl-C skips and marks seen; Ctrl-\\ quits")
   say("taste0: no horror/gore, children/family, LGBTQ themes, documentaries or biographies; Tomatometer floor #{$min_rating || MIN_RT_RATING}%")
   say("disk0 at mov0: #{ROOT}")
@@ -2433,6 +2501,9 @@ def run(argv)
     o.on("--stall-timeout SEC", Integer, "Kill aria2 after SEC without bytes (default #{DEFAULT_STALL})") { |n| opts[:stall] = n }
     o.on("-j", "--jobs N", Integer, "Download N titles at once (default #{DEFAULT_JOBS})") { |n| opts[:jobs] = n }
     o.on("--dead-after SEC", Integer, "Drop a stream with no data after SEC (default #{DEFAULT_DEAD})") { |n| opts[:dead] = n }
+    o.on("--peer-grace SEC", Integer, "Drop a magnet with no peers after SEC (default #{DEFAULT_PEER_GRACE}; 0 disables)") { |n| opts[:peer_grace] = n }
+    o.on("--dead-attempts N", Integer, "Stop a title after N dead swarms (default #{DEFAULT_DEAD_ATTEMPTS})") { |n| opts[:dead_attempts] = n }
+    o.on("--dead-budget SEC", Integer, "Stop a title after SEC spent in dead swarms (default #{DEFAULT_DEAD_BUDGET})") { |n| opts[:dead_budget] = n }
     o.on("--reset-skipped",       "Clear skipped entries for retry") { opts[:reset_skipped] = true }
     o.on("--reset-failed",        "Clear failed entries for retry")  { opts[:reset_failed] = true }
     o.on("--reset-all",           "Clear both skipped and failed")   { opts[:reset_all] = true }
@@ -2443,9 +2514,10 @@ def run(argv)
   ENV["MOV_DEBUG"] = "1" if opts[:verbose]
   $stream_cache = {}
 
-  %i[limit years stream_days jobs stall dead prune_days].each do |key|
+  %i[limit years stream_days jobs stall dead prune_days dead_attempts dead_budget].each do |key|
     raise ArgumentError, "#{key} must be positive" if opts[key] && opts[key] <= 0
   end
+  raise ArgumentError, "peer-grace must be zero or positive" if opts[:peer_grace]&.negative?
   raise ArgumentError, "limit must be at most #{DISCOVER_PROBE}" if opts[:limit].to_i > DISCOVER_PROBE
   raise ArgumentError, "years must be at most 125" if opts[:years].to_i > 125
   $discover_years = opts[:years] || DISCOVER_YEARS
@@ -2476,6 +2548,7 @@ def run(argv)
 
   if opts[:reset_all]
     n = state.clear_status("skipped", "interrupted", "failed")
+    clear_dead_swarms
     say("db0: cleared #{n} entries")
     return
   end
@@ -2486,6 +2559,7 @@ def run(argv)
   end
   if opts[:reset_failed]
     n = state.clear_status("failed")
+    clear_dead_swarms
     say("db0: cleared #{n} failed entries")
     return
   end
@@ -2502,6 +2576,9 @@ def run(argv)
   source      = opts[:source] || DEFAULT_SOURCE
   jobs        = opts[:jobs] || DEFAULT_JOBS
   $dead_after = opts[:dead] || DEFAULT_DEAD
+  $peer_grace = opts.fetch(:peer_grace, DEFAULT_PEER_GRACE)
+  $dead_attempts = opts[:dead_attempts] || DEFAULT_DEAD_ATTEMPTS
+  $dead_budget = opts[:dead_budget] || DEFAULT_DEAD_BUDGET
 
   boot_banner(source, stall, jobs)
 
