@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.17 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.18 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -72,7 +72,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.17"
+MOV_VERSION = "8.18"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -1356,6 +1356,13 @@ def run_download(stream, hash, key, title, year, dest_dir, state, cache,
   result == :dead ? :dead : :failed
 end
 
+def staged_bytes(stream)
+  hash = infohash(stream)
+  return 0 unless hash
+  dir = File.join(STAGING, hash)
+  File.directory?(dir) ? dir_size(dir) : 0
+end
+
 def attempt_streams(streams, key, title, year, dest_dir, state, cache,
                     season: nil, episode: nil, stall: DEFAULT_STALL)
   alive = drop_dead_swarms(streams, cache)
@@ -1364,6 +1371,14 @@ def attempt_streams(streams, key, title, year, dest_dir, state, cache,
   end
   picks = alive.all? { |s| s["_direct"] } ? alive : best_streams(alive, limit: DEAD_PICK_LIMIT)
   return :no_streams if picks.empty?
+
+  # Bytes already on disk are worth more than a slightly better score: resume
+  # the release that was interrupted before starting a different one.
+  picks = picks.partition { |s| staged_bytes(s) > MIN_VIDEO_BYTES }.flatten
+  resumable = picks.find { |s| staged_bytes(s) > MIN_VIDEO_BYTES }
+  if resumable
+    say("aria0: #{title} resuming, #{(staged_bytes(resumable) / 1024.0**2).round}MB in staging")
+  end
 
   tried = Set.new
   attempts = 0
