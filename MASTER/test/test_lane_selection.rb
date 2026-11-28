@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require_relative "support_fake_config"
 require_relative "../lib/review/agent"
 require "tmpdir"
 require "tempfile"
@@ -25,7 +26,7 @@ class TestLaneSelection < Minitest::Test
   NEMOTRON = "nvidia/nemotron-3-ultra-550b-a55b:free"
   NANO = "nvidia/nemotron-3.5-lightning:free"
   LLM7 = "llm7:DeepSeek-V4-Flash-0731"
-  DEEPSEEK = "deepseek-chat"
+  DEEPSEEK = "deepseek-flash"
   AGY_REPLY = "agy: error: Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 165h22m49s."
   GLM_REPLY = "glm: error: Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 49h10m05s."
   RATE_LIMIT_REPLY = "HTTP 429: rate limit exceeded"
@@ -545,6 +546,7 @@ class TestLaneSelection < Minitest::Test
       o.define_singleton_method(:select) { |ids, **| ids.first }
     end
     router.instance_variable_set(:@compute_pool, passthrough)
+    router.instance_variable_set(:@config, Master::TestSupport::FakeConfig.new(model: nil))
     router.instance_variable_set(:@provider_health, passthrough)
     router.instance_variable_set(:@capability_map, Object.new.tap { |o| o.define_singleton_method(:best_model_for) { |_| nil } })
     router.define_singleton_method(:chain_for) { |_task| chain }
