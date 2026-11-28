@@ -327,6 +327,7 @@ module Master
         end
 
         def attempt_fix(violation)
+          trace_started = false
           if (gap = VisualCustodyBlocking.gap_for(
             violation[:law], root: @root, path: violation[:file], custody: @visual_custody
           ))
@@ -348,6 +349,7 @@ module Master
 
           note_unverified_fix(violation)
           FixTrace.begin_attempt(@law.id, violation[:file])
+          trace_started = true
           Master::Trace::CausalTrace.step(
             kind: :context, name: "repair.finding",
             input: {
@@ -437,6 +439,18 @@ module Master
             output: { outcome: delivered.to_s },
           )
           delivered
+        ensure
+          if trace_started
+            error = $!
+            terminal = if error
+                         "aborted: #{error.class}"
+                       elsif @file_timed_out
+                         "file_timeout"
+                       else
+                         "not_applied"
+                       end
+            FixTrace.finish_pending(@law.id, violation[:file], terminal)
+          end
         end
 
         # One fix, one commit, one push — before the next violation is touched.

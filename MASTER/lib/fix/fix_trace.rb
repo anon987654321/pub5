@@ -196,6 +196,18 @@ module Master
         nil
       end
 
+      # A repair can leave through a policy gate or a cancelled model call
+      # without proposing a patch.  Keep that attempt terminal in the
+      # transcript: a later attempt must never be the thing that explains an
+      # earlier silent one.
+      def finish_pending(law, file, outcome)
+        state = Thread.current[:fix_trace_attempt]
+        return unless state && !state[:done]
+        return unless state[:law].to_s == law.to_s && state[:file].to_s == file.to_s
+
+        finish(law, file, outcome, nil)
+      end
+
       def diff_of(old_src, new_src)
         return [] if old_src == new_src
 

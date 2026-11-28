@@ -2,6 +2,7 @@
 
 require "digest"
 require "fileutils"
+require "timeout"
 require_relative "../review/reference_graph"
 
 module Master
@@ -108,6 +109,11 @@ module Master
           show_rejected_hunks(path, result:, diff: diff_of(response))
           failure = "your diff did not apply to the file (#{result.reason.to_s[/\A[^-]+/].to_s.strip}); copy every context line exactly as shown in the complete source"
           @bus&.publish("repair_loop:edit_format_fallback", rule: @law.id, file: path, reason: result.reason.to_s[0, 160])
+        rescue Timeout::Error
+          # FileBudget owns this exception.  Treating it as an ordinary model
+          # failure restarted the inner retry loop after the budget had fired,
+          # leaving a phase apparently alive long after its file deadline.
+          raise
         rescue StandardError => e
           return unless handle_fix_exception(e, { law: @law.id, file: path }, event: "repair_loop:fix_error") == :retry
         end

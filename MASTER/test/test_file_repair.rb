@@ -232,4 +232,19 @@ class TestFileRepair < Minitest::Test
       assert_equal "x = :good\n", File.readlines(path).first
     end
   end
+
+  def test_file_budget_timeout_escapes_the_model_retry_handler
+    Dir.mktmpdir do |root|
+      path = File.join(root, "sample.rb")
+      source = "x = :bad\n"
+      File.write(path, source)
+      timeout_agent = Object.new
+      timeout_agent.define_singleton_method(:ask) { |_prompt, **| raise Timeout::Error, "deadline" }
+      subject = repair(root, path, timeout_agent)
+
+      assert_raises(Timeout::Error) do
+        subject.send(:excerpt_fix, src: source, path:)
+      end
+    end
+  end
 end

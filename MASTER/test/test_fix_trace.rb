@@ -100,6 +100,17 @@ class FixTraceTest < Minitest::Test
     assert_equal "fix0: LAW_X a.rb rejected: test_failed", out.last
   end
 
+  def test_pending_attempt_is_finished_at_its_own_boundary
+    file = File.join(@root, "a.rb")
+    File.write(file, "a = 1\n")
+    Trace.begin_attempt("LAW_X", file)
+
+    out = lines { Trace.finish_pending("LAW_X", file, "file_timeout") }
+
+    assert_equal ["fix0: LAW_X a.rb file_timeout"], out
+    assert_equal "file_timeout", records("fixes").last["outcome"]
+  end
+
   def test_transcript_redacts_caps_and_prunes
     transcript = Transcript.new(root: @root, run_id: "r", max_bytes: 600, keep: 2)
     secret = "sk-ant-#{"a" * 30}"
