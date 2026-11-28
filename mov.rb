@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.14 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.16 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -72,7 +72,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.14"
+MOV_VERSION = "8.16"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -276,7 +276,7 @@ def dir_size(path)
 end
 
 class State
-  attr_reader :missing_found
+  attr_reader :missing_found, :relocated_found
 
   def initialize(path)
     @path = path
@@ -329,24 +329,52 @@ class State
   end
 
   # A completed record is only true while its file exists. Radarr calls this
-  # the missing state; mov demotes the record so the next run can fetch it.
+  # the missing state. mov keeps the record but stops tracking it as present,
+  # so a film deleted to reclaim disk is not downloaded over and over; --reset-all
+  # makes it fetchable again.
   def reconcile_missing!
     return unless File.directory?(ROOT)
-    changed = 0
+    moved = 0
+    lost  = 0
     @data["downloaded"].each_value do |v|
       next unless v.is_a?(Hash) && v["status"] == "completed"
       path = v["path"].to_s
       next if path.empty? || File.exist?(path)
+      if (found = relocated_path(path))
+        v["path"] = found
+        moved += 1
+        next
+      end
       v["status"] = "missing"
       v["reason"] = "file missing on disk"
-      changed += 1
+      lost += 1
     end
-    @missing_found = changed
-    return if changed.zero?
+    @relocated_found = moved
+    @missing_found   = lost
+    return if (moved + lost).zero?
     save
   end
 
-  def fresh_data = { "version" => 8, "downloaded" => {} }
+  # A completed file that is not where mov left it may have been renamed by
+# hand, so look for its stem in the same directory before calling it missing.
+def relocated_path(path)
+  dir  = File.dirname(path)
+  return nil unless File.directory?(dir)
+  ext  = File.extname(path)
+  stem = File.basename(path, ext).sub(/\.[a-f0-9]{6}\z/, "").downcase
+  return nil if stem.empty?
+
+  best = nil
+  Dir.glob(File.join(dir, "*#{ext}")).each do |cand|
+    next unless File.file?(cand)
+    cstem = File.basename(cand, ext).sub(/\.[a-f0-9]{6}\z/, "").downcase
+    next unless cstem == stem || cstem.start_with?("#{stem}.")
+    best = cand if best.nil? || File.mtime(cand) > File.mtime(best)
+  end
+  best
+end
+
+def fresh_data = { "version" => 8, "downloaded" => {} }
 
   def save
     @lock.synchronize do
@@ -367,7 +395,8 @@ class State
       ttl = case v["status"]
             when "unavailable" then 7 * 86_400
             when "failed" then FAILED_TTL
-            when "incomplete", "missing" then return false
+            when "incomplete" then return false
+            when "missing"    then return true
             else return true
             end
       Time.now.utc - Time.parse(v.fetch("at")) < ttl
@@ -1287,7 +1316,7 @@ def run_download(stream, hash, key, title, year, dest_dir, state, cache,
     })
     moved.each do |p|
       mb = (File.size(p) / (1024.0**2)).round rescue 0
-      say("aria0: #{File.basename(p)} #{mb}MB")
+      say("aria0: #{File.basename(p)} #{mb}MB in #{File.dirname(p)}")
     end
     return :ok
   end
@@ -1371,7 +1400,7 @@ def skip_reason(st)
   when "interrupted" then "skipped previously (--reset-skipped to retry)"
   when "failed"      then "failed recently (retry in 24h or --reset-failed)"
   when "unavailable" then "unavailable recently (retry in 7 days)"
-  when "missing"     then "file missing on disk, fetching again"
+  when "missing"     then "file removed from disk; --reset-all to fetch it again"
   else                    "already have"
   end
 end
@@ -1635,9 +1664,14 @@ def content_exclusion(meta)
   end
   genres = Array(meta["genres"] || meta["genre"]).map { |g| title_identity(g) }
   plot = [meta["description"], meta["overview"], meta["plot"], *Array(meta["keywords"]), *Array(meta["tags"])].compact.join(" ")
+  rating = rt_scores([meta["id"]])[meta["id"]]
   return "insufficient content metadata" if genres.empty? && plot.strip.empty?
   return "horror/gore" if genres.any? { |g| g.match?(/\b(?:horror|gore|slasher|splatter)\b/) }
   return "children/family" if genres.any? { |g| g.match?(/\b(?:family|children|kids|preschool)\b/) }
+  # Catalogues often list a children's film as Animation without Family;
+  # an unrated animation is the shape Mummies and A Proud Family Wizmas took.
+  return "children/family (unrated animation)" if rating.nil? &&
+                                                   genres.any? { |g| g.match?(/\banimation\b/) }
   return "documentary" if genres.any? { |g| g.match?(/\b(?:documentary|documentaries|docuseries|docu series|nonfiction|non fiction)\b/) }
   return "biography" if genres.any? { |g| g.match?(/\b(?:biography|biographical|biopic|biographies)\b/) }
   # Screen descriptions of the film itself, not incidental plot details.
@@ -1648,7 +1682,6 @@ def content_exclusion(meta)
   return "horror/gore" if text.match?(/\b(?:gore|gory|body horror|graphic dismemberment|splatter film|slasher(?: film| killer)?)\b/)
   return "children/family" if text.match?(/\b(?:children s (?:film|movie|animation|series)|for (?:young children|kids|preschoolers)|preschool series|family friendly)\b/)
   return "LGBTQ themes" if text.match?(/\b(?:lgbtq?[a-z]*|queer|gay|lesbian|same sex (?:romance|love|relationship|couple)|homosexual(?:ity)?)\b/)
-  rating = rt_scores([meta["id"]])[meta["id"]]
   floor = $min_rating || MIN_RT_RATING
   return "Tomatometer unavailable" if rating.nil? && $require_rating
   return "Tomatometer below #{floor}%" if rating && rating < floor
@@ -1983,8 +2016,9 @@ def cmd_list(state)
            when "missing"                then " [missing]"
            else                               ""
            end
-    tag += " [missing]" if v["status"] == "completed" && !File.exist?(v["path"].to_s)
-    say("db0: #{date} #{mb}MB #{v['title']}#{tag}")
+    gone = v["status"] == "missing" || (v["status"] == "completed" && !File.exist?(v["path"].to_s))
+    where = gone && !v["path"].to_s.empty? ? " -> #{v['path']}" : ""
+    say("db0: #{date} #{mb}MB #{v['title']}#{tag}#{where}")
   end
 end
 
@@ -2782,8 +2816,12 @@ def run(argv)
   $verify = !opts[:no_verify] && ffprobe_available?
   boot_banner(source, stall, jobs)
   say("mov0: ffprobe checks completed videos") if $verify
+  if state.relocated_found.to_i.positive?
+    say("db0: #{state.relocated_found} completed file(s) found under a new name")
+  end
   if state.missing_found.to_i.positive?
-    say("db0: #{state.missing_found} completed file(s) missing on disk; made retryable")
+    say("db0: #{state.missing_found} completed file(s) missing on disk; kept out of the queue")
+    say("db0: ruby mov.rb --reset-all makes them fetchable again")
   end
   public_trackers(cache)
 
