@@ -211,6 +211,10 @@ if ARGV.first == "--self-test"
   exec(RbConfig.ruby, File.join(master_root, "tools", "self_test.rb"), *ARGV.drop(1))
 end
 
+# The exec-worker branch above must load nothing; optparse is needed by the
+# argument pass that runs before the full boot.
+require "optparse"
+
 # The slash command owns these flags. Dropping a preview flag can enable writes.
 COMMAND_FLAG = %r{\A--(?:(?:autofix|max-files|only|lane|mode|intent)=|
                  (?:dry-run|read-only|no-autofix|apply|list-recipes|(?:no-)?critique|no-aesthetic|
