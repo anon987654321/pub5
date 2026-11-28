@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.22 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.23 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -30,7 +30,9 @@
 # Ctrl-C marks the least-progressing active title as seen and removes its staging.
 # Ctrl-\ quits. Ctrl-C between downloads is ignored during a run. Movies: 2022+.
 # A film that has just arrived on a streaming service is news whatever year it
-# was made, so arrivals reach back --stream-years (default 10) instead.
+# was made, so arrivals reach back --stream-years (default 10) instead. Among
+# candidates the newer release wins: each year of age costs about 1.5
+# Tomatometer points.
 # Excludes horror, gore, children's/family films, LGBTQ-focused stories,
 # documentaries and biographies.
 # Known Tomatometer scores below 75% are excluded; --min-rating 0 disables the floor.
@@ -80,7 +82,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.22"
+MOV_VERSION = "8.23"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -111,6 +113,8 @@ SEEDED_MIN_SEEDERS = 10
 TASTE_WANT         = 10
 STREAM_DAYS        = 90
 STREAM_YEARS       = 10
+RECENCY_BONUS      = 2.0
+RECENCY_STEP       = 0.3
 MIN_MOVIE_YEAR     = 2022
 MIN_RT_RATING      = 75
 HEARTBEAT          = 30
@@ -2566,7 +2570,11 @@ def taste_rank(cands, want, terms: taste_terms)
     # An unknown score is not a 75% score: it is no evidence at all, and the
     # obscure end of a streaming catalogue is where unknown scores cluster.
     score -= 1.5 if c.key?("rt_score") && rating.nil?
-    score += 0.5 if c["year"].to_i >= Time.now.year - 2
+    # Prefer the newer film: each year of age costs 0.3, about 1.5 Tomatometer
+    # points, and the cost never stops. A 2017 release needs a thirteen-point
+    # lead to beat a 2026 one, so the queue fills with 2026 and 2025 first.
+    age = [Time.now.year - c["year"].to_i, 0].max
+    score += RECENCY_BONUS - RECENCY_STEP * age
     arrival = stream_date(c["stream_date"])
     score += 4.0 * (1 - (Date.today - arrival).to_f / ($stream_days || STREAM_DAYS)) if arrival
     reasons = matches.sort_by { |term, weight| [-weight, term] }.first(4)
@@ -2575,8 +2583,10 @@ def taste_rank(cands, want, terms: taste_terms)
     reason += Array(c["why"]).first(2)
     [c, score, reason.join(", ")]
   end
-  scored.sort_by { |c, score, _| [-score, c["imdb"].to_s] }.first(want)
-        .map { |c, _, reason| [c, reason.empty? ? "metadata match" : reason] }
+  scored.sort_by do |c, score, _|
+    arrival = stream_date(c["stream_date"])
+    [-score, -c["year"].to_i, -(arrival ? arrival.jd : 0), c["imdb"].to_s]
+  end.first(want).map { |c, _, reason| [c, reason.empty? ? "metadata match" : reason] }
 end
 
 def parallel_each(items, workers: 4)
