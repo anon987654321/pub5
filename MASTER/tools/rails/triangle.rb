@@ -171,6 +171,7 @@ module Deploy
       puts "triangle: #{app[:name]} prepare"
       seed_from_main(app)
       return false unless build_css(app)
+      return false unless ensure_bundle(app)
 
       out, status = Master::Io::Exec.capture2e(env_for(app), BUNDLE, "exec", RUBY, "bin/rails", "db:prepare",
                                              chdir: app[:dir], timeout: PREPARE_TIMEOUT, raise_on_timeout: true)
@@ -180,6 +181,28 @@ module Deploy
       false
     rescue Master::Io::Exec::TimeoutError => error
       warn "triangle: #{app[:name]} db:prepare timed out after #{PREPARE_TIMEOUT}s\n#{failure_excerpt(Array(error.result).first)}"
+      false
+    end
+
+    # Every app carries its own Gemfile and nothing else installs it: deps
+    # install covers MASTER/Gemfile, so a host that passed every preflight
+    # reached db:prepare with no gems for the app. MASTER/web failed with
+    # "Could not find webrick", brgen with "cannot open libvips" (2026-11-28).
+    def self.ensure_bundle(app)
+      _, satisfied = Master::Io::Exec.capture2e(env_for(app), BUNDLE, "check", chdir: app[:dir],
+                                                                           timeout: PREPARE_TIMEOUT)
+      return true if satisfied.success?
+
+      puts "triangle: #{app[:name]} bundle install"
+      out, installed = Master::Io::Exec.capture2e(env_for(app), BUNDLE, "install", chdir: app[:dir],
+                                                                             timeout: PREPARE_TIMEOUT,
+                                                                             raise_on_timeout: true)
+      return true if installed.success?
+
+      warn "triangle: #{app[:name]} bundle install failed\n#{failure_excerpt(out)}"
+      false
+    rescue Master::Io::Exec::TimeoutError
+      warn "triangle: #{app[:name]} bundle install timed out after #{PREPARE_TIMEOUT}s"
       false
     end
 
