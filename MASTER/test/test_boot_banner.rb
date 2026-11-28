@@ -4,6 +4,7 @@ require_relative "test_helper"
 require "stringio"
 require "open3"
 require "rbconfig"
+require "timeout"
 
 class TestBootBanner < Minitest::Test
   def test_print_is_silent_by_default
@@ -95,6 +96,19 @@ class TestBootBanner < Minitest::Test
     assert status.success?, "bin/master --help exited #{status.exitstatus}: #{out.lines.last(3).join}"
     %w[--model --output-format --permission-mode --allowedTools].each { |flag| assert_includes out, flag }
     assert_includes out, "bypasses nothing"
+  end
+
+  # A misspelled flag used to strip itself, leave an empty message, and start a
+  # session that waited for input. In a script that is a hang that looks like
+  # work. The flag now fails loudly while a real message still passes through.
+  def test_an_unknown_flag_without_a_message_exits
+    master = File.join(Master::ROOT, "bin", "master")
+    out, status = Timeout.timeout(120) do
+      Open3.capture2e(RbConfig.ruby, master, "--no-such-flag", chdir: Master::ROOT, stdin_data: "")
+    end
+
+    refute status.success?, "an unknown flag must not start a session"
+    assert_includes out, "invalid option"
   end
 end
 

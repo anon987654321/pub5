@@ -252,9 +252,17 @@ rescue OptionParser::ParseError => e
   # a bad flag is reported on the first pass only.
   Master::Trace::Dmesg.status("cli0", "option error, #{e.message}", io: $stderr) unless $MASTER_OPTION_ERROR_SEEN
   $MASTER_OPTION_ERROR_SEEN = true
-  argv.reject do |arg|
+  remainder = argv.reject do |arg|
     arg.start_with?("--") && !arg.match?(COMMAND_FLAG) && !COMMAND_FLAG_WITH_VALUE.include?(arg)
   end.join(" ").strip
+  # A typo on its own left an empty message, which starts a session and waits
+  # for input. Fail instead; a real message keeps the lenient pass-through.
+  if remainder.empty?
+    $stderr.puts("Run bin/master --help for the flag list.")
+    exit 2
+  end
+
+  remainder
 end
 
 HELP_USAGE = <<~HELP
