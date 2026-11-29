@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.24 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.25 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -31,8 +31,8 @@
 # Ctrl-\ quits. Ctrl-C between downloads is ignored during a run. Movies: 2022+.
 # A film that has just arrived on a streaming service is news whatever year it
 # was made, so arrivals reach back --stream-years (default 10) instead. Among
-# candidates the newer release wins: each year of age costs about 1.5
-# Tomatometer points.
+# candidates the newer release wins: films sit in two-year bands, newest first,
+# and the score orders each band.
 # Excludes horror, gore, children's/family films, LGBTQ-focused stories,
 # documentaries and biographies.
 # Known Tomatometer scores below 75% are excluded; --min-rating 0 disables the floor.
@@ -82,7 +82,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.24"
+MOV_VERSION = "8.25"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -113,8 +113,7 @@ SEEDED_MIN_SEEDERS = 10
 TASTE_WANT         = 10
 STREAM_DAYS        = 90
 STREAM_YEARS       = 10
-RECENCY_BONUS      = 2.0
-RECENCY_STEP       = 0.3
+RECENCY_BAND_YEARS = 2
 MIN_MOVIE_YEAR     = 2022
 MIN_RT_RATING      = 75
 HEARTBEAT          = 30
@@ -1061,7 +1060,10 @@ end
 
 def progress_due?(pct, last_pct, done, print_bytes, since)
   return true if pct >= last_pct + 10
-  since >= (done == print_bytes ? QUIET_HEARTBEAT : HEARTBEAT)
+  # Below one megabyte the line reads "0% 0/810MB" whatever it says, so treat
+  # a trickle as quiet rather than spend a line every thirty seconds on it.
+  quiet = done == print_bytes || (pct.zero? && done < 1024 * 1024)
+  since >= (quiet ? QUIET_HEARTBEAT : HEARTBEAT)
 end
 
 def count_of(n, word)
@@ -1112,7 +1114,7 @@ def aria2_download(stream, hash, staging, trackers, title, stall:)
   print_bytes = 0
   meta_print  = started + 30
   meta_gap    = 90
-  last_pct    = -10
+  last_pct    = 0
   rpc_misses  = 0
   quiet_since = nil
   quiet_bytes = 0
@@ -1184,7 +1186,7 @@ def aria2_download(stream, hash, staging, trackers, title, stall:)
       last_bytes = 0
       last_change = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       started = last_change
-      last_pct = -10
+      last_pct = 0
       last_print = started
       print_bytes = 0
       meta_print = started + 30
@@ -2561,6 +2563,14 @@ def taste_terms(path = TASTE_PATH)
   end
 end
 
+# Newest band first: 2026 and 2025 together, then 2024 and 2023, and so on.
+# Score orders a band; it never lifts a film into a newer one.
+def recency_band(year)
+  age = Time.now.year - year.to_i
+  age = 0 if age.negative?
+  [age / RECENCY_BAND_YEARS, 20].min
+end
+
 def taste_rank(cands, want, terms: taste_terms)
   scored = cands.map do |c|
     meta = c["meta"] || {}
@@ -2575,11 +2585,6 @@ def taste_rank(cands, want, terms: taste_terms)
     # An unknown score is not a 75% score: it is no evidence at all, and the
     # obscure end of a streaming catalogue is where unknown scores cluster.
     score -= 1.5 if c.key?("rt_score") && rating.nil?
-    # Prefer the newer film: each year of age costs 0.3, about 1.5 Tomatometer
-    # points, and the cost never stops. A 2017 release needs a thirteen-point
-    # lead to beat a 2026 one, so the queue fills with 2026 and 2025 first.
-    age = [Time.now.year - c["year"].to_i, 0].max
-    score += RECENCY_BONUS - RECENCY_STEP * age
     arrival = stream_date(c["stream_date"])
     score += 4.0 * (1 - (Date.today - arrival).to_f / ($stream_days || STREAM_DAYS)) if arrival
     reasons = matches.sort_by { |term, weight| [-weight, term] }.first(4)
@@ -2590,7 +2595,8 @@ def taste_rank(cands, want, terms: taste_terms)
   end
   scored.sort_by do |c, score, _|
     arrival = stream_date(c["stream_date"])
-    [-score, -c["year"].to_i, -(arrival ? arrival.jd : 0), c["imdb"].to_s]
+    [recency_band(c["year"]), -score, -c["year"].to_i,
+     -(arrival ? arrival.jd : 0), c["imdb"].to_s]
   end.first(want).map { |c, _, reason| [c, reason.empty? ? "metadata match" : reason] }
 end
 
