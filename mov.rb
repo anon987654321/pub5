@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# mov 8.25 — multi-source torrent picker (output styled after OpenBSD dmesg)
+# mov 8.26 — multi-source torrent picker (output styled after OpenBSD dmesg)
 #
 #   ruby mov.rb                      taste discovery: festival winners, followed directors,
 #                                    prestige list + wishlist, ranked against ~/.config/mov/taste.md
@@ -10,8 +10,11 @@
 #   ruby mov.rb "title"              explicit title
 #   ruby mov.rb --recommend --limit 20 --include-bw
 #   ruby mov.rb --stream-days 90     favour recent subscription catalog arrivals
-# Keyless streaming calendar: GoodWatch NO/US, last 14 days on first run;
-# retain dated arrivals for 90 days. Catalog arrival is not a global premiere.
+# Keyless streaming calendar: GoodWatch NO, US, GB, CA, AU, IE, NZ, SE, DK and FI.
+# Each page shows 14 days; mov retains dated arrivals for 180 days. Catalog
+# arrival is not a global premiere.
+#   ruby mov.rb --stream-regions no,us,gb   GoodWatch regions to read
+#   ruby mov.rb --stream-probe 200          resolve at most N arrivals per run
 #   ruby mov.rb --dry-run
 #   ruby mov.rb --status / --check / --list / --prune [--yes] / --check-trackers
 #   ruby mov.rb --stall-timeout SEC
@@ -46,6 +49,7 @@
 #
 # Optional env:
 #   MOV_DEST=~/Downloads
+#   MOV_STREAM_REGIONS=no,us,gb
 #
 # REQUIRES: Ruby 3.0+; aria2c only for downloads.
 
@@ -82,7 +86,7 @@ GOODWATCH = "https://goodwatch.app"
 # unlocks the server-rendered calendar. Without it every region parses empty.
 GOODWATCH_COOKIE = "gw_browser=1"
 
-MOV_VERSION = "8.25"
+MOV_VERSION = "8.26"
 UA = "Mozilla/5.0 (compatible; mov/#{MOV_VERSION})"
 
 SOURCES        = %w[taste seeded all].freeze
@@ -113,6 +117,11 @@ SEEDED_MIN_SEEDERS = 10
 TASTE_WANT         = 10
 STREAM_DAYS        = 90
 STREAM_YEARS       = 10
+STREAM_REGIONS     = %w[no us gb ca au ie nz se dk fi].freeze
+STREAM_PROBE       = 200
+STREAM_RETAIN_DAYS = 180
+STREAM_REFRESH     = 12 * 3600
+GW_IMDB_TTL        = 30 * 86_400
 RECENCY_BAND_YEARS = 2
 MIN_MOVIE_YEAR     = 2022
 MIN_RT_RATING      = 75
@@ -259,9 +268,12 @@ end
 # was made, so arrivals get a wider window than fresh productions.
 def streaming_since
   floor = Time.now.year - ($stream_years || STREAM_YEARS)
-  # An explicit --years narrows every source, arrivals included; the default
-  # window must not shrink the arrival reach back to 2022.
-  floor = [floor, Time.now.year - $discover_years].max if $discover_years_set
+  # An explicit --years narrows every source, arrivals included, and never
+  # reaches before MIN_MOVIE_YEAR. The default window keeps the wider arrival
+  # reach set by --stream-years.
+  if $discover_years_set
+    floor = [floor, Time.now.year - $discover_years, MIN_MOVIE_YEAR].max
+  end
   floor
 end
 
@@ -287,6 +299,10 @@ def say(msg)
 end
 
 def human_gb(bytes) = format("%.1fGB", bytes / 1024.0**3)
+
+def human_size(bytes)
+  bytes >= 1024**3 ? human_gb(bytes) : format("%.1fMB", bytes / 1024.0**2)
+end
 
 def bump(h, key) = LOCK.synchronize { h[key] += 1 }
 
@@ -413,7 +429,7 @@ def relocated_path(path)
   best
 end
 
-def fresh_data = { "version" => 8, "downloaded" => {} }
+  def fresh_data = { "version" => 8, "downloaded" => {} }
 
   def save
     @lock.synchronize do
@@ -1370,6 +1386,15 @@ def download_attempt(stream, key, title, year, dest_dir, state, cache,
   end
 end
 
+# Partial bytes help only when the same swarm can resume. A dead swarm, an
+# oversized pack and a completed torrent without a video never become playable,
+# so their staging is garbage the moment the attempt ends.
+def keep_staging?(result, reason)
+  return false if result == :dead
+  return false if reason.to_s.match?(/over 1\.5x|did not contain a verified|no verified video|does not decode/i)
+  true
+end
+
 def run_download(stream, hash, key, title, year, dest_dir, state, cache,
                  season: nil, episode: nil, stall: DEFAULT_STALL)
   staging = File.join(STAGING, hash)
@@ -1401,7 +1426,8 @@ def run_download(stream, hash, key, title, year, dest_dir, state, cache,
     moved = move_media(staging, dest_dir, title, year, stream["_res"],
                        season: season, episode: episode, verified_paths: paths)
     if moved.empty?
-      say("aria0: no verified video in staging; kept for the next try")
+      FileUtils.rm_rf(staging)
+      say("aria0: no verified video in staging; staging cleared")
       return :failed
     end
     FileUtils.rm_rf(staging)
@@ -1423,7 +1449,7 @@ def run_download(stream, hash, key, title, year, dest_dir, state, cache,
     say("aria0: #{title} interrupted; staging waits for the resume")
     return :interrupted
   end
-  if media_bytes >= 1024 * 1024
+  if media_bytes >= 1024 * 1024 && keep_staging?(result, reason)
     say("aria0: stopped at #{(media_bytes / 1024.0**2).round}MB; staging kept — #{reason}") if reason
   else
     FileUtils.rm_rf(staging)
@@ -1716,16 +1742,20 @@ def seeded_candidates(state, cache)
     next unless hash.match?(/\A[a-f0-9]{40}\z/)
 
     imdb = t["imdb"].to_s
-    key = if imdb.match?(/\Att\d+\z/)
-            kind = %w[205 208].include?(cat) ? "tv" : "movie"
-            "#{kind}:#{imdb}"
-          else
-            "release:#{hash}"
-          end
-    next if state.tracked?(key)
-
     next unless imdb.match?(/\Att\d+\z/)
     type = cat == "207" ? "movie" : "series"
+    season = episode = nil
+    if type == "series"
+      # A seeded TV release is one episode. Without SxxExx there is no honest
+      # destination name, so leave packs and specials for an explicit query.
+      match = name.match(/\bS(\d{1,2})[ ._-]?E(\d{1,3})\b/i)
+      next unless match
+      season = match[1].to_i
+      episode = match[2].to_i
+    end
+    key = season ? "tv:#{imdb}:#{season}:#{episode}" : "#{type}:#{imdb}"
+    next if state.tracked?(key)
+
     meta = cinemeta_meta(type, imdb)
     next if content_exclusion(meta)
     year = metadata_year(meta)
@@ -1737,6 +1767,8 @@ def seeded_candidates(state, cache)
       key:      key,
       title:    meta["name"] || name,
       year:     year,
+      season:   season,
+      episode:  episode,
       seeds:    seeders,
       res:      res,
       size_mib: size_mb,
@@ -1813,7 +1845,7 @@ def content_exclusion(meta)
   nil
 end
 
-def cinemeta_search(type, query, year = nil)
+def cinemeta_search(type, query, year = nil, quiet: false)
   data = cached_metadata("#{CINEMETA}/catalog/#{type}/top/search=#{CGI.escape(query)}.json", SEARCH_TTL)
   hits = Array(data && data["metas"]).select do |m|
     m.is_a?(Hash) && m["id"].to_s.match?(/\Att\d+\z/) &&
@@ -1821,7 +1853,7 @@ def cinemeta_search(type, query, year = nil)
       (!year || metadata_year(m) == year)
   end.uniq { |m| m["id"] }
   if hits.size > 1
-    say("cinemeta0: ambiguous #{query}; use an IMDb ID or title (year)")
+    say("cinemeta0: ambiguous #{query}; use an IMDb ID or title (year)") unless quiet
     return nil
   end
   hits.first
@@ -1988,6 +2020,7 @@ end
 def process_seeded_one(c, state, cache, dry_run, stats, stall)
   key   = c[:key]
   label = c[:title][0, 70]
+  label += format(" S%02dE%02d", c[:season], c[:episode]) if c[:season] && c[:episode]
   if key.start_with?("direct:")
     hit = cinemeta_search("movie", c[:title], c[:year]) if movie_year_allowed?(c[:year])
     meta = cinemeta_meta("movie", hit["id"]) if hit
@@ -2018,7 +2051,8 @@ def process_seeded_one(c, state, cache, dry_run, stats, stall)
     return nil
   end
 
-  result = attempt_streams([c[:stream]], key, c[:title], c[:year], ROOT, state, cache, stall: stall)
+  result = attempt_streams([c[:stream]], key, c[:title], c[:year], ROOT, state, cache,
+                           season: c[:season], episode: c[:episode], stall: stall)
   case result
   when :ok
     bump(stats, :downloaded)
@@ -2033,7 +2067,7 @@ def process_seeded_one(c, state, cache, dry_run, stats, stall)
   else
     bump(stats, :failed)
     say("aria0: #{label} failed")
-    state.mark_failed(key, { "title" => c[:title], "year" => c[:year], "reason" => "download failed" })
+    state.mark_failed(key, { "title" => label, "year" => c[:year], "reason" => "download failed" })
   end
   nil
 end
@@ -2112,6 +2146,9 @@ end
 def cmd_status(state, cache)
   c = state.counts
   say("mov0: #{MOV_VERSION} at #{ROOT} free #{free_gb.round(1)}GB")
+  staging = Dir.glob(File.join(STAGING, "*")).sum { |p| dir_size(p) }
+  logs = Dir.glob(File.join(ARIA2_LOGS, "*.log")).sum { |p| (File.size(p) rescue 0) }
+  say("disk0: staging #{human_size(staging)}, logs #{human_size(logs)}") if staging.positive? || logs.positive?
   say("state: #{c[:total]} records: #{c[:completed]} completed (#{(c[:bytes] / 1024.0**3).round(1)}GB), #{c[:skipped]} skipped, #{c[:failed]} failed")
   completed = state.all.select { |_, v| v["status"] == "completed" }.values
   if completed.any?
@@ -2164,6 +2201,7 @@ def cmd_check(state, cache)
   say("mov0: source #{DEFAULT_SOURCE}, jobs #{DEFAULT_JOBS}, prefer 480/720p")
   say("mov0: stall #{DEFAULT_STALL}s, dead #{DEFAULT_DEAD}s, progress every 10%")
   say("mov0: windows films #{discovery_since}+, arrivals #{streaming_since}+")
+  say("streaming0: regions #{stream_regions.join(',')}, probe #{$stream_probe || STREAM_PROBE}")
   c = state.counts
   say("db0: #{c[:completed]} completed #{c[:skipped]} skipped #{c[:failed]} failed")
   say("db0: #{count_of(c[:missing], 'film')} gone from disk") if c[:missing].positive?
@@ -2271,27 +2309,15 @@ def cmd_prune(state, days:, yes:)
   end
 
   unless yes
-    say("prune0: staging and logs unchanged (preview)")
+    say("prune0: staging, logs and cache unchanged (preview)")
     return
   end
-  staged = 0
-  live = live_aria2_dirs
-  Dir.glob(File.join(STAGING, "*")).each do |d|
-    next unless live && File.directory?(d) && !File.symlink?(d)
-    next if live.include?(File.expand_path(d))
-    next if newest_mtime(d) > Time.now - STAGING_TTL
-    FileUtils.rm_rf(d)
-    staged += 1
-  end
-  say("prune0: removed #{staged} stale staging dirs") if staged.positive?
-
-  logs = 0
-  Dir.glob(File.join(ARIA2_LOGS, "*.log")).each do |f|
-    next unless Time.now - File.mtime(f) > ARIA2_LOG_TTL
-    File.delete(f) rescue next
-    logs += 1
-  end
+  staged, staged_bytes = prune_staging!(quiet: true)
+  say("prune0: removed #{staged} stale staging dirs (#{human_size(staged_bytes)})") if staged.positive?
+  logs = prune_logs!(quiet: true)
   say("prune0: removed #{logs} old aria2 logs") if logs.positive?
+  cached = prune_cache!(quiet: true)
+  say("prune0: removed #{cached} stale cache files") if cached.positive?
 
   say("disk0: free #{free_gb.round(1)}GB")
 end
@@ -2434,7 +2460,7 @@ def wd_title(b) = wd_label(b, "filmLabel")
 
 def wikidata_festival_films(cache)
   if (c = cache.get("wd_festival_v4_#{discovery_since}", $offline ? 180 * 86_400 : WIKIDATA_TTL))
-    return c["films"]
+    return Array(c["films"])
   end
   return [] if $offline
   awards = sparql(<<~Q).to_h { |b| [qid(b, "award"), FESTIVALS[qid(b, "fest")]] }
@@ -2482,7 +2508,7 @@ end
 def wikidata_director_films(cache, watched)
   key = "wd_directors_v4_#{discovery_since}_#{Digest::SHA1.hexdigest(watched.sort.join)[0, 10]}"
   hit = cache.get(key, $offline ? 180 * 86_400 : WIKIDATA_TTL)
-  return hit["films"] if hit
+  return Array(hit["films"]) if hit
   return [] if $offline || watched.empty?
 
   since = discovery_since
@@ -2625,10 +2651,10 @@ def enrich_films(films)
 end
 
 # Catalog arrivals are separate from theatrical release dates. GoodWatch's
-# public calendar covers 14 days; keep observations for the rolling window.
-def stream_date(value, today: Date.today)
+# public calendar covers 14 days; keep observations for up to 180 days.
+def stream_date(value, today: Date.today, days: ($stream_days || STREAM_DAYS))
   date = Date.iso8601(value.to_s)
-  date if date <= today && date >= today - ($stream_days || STREAM_DAYS)
+  date if date <= today && date >= today - days
 rescue ArgumentError
   nil
 end
@@ -2649,6 +2675,21 @@ rescue ArgumentError
   nil
 end
 
+def parse_stream_regions(value)
+  list = value.to_s.split(/[,\s]+/).map { |r| r.strip.downcase }.reject(&:empty?).uniq
+  bad = list.reject { |r| r.match?(/\A[a-z]{2}\z/) }
+  raise ArgumentError, "invalid streaming region(s): #{bad.join(', ')}" if bad.any?
+  raise ArgumentError, "stream-regions must name at least one region" if list.empty?
+  list
+end
+
+def stream_regions
+  return $stream_regions if $stream_regions
+  env = ENV["MOV_STREAM_REGIONS"].to_s
+  return parse_stream_regions(env) unless env.strip.empty?
+  STREAM_REGIONS
+end
+
 # Returns nil when the page is not a calendar: an empty month and a blocked
 # fetch must not look the same to the caller.
 def parse_streaming_calendar(html, region, today: Date.today)
@@ -2665,7 +2706,7 @@ def parse_streaming_calendar(html, region, today: Date.today)
       date = catalog_date(html_text(heading), today)
       next
     end
-    next unless date && stream_date(date.iso8601, today: today)
+    next unless date && stream_date(date.iso8601, today: today, days: STREAM_RETAIN_DAYS)
     href = attrs[/\bhref\s*=\s*["']([^"']+)["']/i, 1]
     next unless href&.match?(%r{\A(?:https://goodwatch\.app)?/movie/\d+-[^/?#]+/?\z})
     labels = [attrs[/\baria-label\s*=\s*["']([^"']+)["']/i, 1], attrs[/\btitle\s*=\s*["']([^"']+)["']/i, 1], inner[/\balt\s*=\s*["']([^"']+)["']/i, 1], inner]
@@ -2675,53 +2716,101 @@ def parse_streaming_calendar(html, region, today: Date.today)
     title = match[1].strip
     next if title.empty?
     key = [title_identity(title), match[2].to_i]
-    rows[key] ||= { 'title' => title, 'year' => match[2].to_i, 'stream_date' => date.iso8601, 'regions' => [region] }
+    rows[key] ||= { 'title' => title, 'year' => match[2].to_i, 'stream_date' => date.iso8601,
+                    'regions' => [region], 'slug' => href.sub(%r{\Ahttps://goodwatch\.app}, '') }
   end
   rows.values
 end
 
+def merge_stream_rows(rows, fresh)
+  merged = {}
+  (rows + fresh).each do |r|
+    k = [title_identity(r['title']), r['year']]
+    if (prior = merged[k])
+      prior['stream_date'] = [prior['stream_date'], r['stream_date']].min
+      prior['regions'] = Array(prior['regions']) | Array(r['regions'])
+      prior['slug'] ||= r['slug']
+    else
+      merged[k] = r.dup
+    end
+  end
+  merged.values
+end
+
+# Each region keeps its own refresh clock, so one blocked country neither hides
+# the others nor forces a full refetch on every run.
+def stream_region_rows(region, cache)
+  key = "streaming_region_v2_#{region}"
+  fresh = cache.get(key, STREAM_REFRESH)
+  return Array(fresh["rows"]) if fresh && fresh["rows"].is_a?(Array)
+  return [] if $offline
+  old = cache.get(key, STREAM_RETAIN_DAYS * 86_400)
+  html = http_get("#{GOODWATCH}/new/#{region}", retries: 2,
+                  headers: { "Cookie" => GOODWATCH_COOKIE })
+  got = parse_streaming_calendar(html, region.upcase)
+  if got.nil?
+    say("streaming0: #{region.upcase} calendar unavailable")
+    return Array(old && old["rows"])
+  end
+  say("streaming0: #{region.upcase} #{got.size} dated movie arrivals")
+  cache.put(key, { "rows" => got })
+  got
+end
+
+# GoodWatch movie pages name the IMDb title, which recovers arrivals that
+# Cinemeta search misses because the catalog index is incomplete or ambiguous.
+def goodwatch_imdb(slug, cache)
+  slug = slug.to_s
+  return nil if $offline || slug.empty?
+  key = "gw_imdb_#{Digest::SHA1.hexdigest(slug)[0, 16]}"
+  hit = cache.get(key, GW_IMDB_TTL)
+  return hit["imdb"] if hit && hit["imdb"].to_s.match?(/\Att\d+\z/)
+  return nil if hit && hit["missing"]
+  html = http_get("#{GOODWATCH}#{slug}", retries: 2,
+                  headers: { "Cookie" => GOODWATCH_COOKIE })
+  return nil unless html
+  imdb = html[/imdb\.com\/title\/(tt\d{5,})/, 1]
+  cache.put(key, imdb ? { "imdb" => imdb } : { "missing" => true })
+  imdb
+end
+
+def streaming_hit(row, cache)
+  hit = cinemeta_search('movie', row['title'], row['year'])
+  return { 'id' => hit['id'], 'name' => hit['name'] } if hit
+  imdb = goodwatch_imdb(row['slug'], cache)
+  if imdb
+    meta = cinemeta_meta('movie', imdb)
+    return { 'id' => imdb, 'name' => (meta && meta['name']) || row['title'] }
+  end
+  hit = cinemeta_search('movie', row['title'], quiet: true)
+  return { 'id' => hit['id'], 'name' => hit['name'] } if hit
+  nil
+end
+
 def recent_streaming_films(cache)
   key = 'streaming_arrivals_v1'
-  old = cache.get(key, 180 * 86_400) || {}
-  rows = Array(old['rows']).select { |r| r.is_a?(Hash) && stream_date(r['stream_date']) }
-  if !$offline && !cache.get('streaming_refresh_v1', 12 * 3600)
+  old = cache.get(key, STREAM_RETAIN_DAYS * 86_400) || {}
+  rows = Array(old['rows']).select do |r|
+    r.is_a?(Hash) && stream_date(r['stream_date'], days: STREAM_RETAIN_DAYS)
+  end
+  unless $offline
     fresh = []
-    parsed = 0
-    regions = %w[no us]
-    regions.each do |region|
+    stream_regions.each do |region|
       break if $exit_now
-      html = http_get("#{GOODWATCH}/new/#{region}", retries: 1,
-                      headers: { "Cookie" => GOODWATCH_COOKIE })
-      got = parse_streaming_calendar(html, region.upcase)
-      if got.nil?
-        say("streaming0: #{region.upcase} calendar unavailable")
-        next
-      end
-      parsed += 1
-      say("streaming0: #{region.upcase} #{got.size} dated movie arrivals")
-      fresh.concat(got)
+      fresh.concat(stream_region_rows(region, cache))
     end
-    # A failed or changed page never destroys previously collected arrivals.
     if fresh.any?
-      merged = {}
-      (rows + fresh).each do |r|
-        k = [title_identity(r['title']), r['year']]
-        if (prior = merged[k])
-          prior['stream_date'] = [prior['stream_date'], r['stream_date']].min
-          prior['regions'] = Array(prior['regions']) | Array(r['regions'])
-        else
-          merged[k] = r.dup
-        end
-      end
-      rows = merged.values
+      rows = merge_stream_rows(rows, fresh)
       cache.put(key, { 'rows' => rows })
     end
-    cache.put('streaming_refresh_v1', { 'ok' => true }) if parsed == regions.size
   end
-  candidates = rows.sort_by { |r| r['stream_date'] }.reverse.first(DISCOVER_PROBE)
+  # The user's window selects what to rank, not what to remember. A narrow
+  # --stream-days run must not throw away older cached arrivals.
+  rows = rows.select { |r| stream_date(r['stream_date']) }
+  candidates = rows.sort_by { |r| r['stream_date'] }.reverse.first($stream_probe || STREAM_PROBE)
   results = []
   parallel_each(candidates, workers: 4) do |row|
-    hit = cinemeta_search('movie', row['title'], row['year'])
+    hit = streaming_hit(row, cache)
     next unless hit
     date = row['stream_date']
     film = { 'imdb' => hit['id'], 'title' => hit['name'], 'year' => row['year'],
@@ -2729,7 +2818,7 @@ def recent_streaming_films(cache)
              'score' => 3, 'bw' => false }
     LOCK.synchronize { results << film }
   end
-  say("streaming0: #{results.size} matched films within #{$stream_days || STREAM_DAYS} days")
+  say("streaming0: #{results.size} matched films from #{rows.size} arrivals within #{$stream_days || STREAM_DAYS} days")
   results
 end
 
@@ -2820,9 +2909,32 @@ end
 # ---------------------------------------------------------------------------
 
 def live_aria2_dirs
+  return proc_aria2_dirs if File.directory?("/proc")
   out, = Open3.capture2("ps", "-axo", "command=")
   out.lines.grep(/\baria2c\b/).filter_map { |l| l[/--dir=(\S+)/, 1] }
      .map { |d| File.expand_path(d) }.to_set
+rescue StandardError
+  nil
+end
+
+# aria2 receives its download directory over RPC, not on the command line, so
+# ps cannot see it. Open file descriptors can.
+def proc_aria2_dirs
+  pids = Dir.glob("/proc/[0-9]*/cmdline").filter_map do |path|
+    cmd = File.binread(path).tr("\0", " ")
+    path.split("/")[2].to_i if cmd.match?(/\baria2c\b/)
+  rescue StandardError
+    nil
+  end
+  dirs = pids.flat_map do |pid|
+    Dir.glob("/proc/#{pid}/fd/*").filter_map do |fd|
+      target = File.readlink(fd)
+      File.dirname(target) if target.start_with?(File.join(STAGING, ""))
+    rescue StandardError
+      nil
+    end
+  end
+  dirs.to_set
 rescue StandardError
   nil
 end
@@ -2834,6 +2946,61 @@ def newest_mtime(dir)
     nil
   end
   (times << File.mtime(dir)).max
+rescue StandardError
+  Time.now
+end
+
+def prune_staging!(ttl: STAGING_TTL, quiet: false)
+  live = live_aria2_dirs
+  return [0, 0] if live.nil?
+  removed = 0
+  bytes = 0
+  Dir.glob(File.join(STAGING, "*")).each do |d|
+    next unless File.directory?(d) && !File.symlink?(d)
+    next if live.include?(File.expand_path(d))
+    next if newest_mtime(d) > Time.now - ttl
+    bytes += dir_size(d)
+    FileUtils.rm_rf(d)
+    removed += 1
+  end
+  if removed.positive? && !quiet
+    say("disk0: removed #{count_of(removed, 'stale staging dir')} (#{human_size(bytes)})")
+  end
+  [removed, bytes]
+end
+
+def prune_logs!(ttl: ARIA2_LOG_TTL, quiet: false)
+  removed = 0
+  bytes = 0
+  Dir.glob(File.join(ARIA2_LOGS, "*.log")).each do |f|
+    mtime = File.mtime(f) rescue next
+    next unless Time.now - mtime > ttl
+    bytes += (File.size(f) rescue 0)
+    File.delete(f) rescue next
+    removed += 1
+  end
+  if removed.positive? && !quiet
+    say("disk0: removed #{count_of(removed, 'old aria2 log')} (#{human_size(bytes)})")
+  end
+  removed
+end
+
+def prune_cache!(ttl: STREAM_RETAIN_DAYS * 86_400, quiet: false)
+  removed = 0
+  Dir.glob(File.join(CACHE_DIR, "*.json")).each do |f|
+    mtime = File.mtime(f) rescue next
+    next unless Time.now - mtime > ttl
+    File.delete(f) rescue next
+    removed += 1
+  end
+  say("disk0: removed #{count_of(removed, 'stale cache file')}") if removed.positive? && !quiet
+  removed
+end
+
+def cleanup_runtime!(quiet: false)
+  prune_staging!(quiet: quiet)
+  prune_logs!(quiet: quiet)
+  prune_cache!(quiet: quiet)
 end
 
 def boot_banner(source, stall, jobs)
@@ -2849,6 +3016,7 @@ def boot_banner(source, stall, jobs)
   say("staging0 at disk0: #{STAGING}")
   jobs.times { |i| say("aria#{i} at mov0: aria2c rpc, dht, pex, lpd") }
   say("wikidata0 at mov0: query.wikidata.org") if %w[taste all].include?(source)
+  say("streaming0 at mov0: goodwatch.app #{stream_regions.join(',')}") if %w[taste all].include?(source)
   say("apibay0 at mov0: #{APIBAY.sub(%r{\Ahttps?://}, '')}") if %w[seeded all].include?(source)
   say("torrentio0 at mov0: #{TORRENTIO.sub(%r{\Ahttps?://}, '')}")
   say("cinemeta0 at mov0: #{CINEMETA.sub(%r{\Ahttps?://}, '')}")
@@ -2867,6 +3035,10 @@ def run(argv)
          "Narrow discovery and arrival windows (never before #{MIN_MOVIE_YEAR})") { |n| opts[:years] = n }
     o.on("--stream-years N", Integer,
          "Accept a streaming arrival up to N years old (default #{STREAM_YEARS})") { |n| opts[:stream_years] = n }
+    o.on("--stream-regions LIST", String,
+         "GoodWatch regions to read (default #{STREAM_REGIONS.join(',')})") { |v| opts[:stream_regions] = v }
+    o.on("--stream-probe N", Integer,
+         "Resolve at most N streaming arrivals per run (default #{STREAM_PROBE})") { |n| opts[:stream_probe] = n }
     o.on("--min-rating N", Integer, "Minimum known Tomatometer percentage (default #{MIN_RT_RATING}; 0 disables)") { |n| opts[:min_rating] = n }
     o.on("--require-rating", "Exclude films without a known Tomatometer score") { opts[:require_rating] = true }
     o.on("--include-bw", "Include black-and-white films") { opts[:include_bw] = true }
@@ -2895,8 +3067,11 @@ def run(argv)
 
   ENV["MOV_DEBUG"] = "1" if opts[:verbose]
   $stream_cache = {}
+  $stream_regions = nil
+  $stream_probe = nil
 
-  %i[limit years stream_days stream_years jobs stall dead prune_days dead_attempts dead_budget].each do |key|
+  %i[limit years stream_days stream_years stream_probe jobs stall dead prune_days
+     dead_attempts dead_budget].each do |key|
     raise ArgumentError, "#{key} must be positive" if opts[key] && opts[key] <= 0
   end
   raise ArgumentError, "peer-grace must be zero or positive" if opts[:peer_grace]&.negative?
@@ -2907,6 +3082,9 @@ def run(argv)
   $stream_days = opts[:stream_days] || STREAM_DAYS
   $stream_years = opts[:stream_years] || STREAM_YEARS
   raise ArgumentError, "stream-days must be at most 180" if $stream_days > 180
+  raise ArgumentError, "stream-probe must be at most 1000" if opts[:stream_probe].to_i > 1000
+  $stream_regions = parse_stream_regions(opts[:stream_regions]) if opts[:stream_regions]
+  $stream_probe = opts[:stream_probe] || STREAM_PROBE
   $include_bw = opts[:include_bw]
   $max_mb = opts[:max_mb]
   raise ArgumentError, "max-mb must be positive" if $max_mb && $max_mb <= 0
@@ -2952,10 +3130,12 @@ def run(argv)
 
   if opts[:recommend]
     raise ArgumentError, "--recommend does not accept explicit titles" unless argv.empty?
+    cleanup_runtime! unless opts[:dry_run]
     discover_by_taste(cache, state, want: opts[:limit] || TASTE_WANT, recommend: true)
     return
   end
-  # Staging and log cleanup is explicit via --prune --yes.
+  # --prune --yes also removes completed files; temporary staging, logs and
+  # cache are reclaimed automatically on every run that may write.
 
   stats       = Hash.new(0)
   stall       = opts[:stall] || DEFAULT_STALL
@@ -2977,6 +3157,7 @@ def run(argv)
     say("db0: mov --reset-all fetches them again")
   end
   public_trackers(cache)
+  cleanup_runtime! unless opts[:dry_run]
 
   dry   = opts[:dry_run]
   run_t = lambda do |t|
@@ -3029,7 +3210,8 @@ def run(argv)
 
     items = taste_targets.map(&run_t) +
             seeded.map do |c|
-              { label: c[:title], est_mb: c[:size_mib].to_i,
+              label = c[:season] ? format("%s S%02dE%02d", c[:title], c[:season], c[:episode]) : c[:title]
+              { label: label, est_mb: c[:size_mib].to_i,
                 run: -> { process_seeded_one(c, state, cache, dry, stats, stall) } }
             end
   end
@@ -3055,6 +3237,7 @@ def run(argv)
   say("mov0:   skipped #{stats[:no_streams]}, no stream") if stats[:no_streams].positive?
   say("mov0:   failed #{stats[:failed]}") if stats[:failed].positive?
   say("mov0:   skipped #{stats[:disk_full]}, disk full") if stats[:disk_full].positive?
+  cleanup_runtime! unless opts[:dry_run]
   say("disk0: free #{free_gb.round(1)}GB")
 
   if !opts[:dry_run] && stats[:downloaded].zero? && stats[:failed].positive?
