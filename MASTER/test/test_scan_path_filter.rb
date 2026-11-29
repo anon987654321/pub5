@@ -38,6 +38,13 @@ class TestScanPathFilter < Minitest::Test
     end
   end
 
+  def test_the_constitutional_runtime_trace_is_skipped_from_every_root
+    path = File.join(Master::ROOT, ".constitutional_violations.jsonl")
+    [Master::ROOT, Master::REPO_ROOT].each do |root|
+      assert Scanner.skip_path?(path, root:), "constitutional runtime trace is scanned from #{root}"
+    end
+  end
+
   def test_sibling_data_files_are_still_scanned
     refute Scanner.skip_path?(File.join(Master::ROOT, "data", "laws.yml"), root: Master::ROOT)
     refute Scanner.skip_path?(File.join(Master::REPO_ROOT, "MASTER", "data", "soul.yml"), root: Master::REPO_ROOT)

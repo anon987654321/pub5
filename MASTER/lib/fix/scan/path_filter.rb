@@ -80,6 +80,10 @@ module Master
         # db/schema.rb a suffix skip. Both spellings, for the same dual-root
         # reason the face bundles carry theirs.
         SELF_FINDINGS_CEILING = %w[data/self_findings.yml MASTER/data/self_findings.yml].freeze
+        # The constitutional trace is append-only runtime evidence, not source.
+        # A whole-tree graph once treated its long JSONL rows as JavaScript-like
+        # text and timed out in path-reference regexes before /fix could begin.
+        CONSTITUTIONAL_TRACE = %w[.constitutional_violations.jsonl MASTER/.constitutional_violations.jsonl].freeze
         # MASTER_LOCAL_PATHS: runtime state and toolchain build artifacts that
         # live inside MASTER. `.master` holds the loop's own journals; `runtime`
         # holds redirected live state. `.tools` is what bin/dev-bootstrap builds
@@ -92,7 +96,7 @@ module Master
         # .tools/ruby-3.4.7/spec/... was the first symptom).
         MASTER_LOCAL_PATHS = %w[.master runtime .tools].flat_map { |path| [path, "MASTER/#{path}"] }.freeze
         SKIP_RELATIVE_PATHS = (MASTER_LOCAL_PATHS + AGENT_WORKTREES + GENERATED_FACE_BUNDLES +
-                               SELF_FINDINGS_CEILING + %w[
+                               SELF_FINDINGS_CEILING + CONSTITUTIONAL_TRACE + %w[
           MASTER/web/public/assets MASTER/web/script/three_build
           MASTER/web/node_modules MASTER/web/tmp MASTER/web/log
         ]).freeze
