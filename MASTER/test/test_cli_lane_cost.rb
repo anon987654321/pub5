@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require_relative "../lib/review/llm_dispatcher"
 
 # A /fix run forced through grok-cli reached the $10 session budget and
 # refused every repair after it, though a subscription lane costs nothing

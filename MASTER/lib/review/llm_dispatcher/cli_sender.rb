@@ -94,13 +94,20 @@ module Master
           with_cli_slot(name) do
             capture3_with_timeout(timeout_s, cli_binary(lane["binary"]),
                                   *cli_lane_args(lane, model, prompt, reply_path),
-                                  stdin_data: cli_lane_stdin(lane, prompt), on_stdout:, **cli_lane_cwd(lane))
+                                  stdin_data: cli_lane_stdin(lane, prompt), on_stdout:, **cli_lane_options(lane))
           end
         end
 
-        # A lane declaring `neutral_cwd: true` runs outside the checkout, so the
-        # repo's CLAUDE.md and hooks never reach its model call.
-        def cli_lane_cwd(lane) = lane["neutral_cwd"] ? { chdir: Dir.tmpdir } : {}
+        # `neutral_cwd: true` runs a lane outside the checkout, so the repo's
+        # CLAUDE.md and hooks never reach its model call. `unset_env` names
+        # variables the child must not inherit: MASTER loads ANTHROPIC_API_KEY for
+        # the API lane, and claude then bills that key, not the signed-in
+        # subscription (the 2026-11-30 /fix runs failed on exactly that).
+        def cli_lane_options(lane)
+          options = lane["neutral_cwd"] ? { chdir: Dir.tmpdir } : {}
+          unset = Array(lane["unset_env"]).to_h { |name| [name.to_s, nil] }
+          unset.empty? ? options : options.merge(env: unset)
+        end
 
         # CLI stdout is diagnostic/protocol output until a lane explicitly
         # declares it as reply text.  It still proves that the child is alive,

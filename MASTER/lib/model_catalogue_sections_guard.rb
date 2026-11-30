@@ -101,7 +101,8 @@ module Master
 
       CLI_POSITIVE_INTEGERS = %w[slots timeout_s].freeze
       CLI_LANE_FIELDS = (
-        %w[binary signed_in ask model_flag models login kind model_path_env neutral_cwd] + CLI_POSITIVE_INTEGERS
+        %w[binary signed_in ask model_flag models login kind model_path_env neutral_cwd unset_env] +
+        CLI_POSITIVE_INTEGERS
       ).freeze
 
       def validate_cli_lane(name, row, errors)
@@ -135,10 +136,19 @@ module Master
           errors << "#{label}.model_path_env must be non-empty text" unless
             row["model_path_env"].is_a?(String) && !row["model_path_env"].strip.empty?
         end
+        errors.concat(cli_spawn_errors(row, label))
+        errors.concat(cli_integer_errors(row, label))
+      end
+
+      # How the child process starts: from a neutral directory, without the
+      # variables the lane names.
+      def cli_spawn_errors(row, label)
+        errors = []
         if row.key?("neutral_cwd") && ![true, false].include?(row["neutral_cwd"])
           errors << "#{label}.neutral_cwd must be true or false"
         end
-        errors.concat(cli_integer_errors(row, label))
+        validate_string_list(row["unset_env"], "#{label}.unset_env", errors, nonempty: true) if row.key?("unset_env")
+        errors
       end
 
       def cli_integer_errors(row, label)

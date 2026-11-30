@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require_relative "../lib/review/llm_dispatcher"
 require "tmpdir"
 require_relative "../lib/fix/run_budget"
 

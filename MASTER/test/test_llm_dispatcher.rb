@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require_relative "../lib/review/llm_dispatcher"
 require "tmpdir"
 require "digest"
 require "json"
@@ -563,6 +564,19 @@ class TestLLMDispatcher < Minitest::Test
     assert_equal :offline, result.category
   ensure
     ENV["MASTER_LOCAL_ONLY"] = previous
+  end
+
+  # claude bills ANTHROPIC_API_KEY instead of the subscription when it inherits one,
+  # which failed every /fix call on claude-cli (2026-11-30). The lane strips it.
+  def test_a_cli_lane_strips_the_variables_it_declares_and_runs_from_a_neutral_directory
+    dispatcher = Master::Review::LLMDispatcher.allocate
+    lane = Master::Io::LaneSelection.config.dig("cli_lanes", "claude-cli")
+
+    options = dispatcher.send(:cli_lane_options, lane)
+
+    assert_equal Dir.tmpdir, options[:chdir]
+    assert_nil options[:env].fetch("ANTHROPIC_API_KEY", :absent)
+    assert_empty dispatcher.send(:cli_lane_options, { "binary" => "grok" })
   end
 
   def test_fix_lane_allowlist_rejects_an_unlisted_remote_model_before_send
