@@ -83,7 +83,12 @@ module Master
         # The constitutional trace is append-only runtime evidence, not source.
         # A whole-tree graph once treated its long JSONL rows as JavaScript-like
         # text and timed out in path-reference regexes before /fix could begin.
-        CONSTITUTIONAL_TRACE = %w[.constitutional_violations.jsonl MASTER/.constitutional_violations.jsonl].freeze
+        # Rotation keeps one generation (`.jsonl.1`); a 5 MB rotated copy is what
+        # still timed out the graph on 2026-11-29 after only the live file was skipped.
+        CONSTITUTIONAL_TRACE = %w[
+          .constitutional_violations.jsonl MASTER/.constitutional_violations.jsonl
+          .constitutional_violations.jsonl.1 MASTER/.constitutional_violations.jsonl.1
+        ].freeze
         # MASTER_LOCAL_PATHS: runtime state and toolchain build artifacts that
         # live inside MASTER. `.master` holds the loop's own journals; `runtime`
         # holds redirected live state. `.tools` is what bin/dev-bootstrap builds

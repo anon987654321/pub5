@@ -39,9 +39,11 @@ class TestScanPathFilter < Minitest::Test
   end
 
   def test_the_constitutional_runtime_trace_is_skipped_from_every_root
-    path = File.join(Master::ROOT, ".constitutional_violations.jsonl")
-    [Master::ROOT, Master::REPO_ROOT].each do |root|
-      assert Scanner.skip_path?(path, root:), "constitutional runtime trace is scanned from #{root}"
+    %w[.constitutional_violations.jsonl .constitutional_violations.jsonl.1].each do |name|
+      path = File.join(Master::ROOT, name)
+      [Master::ROOT, Master::REPO_ROOT].each do |root|
+        assert Scanner.skip_path?(path, root:), "#{name} is scanned from #{root}"
+      end
     end
   end
 
