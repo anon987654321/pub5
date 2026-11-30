@@ -72,13 +72,20 @@ module Master
 
         # Prefer a different actual model, not a different persona on the
         # same model. A single available model remains a single-model review.
+        # Only a lane that is alive and allowed can review: a refused or dead pick
+        # fails over to another model, the identity check then fails, and every
+        # patch is refused (2026-11-30: 13 rejections under the /fix lane allowlist).
         def independent_review_model(first)
           return if first.to_s.empty? || @visual_image || !@agent.respond_to?(:candidate_models)
           return unless ENV.fetch("MASTER_FIX_VERIFIER_MODEL", "").empty?
 
+          review_candidates.find { |model| model != first.to_s && Master::Io::LaneSelection.alive?(model) }
+        end
+
+        def review_candidates
           authors = Array(Thread.current[:master_fix_candidate_author_models]).map(&:to_s)
-          Array(@agent.candidate_models(task_type: :review)).map(&:to_s).find do |model|
-            !model.empty? && model != first.to_s && !authors.include?(model)
+          Array(@agent.candidate_models(task_type: :review)).map(&:to_s).reject do |model|
+            model.empty? || authors.include?(model)
           end
         end
 

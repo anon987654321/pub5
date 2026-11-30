@@ -545,10 +545,14 @@ class TestRepairLoopPolicy < Minitest::Test
   def test_independent_review_excludes_author_and_first_reviewer
     loop = Master::Fix::RepairLoop.allocate
     agent = Object.new
-    agent.define_singleton_method(:candidate_models) { |**| %w[author first second] }
+    agent.define_singleton_method(:candidate_models) { |**| %w[author dead first second] }
     loop.instance_variable_set(:@agent, agent)
     Thread.current[:master_fix_candidate_author_models] = ["author"]
-    assert_equal "second", loop.send(:independent_review_model, "first")
+    # "dead" stands for a lane that is down or outside the /fix allowlist: a pick
+    # the dispatcher refuses would fail over and fail the identity check.
+    Master::Io::LaneSelection.stub(:alive?, ->(model) { model != "dead" }) do
+      assert_equal "second", loop.send(:independent_review_model, "first")
+    end
   ensure
     Thread.current[:master_fix_candidate_author_models] = nil
   end
