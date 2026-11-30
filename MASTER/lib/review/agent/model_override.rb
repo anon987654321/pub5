@@ -47,10 +47,17 @@ module Master
 
         # /model may save a provider that later disappears. Keep an explicit
         # choice while it remains reachable; otherwise leave selection to the
-        # live router instead of pinning a dead lane.
+        # live router instead of pinning a dead lane. A CLI lane's sign-in probe
+        # runs in the background, so the first seconds of a run answer "checking
+        # whether codex is available". That is not a refusal: dropping the pin
+        # then sent the whole /fix RAILS run to the pool's silent llama-cli
+        # (2026-11-30), and routing_model_ids kept it. Same reading as
+        # pin_boot_model!; a probe that later fails surfaces as the lane's error.
         def pinned_model_reachable_for(model_id)
           return true unless @model_router.respond_to?(:unreachable_reason)
-          @model_router.unreachable_reason(model_id, wait: false).nil?
+
+          reason = @model_router.unreachable_reason(model_id, wait: false)
+          reason.nil? || reason.to_s.start_with?("checking ")
         rescue StandardError => e
           @bus&.publish("llm:model_reachability_error", model: model_id, error_class: e.class.name, **Master::Execution::Contract.diagnostic_fields(e.message))
           false
@@ -104,11 +111,7 @@ module Master
           Fiber[:master_operation] = operation
           return routed_models(task_type: operation).first if local_only?
           forced = ENV["MASTER_MODEL"].to_s.strip
-          if !local_only? && !forced.empty? &&
-             (!@model_router.respond_to?(:unreachable_reason) ||
-              @model_router.unreachable_reason(forced, wait: false).nil?)
-            return forced
-          end
+          return forced if !local_only? && !forced.empty? && pinned_model_reachable_for(forced)
 
           pin_boot_model_once!
           pinned = @pinned_model if @pinned_model && Io::LaneState.usable?(@pinned_model) &&

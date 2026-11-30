@@ -366,6 +366,20 @@ end
     end
   end
 
+  def test_master_model_pin_survives_a_pending_sign_in_probe
+    router = LocalRouter.new(%w[ollama:phi4:mini])
+    router.define_singleton_method(:unreachable_reason) do |id, wait: false|
+      "checking whether codex is available" if id == "codex-cli:auto"
+    end
+    agent = agent_routed_by(router)
+    old = ENV["MASTER_MODEL"]
+    ENV["MASTER_MODEL"] = "codex-cli:auto"
+
+    assert_equal "codex-cli:auto", agent.model_for(operation: :file_write)
+  ensure
+    old.nil? ? ENV.delete("MASTER_MODEL") : ENV["MASTER_MODEL"] = old
+  end
+
   # The scan's model rules each ask model_for; a pinned model that just failed
   # must not be asked by every one of them in turn.
   def test_a_pinned_model_that_just_failed_is_routed_around
