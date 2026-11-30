@@ -410,9 +410,11 @@ module Master
         OFFLINE_RE = Regexp.new(OFFLINE_SIGNS.map { |sign| Regexp.escape(sign) }.join("|"), Regexp::IGNORECASE)
         # A spent subscription reads as a spent balance: codex answers "You've
         # hit your usage limit" until its plan resets, and no retry cures that.
+        # Claude Code says "You've hit your 5-hour limit · resets 12:40am"; that went
+        # unrecognised on 2026-11-30 and a /fix run retried it for four hours.
         BILLING_SIGNS = ["insufficient credits", "credit balance", "payment required", "payment past due",
                          "payment is past due", "402", "billing", "usage limit", "quota reached",
-                         "quota exceeded"].freeze
+                         "quota exceeded", "5-hour limit", "weekly limit"].freeze
         BILLING_RE = Regexp.union(BILLING_SIGNS.map { |sign| /\b#{Regexp.escape(sign)}/i }).freeze
         # An overloaded upstream is a rate limit in all but name: the free
         # nemotron answered "Service temporarily overloaded", and retrying it in

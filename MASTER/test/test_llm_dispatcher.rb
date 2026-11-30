@@ -566,6 +566,16 @@ class TestLLMDispatcher < Minitest::Test
     ENV["MASTER_LOCAL_ONLY"] = previous
   end
 
+  # The CLI lanes' own words for a spent plan (2026-11-30 logs): unrecognised, a
+  # /fix run kept retrying a spent claude-cli lane for four hours.
+  def test_cli_lane_plan_limits_classify_as_billing
+    dispatcher = Master::Review::LLMDispatcher.allocate
+    spent = ["claude-cli: You've hit your 5-hour limit · resets 12:40am",
+             "grok-cli: You've reached your free Grok Build usage limit"]
+
+    spent.each { |said| assert dispatcher.send(:billing_error?, StandardError.new(said)), said }
+  end
+
   # claude bills ANTHROPIC_API_KEY instead of the subscription when it inherits one,
   # which failed every /fix call on claude-cli (2026-11-30). The lane strips it.
   def test_a_cli_lane_strips_the_variables_it_declares_and_runs_from_a_neutral_directory
