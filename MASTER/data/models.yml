@@ -211,9 +211,11 @@ model_defs:
   # codex-cli runs on the operator's ChatGPT sign-in. It sat out of the tiers after
   # `codex exec` hung past 250s on five attempts; re-probed 2026-11-26, the configured
   # ask (prompt on stdin, --output-last-message) answered in 4.8s, so it rejoins beside
-  # grok-cli. A spent plan replies "You've hit your usage limit" and LaneQuota parks it.
-  codex_cli_auto: &codex_cli_auto
-    id: codex-cli:auto
+  # grok-cli. It ignores Codex's mutable user config: MASTER uses the signed-in
+  # GPT-5.6 lane, not a local provider that config happens to name. A spent plan
+  # replies "You've hit your usage limit" and LaneQuota parks it.
+  codex_cli_gpt_5_6_sol: &codex_cli_gpt_5_6_sol
+    id: codex-cli:gpt-5.6-sol
     <<: *model_defaults
     score: { quality: 0.90, speed: 0.50, cost: 0.3 }
   gemma_2_27b: &gemma_2_27b
@@ -284,7 +286,7 @@ models:
     - *deepseek_chat
     - *agy_auto
     - *grok_cli_auto
-    - *codex_cli_auto
+    - *codex_cli_gpt_5_6_sol
     - *nemotron_ultra
     - *gemini_flash_openrouter
     # Local recovery stays behind remote lanes. Ollama requires its explicit opt-in;
@@ -328,7 +330,7 @@ models:
     - *gemini_flash
     - *command_r_plus
     - *grok_cli_auto
-    - *codex_cli_auto
+    - *codex_cli_gpt_5_6_sol
     - *zai_cli_auto
     - *glm_5_3_flash
     - *ollama_deepseek_v4_1_flash
@@ -605,10 +607,10 @@ cli_lanes:
   codex-cli:
     binary: codex
     signed_in: { args: [login, status], match: Logged in }
-    ask: [exec, --skip-git-repo-check, --sandbox, read-only, --ephemeral, --json,
+    ask: [exec, --ignore-user-config, --skip-git-repo-check, --sandbox, read-only, --ephemeral, --json,
           --output-last-message, "%{reply_file}", "-"]
     model_flag: --model
-    models: [auto]
+    models: [gpt-5.6-sol]
     login: codex login
   grok-cli:
     # timeout_s: a /fix prompt carries the law preamble and file context; grok answered 30 KB in

@@ -449,13 +449,13 @@ class TestKeylessRouting < Minitest::Test
   def test_a_signed_in_codex_lane_leads_the_free_floor_until_its_plan_is_parked
     router = signed_in_cli_router
     refute_includes Master::Io::LaneQuota.manual_dead, "codex-cli"
-    assert router.reachable?("codex-cli:auto")
+    assert router.reachable?("codex-cli:gpt-5.6-sol")
 
     chain = router.fallback_chain(task_type: :code_generation)
-    assert_operator chain.index("codex-cli:auto"), :<, first_unsubscribed(chain), chain.inspect
+    assert_operator chain.index("codex-cli:gpt-5.6-sol"), :<, first_unsubscribed(chain), chain.inspect
 
-    Master::Io::LaneQuota.note("codex-cli:auto", "You've hit your usage limit. Try again at 5:18 AM.")
-    refute router.reachable?("codex-cli:auto")
+    Master::Io::LaneQuota.note("codex-cli:gpt-5.6-sol", "You've hit your usage limit. Try again at 5:18 AM.")
+    refute router.reachable?("codex-cli:gpt-5.6-sol")
   end
 
   # mistral.rs, LM Studio and llama-server all answer the OpenAI /models call.

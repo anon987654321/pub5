@@ -214,7 +214,7 @@ end
     codex = Health.model_for_lane("codex-cli")
 
     assert_match(/\Agemini(?:-|:)/, gemini.to_s)
-    assert_equal "codex-cli:auto", codex
+    assert_equal "codex-cli:gpt-5.6-sol", codex
   end
 
   def test_manual_lane_exclusions_are_reprobed_and_recovered_from_evidence
