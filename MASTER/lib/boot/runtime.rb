@@ -203,7 +203,8 @@ module Master
     # primary lane for the whole run. Reachability follows the class, so the
     # prefix rides with the catalogue.
     KEYLESS_LANE_PREFIXES =
-      %w[ollama: ollama/ local_uncensored: local:  codex-cli: grok-cli: agy: zai-cli: web-chat: gateway:].freeze
+      %w[ollama: ollama/ local_uncensored: local: claude-cli: codex-cli: grok-cli: agy: zai-cli: web-chat:
+         gateway:].freeze
 
     def llm_reachable?(model = nil)
       ids = [model, ENV["MASTER_MODEL"]].map { |id| id.to_s.strip }.reject(&:empty?)

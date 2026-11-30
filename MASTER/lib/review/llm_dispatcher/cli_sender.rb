@@ -94,9 +94,13 @@ module Master
           with_cli_slot(name) do
             capture3_with_timeout(timeout_s, cli_binary(lane["binary"]),
                                   *cli_lane_args(lane, model, prompt, reply_path),
-                                  stdin_data: cli_lane_stdin(lane, prompt), on_stdout:)
+                                  stdin_data: cli_lane_stdin(lane, prompt), on_stdout:, **cli_lane_cwd(lane))
           end
         end
+
+        # A lane declaring `neutral_cwd: true` runs outside the checkout, so the
+        # repo's CLAUDE.md and hooks never reach its model call.
+        def cli_lane_cwd(lane) = lane["neutral_cwd"] ? { chdir: Dir.tmpdir } : {}
 
         # CLI stdout is diagnostic/protocol output until a lane explicitly
         # declares it as reply text.  It still proves that the child is alive,

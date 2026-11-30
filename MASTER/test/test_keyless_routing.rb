@@ -59,10 +59,16 @@ class TestKeylessRouting < Minitest::Test
     resolver.define_singleton_method(:hosted_models) { ["ovh:gpt-oss-120b"] }
     resolver.define_singleton_method(:hosted_endpoint_for) { |id| id == "ovh:gpt-oss-120b" ? { key: nil } : nil }
 
+    # The tier head is the claude-cli subscription lane; a host that has `claude`
+    # installed would win before any keyless hosted lane, so this test turns it off.
+    previous = ENV["MASTER_NO_CLAUDE_CLI"]
+    ENV["MASTER_NO_CLAUDE_CLI"] = "1"
     Master::CLI::Routing::ModelRouter.stub(:hosted_resolver, resolver) do
       assert_equal "ovh:gpt-oss-120b", Master.default_model
     end
     assert Master.keyless_llm_enabled?
+  ensure
+    previous.nil? ? ENV.delete("MASTER_NO_CLAUDE_CLI") : ENV["MASTER_NO_CLAUDE_CLI"] = previous
   end
 
   def test_discovered_keyless_hosted_lane_is_reachable_without_an_api_key

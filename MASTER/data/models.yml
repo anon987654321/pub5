@@ -208,6 +208,13 @@ model_defs:
     id: grok-cli:auto
     <<: *model_defaults
     score: { quality: 0.90, speed: 0.50, cost: 0.3 }
+  # claude-cli runs on the operator's signed-in Claude Code subscription: the
+  # `opus` alias answered as claude-opus-5-5 in 5.7s (2026-11-30). A subscription,
+  # not a metered API; claude-opus-api below stays the keyed API route.
+  claude_cli_opus: &claude_cli_opus
+    id: claude-cli:opus
+    <<: *model_defaults
+    score: { quality: 0.97, speed: 0.55, cost: 0.3 }
   # codex-cli runs on the operator's ChatGPT sign-in. It sat out of the tiers after
   # `codex exec` hung past 250s on five attempts; re-probed 2026-11-26, the configured
   # ask (prompt on stdin, --output-last-message) answered in 4.8s, so it rejoins beside
@@ -267,8 +274,9 @@ models:
     - *web_chat_grok
     - *web_chat_chatgpt
   default:
-    # GLM-5.3 Flash leads /fix-serving for this session (operator request,
-    # 2026-11-25); the DeepSeek head follows it.
+    # The Claude Code subscription (Opus 5.5) leads /fix (operator, 2026-11-30);
+    # GLM-5.3 Flash and the DeepSeek head follow it.
+    - *claude_cli_opus
     - *glm_5_3_flash
     - *ollama_deepseek_v4_1_flash
     - *zai_cli_auto
@@ -294,8 +302,9 @@ models:
     - *ollama_gemma
     - *llama_cli_gguf
   primary:
-    # GLM-5.3 Flash is the session primary (operator request, 2026-11-25);
-    # the DeepSeek head follows it.
+    # The Claude Code subscription (Opus 5.5) is primary #1 (operator, 2026-11-30);
+    # GLM-5.3 Flash (2026-11-25) and the DeepSeek head follow it.
+    - *claude_cli_opus
     - *glm_5_3_flash
     - *ollama_deepseek_v4_1_flash
     - *zai_cli_auto
@@ -600,15 +609,31 @@ three_mirror_redundancy:
 # Subscription CLI names describe authentication and billing boundaries only.
 # They do not reorder model tiers: the selected tier's YAML order is authoritative.
 # The generic CLI runner owns Grok, Codex, AGY and zai-chat; Anthropic remains an API provider.
-subscription_lanes: [grok-cli, codex-cli, agy, zai-cli]
+subscription_lanes: [claude-cli, grok-cli, codex-cli, agy, zai-cli]
 
 # The only non-local lanes /fix may send repository source to (operator, 2026-11-30:
 # codex, claude, grok and the oxllm gateway). Local models are always allowed. Every
 # other lane is refused at selection and at the dispatcher; an explicit
 # MASTER_LOCAL_ONLY=1 still narrows /fix to local models alone.
-fix_lanes: [codex-cli, grok-cli, claude, gateway]
+fix_lanes: [claude-cli, codex-cli, grok-cli, claude, gateway]
 
 cli_lanes:
+  claude-cli:
+    # Claude Code's `-p` mode: prompt on stdin, reply on stdout. No built-in tools,
+    # no MCP, no slash commands and no saved session, so a /fix call is a plain
+    # completion. neutral_cwd starts it outside the checkout: with
+    # --setting-sources "" the repo's CLAUDE.md still reached the model (tested
+    # 2026-11-30), and the repo's own instructions must not steer a repair call.
+    # Not --bare: that mode reads only an API key and would drop the sign-in.
+    timeout_s: 180
+    neutral_cwd: true
+    binary: claude
+    signed_in: { args: [auth, status], match: '"loggedIn": true' }
+    ask: [-p, --output-format, text, --tools=, --setting-sources=, --strict-mcp-config,
+          --disable-slash-commands, --no-session-persistence]
+    model_flag: --model
+    models: [opus]
+    login: claude auth login
   codex-cli:
     binary: codex
     signed_in: { args: [login, status], match: Logged in }

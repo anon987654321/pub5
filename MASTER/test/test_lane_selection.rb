@@ -19,6 +19,7 @@ class TestLaneSelection < Minitest::Test
   ANTHROPIC_SONNET = "claude-sonnet-5-5"
   GLM = "glm-5.3"
   GLM_FLASH = "glm-5.3-flash"
+  CLAUDE_CLI = "claude-cli:opus"
   GROK = "grok-cli:auto"
   AGY = "agy:auto"
   LOCAL = "ollama:gemma3:4b"
@@ -297,8 +298,8 @@ class TestLaneSelection < Minitest::Test
   def test_fix_lane_allowlist_admits_listed_and_local_lanes_only
     env = { "MASTER_FIX_LANES" => Selection.fix_lanes.join(",") }
 
-    assert_equal %w[codex-cli grok-cli claude gateway], Selection.fix_lanes
-    %w[codex-cli:auto grok-cli:auto claude-opus-5-5 gateway:basic ollama:gemma3:4b].each do |id|
+    assert_equal %w[claude-cli codex-cli grok-cli claude gateway], Selection.fix_lanes
+    %w[claude-cli:opus codex-cli:auto grok-cli:auto claude-opus-5-5 gateway:basic ollama:gemma3:4b].each do |id|
       assert Selection.fix_lane_allowed?(id, env:), "#{id} is refused"
     end
     %w[openrouter/x-ai/grok-4.3 anthropic/claude-sonnet-5-5 agy:auto].each do |id|
@@ -387,7 +388,7 @@ class TestLaneSelection < Minitest::Test
     # The dead list names every lane this host cannot reach, which depends on
     # its keys; the report must say why the primary won and that agy is out.
     report = Selection.primary_report(env: {}, alive: ALL)
-    assert_match(/\Aprimary: #{Regexp.escape(GLM_FLASH)} \(first live lane in configured model-tier order/, report)
+    assert_match(/\Aprimary: #{Regexp.escape(CLAUDE_CLI)} \(first live lane in configured model-tier order/, report)
     assert_match(/dead: [^)]*\bagy\b/, report)
     assert_match(/pinned \(MASTER_MODEL\), no failover/,
                  Selection.primary_report(env: { "MASTER_MODEL" => GROK }, alive: ALL))
