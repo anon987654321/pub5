@@ -391,6 +391,10 @@ module Master
       # treat as permanent and skip rather than retry.
       def refusal_before_send(selected_model)
         return Result.err(PassClock.refusal, category: :timeout) if PassClock.expired?
+
+        rejected = fix_lane_refusal(selected_model)
+        return rejected if rejected
+
         down = Io::LaneState.verdict(selected_model, sources: Io::LaneState::DOWN)
         return Result.err(down.reason, category: :no_api_key) unless down.usable?
 
@@ -407,6 +411,12 @@ module Master
         return if local_model_id?(model)
 
         Result.err("local-only mode rejects non-local model #{model}", category: :offline)
+      end
+
+      def fix_lane_refusal(model)
+        return if Io::LaneSelection.fix_lane_allowed?(model)
+
+        Result.err("/fix lane allowlist rejects #{model}", category: :offline)
       end
 
       def local_model_id?(model)

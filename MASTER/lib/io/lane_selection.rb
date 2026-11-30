@@ -439,28 +439,41 @@ module Master
         order(tier(name, cfg:), cfg:).select { |id| alive.call(id) }
       end
 
+      def fix_lanes = Array(config.fetch("fix_lanes", [])).map(&:to_s)
+
+      # /fix publishes MASTER_FIX_LANES for its one command; unset, every lane is
+      # allowed. A local model is always allowed, a remote one only on a listed lane.
+      def fix_lane_allowed?(model, env: ENV)
+        allowed = env["MASTER_FIX_LANES"].to_s.split(",").map(&:strip).reject(&:empty?)
+        allowed.empty? || LaneHealth.local_model?(model.to_s) || allowed.include?(LaneQuota.lane_of(model))
+      end
+
       def alive?(model)
         id = model.to_s
-        if nsfw_model?(id)
-          return false unless id == nsfw_model_id
-          return false if Master::Io::ModelQuota.over_quota?(id)
+        fix_lane_allowed?(id) && !Master::Io::ModelQuota.over_quota?(id) && lane_alive?(id)
+      end
 
-          return ollama_alive?(id, nsfw: true)
-        end
+      def lane_alive?(id)
+        return nsfw_alive?(id) if nsfw_model?(id)
         return false if ollama_model?(id) && !ollama_enabled?
-        return false if Master::Io::ModelQuota.over_quota?(id)
 
         binary = CLI_BINARIES[LaneQuota.lane_of(id)]
-        if binary
-          return false if ENV["MASTER_NO_#{binary.upcase}_CLI"] == "1"
-
-          return on_path?(binary) && local_cli_model_available?(id)
-        end
+        return cli_alive?(id, binary) if binary
         return Master.agy_cli_available? if provider(id) == "agy"
         return ollama_alive?(id) if id.start_with?("ollama:")
         return !hosted_endpoint_for(id).nil? if hosted_provider?(id)
 
         key_present_for?(id)
+      end
+
+      def nsfw_alive?(id)
+        id == nsfw_model_id && ollama_alive?(id, nsfw: true)
+      end
+
+      def cli_alive?(id, binary)
+        return false if ENV["MASTER_NO_#{binary.upcase}_CLI"] == "1"
+
+        on_path?(binary) && local_cli_model_available?(id)
       end
 
       # providers.yml model_pattern and env; specific route IDs win over broad

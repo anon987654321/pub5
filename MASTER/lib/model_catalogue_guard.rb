@@ -10,7 +10,7 @@ module Master
     MODEL_TOP_LEVEL_FIELDS = %w[
       schema routing weights fallback_policy failover defaults model_defs models routes
       task_strengths vision_families tool_capable_prefixes operation_constraints continuity
-      openrouter ferrum_web_chat three_mirror_redundancy subscription_lanes cli_lanes
+      openrouter ferrum_web_chat three_mirror_redundancy subscription_lanes fix_lanes cli_lanes
       local_servers openai_compatible replicate_chat replicate_chat_budget ollama free_tier paid_tail media_lanes
     ].freeze
     MODEL_MAP_SECTIONS = %w[

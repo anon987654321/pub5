@@ -602,6 +602,12 @@ three_mirror_redundancy:
 # The generic CLI runner owns Grok, Codex, AGY and zai-chat; Anthropic remains an API provider.
 subscription_lanes: [grok-cli, codex-cli, agy, zai-cli]
 
+# The only non-local lanes /fix may send repository source to (operator, 2026-11-30:
+# codex, claude, grok and the oxllm gateway). Local models are always allowed. Every
+# other lane is refused at selection and at the dispatcher; an explicit
+# MASTER_LOCAL_ONLY=1 still narrows /fix to local models alone.
+fix_lanes: [codex-cli, grok-cli, claude, gateway]
+
 cli_lanes:
   codex-cli:
     binary: codex

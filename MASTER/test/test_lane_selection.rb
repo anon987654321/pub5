@@ -294,6 +294,19 @@ class TestLaneSelection < Minitest::Test
     end
   end
 
+  def test_fix_lane_allowlist_admits_listed_and_local_lanes_only
+    env = { "MASTER_FIX_LANES" => Selection.fix_lanes.join(",") }
+
+    assert_equal %w[codex-cli grok-cli claude gateway], Selection.fix_lanes
+    %w[codex-cli:auto grok-cli:auto claude-opus-5-5 gateway:basic ollama:gemma3:4b].each do |id|
+      assert Selection.fix_lane_allowed?(id, env:), "#{id} is refused"
+    end
+    %w[openrouter/x-ai/grok-4.3 anthropic/claude-sonnet-5-5 agy:auto].each do |id|
+      refute Selection.fix_lane_allowed?(id, env:), "#{id} is allowed"
+    end
+    assert Selection.fix_lane_allowed?("openrouter/x-ai/grok-4.3", env: {}), "an unset allowlist must allow every lane"
+  end
+
   def test_llama_cpp_cli_is_local_and_stays_after_remote_lanes
     assert_equal :local, Selection.kind(LLAMA_LOCAL)
     assert_equal [DEEPSEEK, ANTHROPIC_OPUS, LLAMA_LOCAL, NEMOTRON],

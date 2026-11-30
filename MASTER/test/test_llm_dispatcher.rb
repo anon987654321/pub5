@@ -565,6 +565,20 @@ class TestLLMDispatcher < Minitest::Test
     ENV["MASTER_LOCAL_ONLY"] = previous
   end
 
+  def test_fix_lane_allowlist_rejects_an_unlisted_remote_model_before_send
+    dispatcher = Master::Review::LLMDispatcher.allocate
+    previous = ENV["MASTER_FIX_LANES"]
+    ENV["MASTER_FIX_LANES"] = "codex-cli,grok-cli,claude,gateway"
+
+    assert_nil dispatcher.send(:fix_lane_refusal, "codex-cli:auto")
+    result = dispatcher.send(:fix_lane_refusal, "openrouter/x-ai/grok-4.3")
+
+    assert_instance_of Master::Result::Err, result
+    assert_equal :offline, result.category
+  ensure
+    previous.nil? ? ENV.delete("MASTER_FIX_LANES") : ENV["MASTER_FIX_LANES"] = previous
+  end
+
   def test_private_dispatch_rejects_hosted_and_cloud_tagged_models
     dispatcher = Master::Review::LLMDispatcher.allocate
     dispatcher.define_singleton_method(:answering_model) { |*| flunk "private dispatch consulted the global pin" }
