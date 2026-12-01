@@ -284,6 +284,7 @@ module Master
         # repair already owns the execution lock, leave reconciliation to it.
         def reconcile_reaped_process!(pid:, scope:, spawned_at:)
           return false unless pid.is_a?(Integer) && pid.positive?
+          require_relative "../mission" unless defined?(Mission)
           return false unless Mission.dead_local_pid?(pid)
 
           @execution_mutex.synchronize(nonblock: true) do
