@@ -73,7 +73,7 @@ class FixConvergenceWiringTest < Minitest::Test
     %w[budget plan assessment_setup begin_run structure architecture_exploration research conversation_probe].each do |phase|
       assert_includes adapter, %(journal_phase(run_id, "#{phase}"))
     end
-    %w[instrument_check reachability transaction_recovery].each do |phase|
+    %w[instrument_check reachability transaction_recovery visual_lane full_scope_proof reflection].each do |phase|
       assert_includes lifecycle, %(journal_phase(run_id, "#{phase}"))
     end
   end
