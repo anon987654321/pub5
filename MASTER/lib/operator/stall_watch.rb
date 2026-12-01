@@ -23,11 +23,19 @@ module Operator
       Integer(env.fetch("MASTER_FIX_ABORT_S", DEFAULT_ABORT_SECONDS.to_s), exception: false) || DEFAULT_ABORT_SECONDS
     end
 
-    # The run itself decides a no-yield stall (RunPulse); the wrapper only ends it.
-    def abort?(text, env: ENV)
-      return true if NO_YIELD.match?(text)
+    # A newer human pulse supersedes old stall reports. Machine beats are
+    # emitted after the stall check and do not establish resumed progress.
+    PULSE = /\Afix0: (?:pass \d+\/\d+|read-only)\b/
+    STALL = /\Afix0: STALLED /
+    ADVISORY = /\bphase (?:council|opportunity|wish)(?:\s|$)/
 
-      seconds = stalled_seconds(text)
+    def abort?(text, env: ENV)
+      current = text.lines.reverse.find { |line| PULSE.match?(line) || STALL.match?(line) }
+      return false unless current && STALL.match?(current)
+      return true if NO_YIELD.match?(current)
+      return false if ADVISORY.match?(current)
+
+      seconds = stalled_seconds(current)
       !seconds.nil? && seconds >= limit(env)
     end
 
