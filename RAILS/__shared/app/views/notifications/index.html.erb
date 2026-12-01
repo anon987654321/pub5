@@ -12,9 +12,7 @@
   </div>
 
   <% if @notifications.any? %>
-    <% @notifications.each do |notification| %>
-      <%= render "notifications/notification", notification: notification %>
-    <% end %>
+    <%= render partial: "notifications/notification", collection: @notifications, as: :notification %>
   <% else %>
     <%= render "shared/empty_state",
           title: t("notifications.empty_title"),
