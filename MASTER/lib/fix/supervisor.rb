@@ -111,7 +111,7 @@ module Master
 
         return true unless record["state"].to_s == "running"
         return true if record["lease_owner"].to_s == Mission.instance_id
-        lease_expired?(record)
+        Mission.lease_reclaimable?(record)
       end
 
       def due?(record)
@@ -119,15 +119,6 @@ module Master
         return true if wake.to_s.empty?
 
         Time.iso8601(wake.to_s) <= Time.now.utc
-      rescue ArgumentError
-        true
-      end
-
-      def lease_expired?(record)
-        value = record["lease_until"]
-        return true if value.to_s.empty?
-
-        Time.iso8601(value.to_s) <= Time.now.utc
       rescue ArgumentError
         true
       end
