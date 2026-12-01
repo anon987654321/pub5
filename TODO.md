@@ -580,3 +580,17 @@ Isolated Ruby 3.3.8 heartbeat identity smoke: 1 run, 10 assertions, 0 failures
 `f83d5d1`, `6825305`, `d32b46e`, `fc1f593`, `44d5705`, `2e0ea67`,
 `317572c`, `64618df`. Full runtime NOT_RUN; external preflight termination,
 lease release and integrated acceptance remain open.
+
+2026-12-01: `fix-here` now supervises advancing child-specific heartbeat
+receipts in its own wait loop, without a separate thread racing child reap.
+Missing startup receipts on write-authorized runs produce `transition_missing`;
+stalled heartbeats trigger owned process-group TERM/CONT and KILL escalation.
+Read-only modes without a run budget remain exempt until a valid pulse exists.
+Invalid timeout settings fall back to the existing positive default. Isolated
+Ruby 3.3.8 smoke (transcribed Heartbeat and limit methods): 3 tests, 11
+assertions, 0 failures or errors. Repository and real-child fixture tests
+NOT_RUN: GitHub DNS still fails in the local container. Source/test commits
+`366f3f1`, `7150eb8`, `0bb1f55`, `2f815b2`, `ff9b336`, `0e39d6f` read back.
+This detects lost heartbeat, not a stuck phase whose heartbeat still advances;
+automatic durable terminalization, rollback, lease release and integrated
+recovery remain open. No TODO checkbox closed on partial evidence.
