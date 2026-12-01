@@ -338,7 +338,7 @@ module Master
 
         def stale_coordinator?(pid, token)
           return false unless pid&.positive?
-          return token.to_s != kernel_process_token if pid == Process.pid
+          return !token.to_s.empty? && token.to_s != kernel_process_token if pid == Process.pid
 
           !coordinator_process_alive?(pid)
         end
