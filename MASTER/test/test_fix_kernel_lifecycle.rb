@@ -333,6 +333,43 @@ class TestFixKernelLifecycle < Minitest::Test
     end
   end
 
+  def test_wrapper_reconciles_reaped_owner_without_stealing_execution_lock
+    with_workspace do |root|
+      kernel = K.new(root:)
+      owner = K.new(root:)
+      pid = Process.spawn(RbConfig.ruby, "-e", "exit 0")
+      Process.wait(pid)
+      record_orphaned_child(kernel, pid)
+      mission = Master::Fix::Mission.new(root:).start!(goal: "fix .", scope: root)
+      path = Master::Fix::Mission.record_path(root:)
+      record = mission.record.merge(
+        "lease_owner" => "#{Socket.gethostname}:#{pid}:deadbeefdeadbeef",
+        "lease_until" => (Time.now.utc + 300).iso8601
+      )
+      File.write(path, JSON.generate(record))
+      spawned_at = Time.now.to_f - 5
+
+      owner.execution_mutex.synchronize do
+        refute kernel.reconcile_reaped_process!(pid:, scope: root, spawned_at:)
+        assert_equal "running", Master::Fix::Mission.current(root:)["state"]
+      end
+      assert kernel.reconcile_reaped_process!(pid:, scope: root, spawned_at:)
+      saved = Master::Fix::Mission.current(root:)
+      assert_equal mission.id, saved["id"]
+      assert_equal "waiting", saved["state"]
+      assert_nil saved["lease_owner"]
+      assert_nil saved["lease_until"]
+      assert_equal "verify", saved["stage"]
+      assert kernel.reconcile_reaped_process!(pid:, scope: root, spawned_at:)
+      assert_equal saved, Master::Fix::Mission.current(root:)
+      terminals = kernel.verify_log!.select do |row|
+        row["kind"] == "coordinator_terminal" && row["run_id"] == "orphaned-child-run"
+      end
+      assert_equal 1, terminals.size
+      assert_equal "unknown_outcome", terminals.first.dig("payload", "state")
+    end
+  end
+
   def test_restart_reconciles_a_gone_child_without_an_exit_receipt
     with_workspace do |root|
       kernel = K.new(root:)
