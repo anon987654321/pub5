@@ -259,6 +259,19 @@ module Master
           [reverted, left]
         end
 
+        # Forgets what the run would put back for paths a commit has taken. Without this a later abort
+        # reverted committed autofix bytes, the working tree then differed from HEAD, and the delivery of
+        # the same pass found nothing to commit (the MASTER run of 2026-12-01).
+        def settle!(paths)
+          @mutex.synchronize do
+            Array(paths).each do |path|
+              absolute = File.expand_path(path.to_s)
+              @written_digests.delete(absolute)
+              @originals.delete(absolute)
+            end
+          end
+        end
+
         def original(path) = @mutex.synchronize { @originals[File.expand_path(path.to_s)] }
 
         # The file still holds exactly what the autofix wrote.

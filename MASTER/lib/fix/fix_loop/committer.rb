@@ -512,6 +512,7 @@ def stage_commit_mode?
         end
 
         def record_delivery(paths, findings)
+          AutofixGuard.settle!(paths.map { |path| File.expand_path(path, @root) })
           promote_known_good(@git.head, paths)
           Master::Trace::Dmesg.status(
             "deliver0", "commit=#{@git.head} push=#{push_each? ? "ok" : "deferred"} paths=#{paths.join(", ")}"

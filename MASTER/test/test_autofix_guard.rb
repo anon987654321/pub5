@@ -22,6 +22,23 @@ class TestAutofixGuard < Minitest::Test
     @env.each { |key, value| ENV[key] = value }
   end
 
+  # A MASTER /fix run committed its autofix, then an abort put the same bytes back: the tree differed
+  # from HEAD and the pass delivery found nothing to commit. A committed path is the run's no more.
+  def test_a_path_a_commit_took_is_not_put_back_by_a_later_abort
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "a.rb")
+      File.write(path, "before = 1\n")
+      File.write(path, "after = 1\n")
+      Guard.note_written(path, before: "before = 1\n")
+
+      Guard.settle!([path])
+      reverted, = Guard.revert_written!([path])
+
+      assert_empty reverted
+      assert_equal "after = 1\n", File.read(path)
+    end
+  end
+
   def test_the_rendered_and_irreplaceable_paths_are_protected
     %w[
       /r/MASTER/lib/cli/face/ascii.rb
