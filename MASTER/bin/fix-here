@@ -321,6 +321,10 @@ if write_authorized
   begin
     reconciled = state_kernel.reconcile_reaped_process!(pid:, scope: File.expand_path(tree, ROOT), spawned_at:)
     warn "fix-here: reconciliation deferred to next owner" unless reconciled
+    if reconciled == :lease_released
+      reconciliation_failed = true
+      warn "fix-here: child left an owned mission unfinished; lease released, recovery required"
+    end
   rescue StandardError, LoadError => error
     reconciliation_failed = true
     warn "fix-here: exit reconciliation failed: #{error.class}: #{error.message}"
