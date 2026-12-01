@@ -426,6 +426,8 @@ module Operator
       return false unless relative(pulse["target"]) == relative(run["target"])
 
       if run["status_pending_receipt"]
+        return false unless pulse["run_id"].to_s.empty?
+
         return pulse_matches_process?(pulse, pid: run["pid"], elapsed: run["process_elapsed"])
       end
 
