@@ -691,11 +691,8 @@ module Master
             )
             next unless failures >= WATCHDOG_MAX_CONSECUTIVE_FAILURES
 
-            @exit_reason ||= "watchdog failed #{failures} consecutive beats: #{e.class}"
-            Master::Trace::Dmesg.status(
-              "fix0",
-              "watchdog failed #{failures} consecutive beats - run stops: #{e.class}: #{e.message.to_s[0, 120]}",
-            )
+            reason = "watchdog failed #{failures} consecutive beats: #{e.class}"
+            abort_run!(reason, force: true)
             break
           end
           break if @exit_reason
