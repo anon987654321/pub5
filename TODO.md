@@ -568,3 +568,15 @@ failure now invokes the existing forced rollback/abort path rather than
 merely stopping the watchdog. Regression tests authored. Commits `b6c3969`,
 `0a1d117`, `5fefc9c`, `89a2a00`. Full runtime NOT_RUN; external preflight
 supervision, durable recovery and lease-release acceptance remain open.
+
+2026-12-01: Status distinguishes a pre-journal process (`pending_receipt`)
+from durable active runs; queued trees no longer create synthetic active
+rows. Current pulse requires matching run ID, target, host and timestamps;
+pre-journal pulses additionally require a compatible process start and no
+prior run binding. Journal phase starts and finishes publish run-scoped
+heartbeat identity. Added stale/reused PID, prior-run and queue regressions.
+Isolated Ruby 3.3.8 heartbeat identity smoke: 1 run, 10 assertions, 0 failures
+(transcribed matching methods, not the repository suite). Source commits
+`f83d5d1`, `6825305`, `d32b46e`, `fc1f593`, `44d5705`, `2e0ea67`,
+`317572c`, `64618df`. Full runtime NOT_RUN; external preflight termination,
+lease release and integrated acceptance remain open.
