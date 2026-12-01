@@ -23,7 +23,8 @@ module Operator
     end
 
     def limit(env = ENV)
-      Integer(env.fetch("MASTER_FIX_ABORT_S", DEFAULT_ABORT_SECONDS.to_s), exception: false) || DEFAULT_ABORT_SECONDS
+      value = Integer(env.fetch("MASTER_FIX_ABORT_S", DEFAULT_ABORT_SECONDS.to_s), exception: false)
+      value&.positive? ? value : DEFAULT_ABORT_SECONDS
     end
 
     # A newer human pulse supersedes old stall reports. Machine beats are
