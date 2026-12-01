@@ -221,13 +221,13 @@ module Master
       # Reached only via Recovery.recover! (load_persisted(...).send(:recover!))
       # -- nothing else calls an instance's own recover! directly, confirmed
       # by grepping every lib/ and test/ caller before making this private.
-      def recover!(release_conflicts: false)
+      def recover!(release_conflicts: false, retain_terminal: false)
         return Result.err("transaction recovery refused: an active transaction holds the root lock", category: :infrastructure) unless acquire_lock(nonblock: true)
         refusal = resolve_pending_marker!
         return refusal if refusal
 
         load_manifest!
-        recover_for_state(release_conflicts:)
+        recover_for_state(release_conflicts:, retain_terminal:)
       rescue StandardError => e
         emit("fix:transaction_recovery_failed", id: @id, error: e.message)
         Result.err("transaction recovery: #{e.message}", category: :infrastructure)
@@ -235,11 +235,11 @@ module Master
         release_lock
       end
 
-      def recover_for_state(release_conflicts: false)
+      def recover_for_state(release_conflicts: false, retain_terminal: false)
         case @state
         when "open" then recover_open_state(release_conflicts:)
         when "delivering" then recover_delivering_state
-        when "committed", "rolled_back" then recover_terminal_state
+        when "committed", "rolled_back" then recover_terminal_state(retain_terminal:)
         when "conflict" then recover_error_state("transaction recovery found a concurrent edit", :policy)
         when "trace_failed" then recover_error_state("transaction lifecycle audit failed; manual review required", :infrastructure)
         else recover_error_state("unknown transaction state: #{@state}", :infrastructure)
@@ -253,8 +253,8 @@ module Master
 
       # cleanup! runs for its side effect (removing the transaction directory)
       # and answers nil when its symlink guard skips, so the Result stands alone.
-      def recover_terminal_state
-        cleanup!
+      def recover_terminal_state(retain_terminal: false)
+        cleanup! unless retain_terminal
         Result.ok(@state.to_sym)
       end
 
