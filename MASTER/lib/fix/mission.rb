@@ -823,6 +823,8 @@ module Master
       end
 
       def self.dead_local_pid?(pid)
+        return false unless pid.is_a?(Integer) && pid.positive?
+
         Process.kill(0, pid)
         false
       rescue Errno::ESRCH
