@@ -105,6 +105,22 @@ class TestRunJournalLifecycle < Minitest::Test
     end
   end
 
+  def test_latest_pass_receipt_supersedes_an_earlier_interrupted_attempt
+    Dir.mktmpdir("fix-pass-replay") do |root|
+      journal = Master::Fix::RunJournal.new(root:)
+      id = start_journal(root, nil).fetch("id")
+      journal.pass_start(id, 1, transaction_id: "tx")
+      journal.pass_start(id, 1, transaction_id: "tx")
+      assert_equal 1, journal.next_pass(journal.history.last)
+      journal.pass_finish(id, 1, status: :delivery_failed)
+      assert_equal 1, journal.next_pass(journal.history.last)
+      assert_equal "delivery_failed", journal.active_pass(journal.history.last).fetch("state")
+      journal.pass_finish(id, 1, status: :committed)
+      assert_equal 2, journal.next_pass(journal.history.last)
+      assert_nil journal.active_pass(journal.history.last)
+    end
+  end
+
   def test_plan_and_convergence_handoffs_require_an_active_run
     Dir.mktmpdir("fix-missing-handoff") do |root|
       bus = RecordingBus.new
