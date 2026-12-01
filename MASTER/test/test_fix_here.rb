@@ -255,6 +255,21 @@ class TestFixHere < Minitest::Test
     end
   end
 
+  def test_write_run_without_a_startup_heartbeat_is_stopped
+    with_worktree do |_main, worker, tools_bin|
+      pidfile = File.join(worker, "child.pid")
+      output, status = run_fix_here(
+        worker, tools_bin, "MASTER", "--model", "none", "--no-probe", "--mode", "repair", "--apply",
+        env: { "FAKE_PIDFILE" => pidfile, "MASTER_FIX_ABORT_S" => "2", "FIX_HERE_KILL_AFTER_S" => "2" }
+      )
+
+      assert_equal 75, status.exitstatus, output
+      assert_includes output, "transition_missing: no current startup heartbeat"
+      assert File.file?(pidfile)
+      assert_raises(Errno::ESRCH) { Process.kill(0, Integer(File.read(pidfile))) }
+    end
+  end
+
   # The run sits in its own process group; an inherited terminal stdin would stop it with
   # SIGTTIN and hang the wrapper. A held-open pipe stands in for the terminal here.
   def test_the_run_never_reads_the_wrappers_stdin
