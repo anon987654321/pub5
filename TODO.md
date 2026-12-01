@@ -594,3 +594,15 @@ NOT_RUN: GitHub DNS still fails in the local container. Source/test commits
 This detects lost heartbeat, not a stuck phase whose heartbeat still advances;
 automatic durable terminalization, rollback, lease release and integrated
 recovery remain open. No TODO checkbox closed on partial evidence.
+
+2026-12-01: Mission, Supervisor, Heartbeat and TaskSteward now share one
+lease-reclaimability rule. A confirmed dead local PID is reclaimable before
+its recorded deadline; unexpired remote and malformed owner identities stay
+protected. Claims and block-if-unleased decisions still recheck under the
+mission lock. Regression authored for immediate same-mission resumption.
+Isolated Ruby 3.3.8 smoke using the transcribed predicate and an actual reaped
+child: 1 run, 10 assertions, 0 failures/errors. Commits `f2a392f`, `c04e778`,
+`03ae969`, `53cc0d1`, `7ec0b54` read back. Full repository suite NOT_RUN.
+This enables earlier reclamation by an existing scheduler; it does not itself
+clear a dead child's lease at wrapper exit or prove transaction rollback.
+External terminal reconciliation and integrated recovery acceptance remain open.
