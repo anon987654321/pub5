@@ -22,6 +22,12 @@ html[data-theme].chrome-hidden {
   --tab-bar-h: 0px;
 }
 
+/* Keyboard focus scrolled into view clears the fixed bar. Reads the published
+   clearance, so the padding falls to zero with the bar under chrome-hidden. */
+html {
+  scroll-padding-block-end: var(--tab-bar-h, 0px);
+}
+
 .tab-bar {
   position: fixed;
   bottom: 0;
