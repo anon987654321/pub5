@@ -624,3 +624,21 @@ full repository and process-boundary fixtures NOT_RUN. External terminal
 reconciliation, immediate abandoned-lease release, normal-pass commit/receipt
 crash-window acceptance and product TODOs remain open. No unchecked item was
 closed on partial evidence; no production operation or external model call.
+
+2026-12-01: Write-authorized `fix-here` now invokes canonical coordinator
+reconciliation after reaping its child. Exit reconciliation takes the existing
+execution flock nonblocking, deferring to a new owner if held. Mission release
+rechecks host, exact PID, target, attempt start and dead-process status under
+the mission lock, retains checkpoint/goal, and clears lease into waiting with
+the existing retry-base delay. An abandoned mission cannot produce a successful
+wrapper exit merely because the child exited zero. Legacy same-process
+coordinator receipts without a token remain ambiguous, not terminalized.
+Source/test commits `33d1d80`, `339908f`, `f57d004`, `8356b5b`, `b10db4c`,
+`0a0997a`, `864d859`, `df8064a`, `d43be57`, `d8a5680`, `8627c25` read back
+across five files. Local Ruby 3.3.8 isolated smoke of transcribed lease-release
+method with stubbed store and real reaped child: 2 tests, 16 assertions,
+zero failures/errors; independent flock contention/release probe passed.
+Integrated repository tests NOT_RUN (`git ls-remote`: DNS resolution failed).
+Journal run resumption and transaction rollback remain the next owner's
+responsibility; exit reconciliation does not claim either completed. No TODO
+checkbox closed without full acceptance; no production or external model work.
