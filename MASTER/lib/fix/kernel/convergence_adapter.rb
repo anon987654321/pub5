@@ -334,7 +334,8 @@ module Master
           # each later /fix strands the same half-applied tree forever.
           stranded = @run_journal.active_pass(journal)
           transaction_id = stranded.is_a?(Hash) ? stranded["transaction_id"] : nil
-          if transaction_id && Transaction::Recovery.persisted?(root: @transaction_root, id: transaction_id)
+          if transaction_id && (stranded["state"] == "delivery_failed" ||
+                                Transaction::Recovery.persisted?(root: @transaction_root, id: transaction_id))
             recovered = resume_active_transaction(
               journal:, run_id:, start_pass: @run_journal.next_pass(journal),
             )
@@ -632,7 +633,7 @@ module Master
         ahead, behind = @git.ahead_behind
         return Result.err("delivery recovery left ahead=#{ahead} behind=#{behind} commit(s) after push", category: :infrastructure) unless ahead.zero? && behind.zero?
 
-        result = transaction.delivery.finalize!(head: expected_head)
+        result = transaction.delivery.finalize!(head: expected_head, cleanup: false)
         result.err? ? result : Result.ok(:delivery_recovered)
       rescue StandardError => e
         Result.err("delivery recovery: #{e.message}", category: :infrastructure)
