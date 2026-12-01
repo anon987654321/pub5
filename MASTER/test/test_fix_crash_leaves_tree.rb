@@ -105,6 +105,25 @@ def test_a_stranded_pass_rolls_back_its_own_files_around_one_another_writer_chan
   end
 end
 
+  def test_unresolved_stranded_transaction_refuses_new_repair
+    Dir.mktmpdir do |root|
+      path, id = stranded_pass(root, "A = 2\n")
+      manifest = File.join(root, ".master", "fix_transactions", id, "manifest.json")
+      File.write(manifest, "{corrupt")
+      loop = Master::Fix::FixLoop.allocate
+      loop.instance_variable_set(:@transaction_root, root)
+
+      result = nil
+      capture_io { result = loop.send(:recover_stranded_transactions!) }
+
+      assert result.err?
+      assert_equal :recovery_failed, result.category
+      assert_includes result.message, id
+      assert_equal "A = 2\n", File.read(path)
+      assert File.file?(manifest)
+    end
+  end
+
   # A rollback that leaves a file names it in dmesg, not only on the bus.
   def test_a_refused_rollback_is_reported_in_dmesg
     Dir.mktmpdir do |root|
