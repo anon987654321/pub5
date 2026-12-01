@@ -275,20 +275,41 @@ module Master
         # journal marks a run interrupted without recovering its pass, so five manifests sat
         # open under MASTER/.master for days. An open one rolls back its own writes; a file another
         # writer changed since stays as they left it and is named; one a live run holds is skipped by its lock.
-        def recover_stranded_transactions!
+        def recover_stranded_transactions!(target: nil)
           dir = File.join(@transaction_root, Transaction::ROOT_DIR)
-          return unless File.directory?(dir)
+          return Result.ok([]) unless File.directory?(dir)
 
+          failures = []
           Dir.children(dir).sort.each do |id|
             next unless Transaction::Recovery.persisted?(root: @transaction_root, id:)
 
             result = Transaction::Recovery.recover!(root: @transaction_root, id:, bus: @bus, release_conflicts: true)
-            # A rollback answers the paths it restored, recovery of a closed one its state.
             next if result.ok? && (result.value!.is_a?(Array) || %i[committed rolled_back].include?(result.value!))
+
+            if result.ok? && result.value!.is_a?(Hash) && result.value![:state] == :delivery_pending &&
+               target && pending_delivery_for_target?(id, target)
+              next
+            end
 
             outcome = result.ok? ? result.value!.inspect : result.message
             Master::Trace::Dmesg.status("fix0", "stranded transaction #{id}: #{outcome[0, 160]}")
+            failures << id
           end
+
+          return Result.ok([]) if failures.empty?
+
+          Result.err("unresolved stranded transactions: #{failures.join(", ")}", category: :recovery_failed)
+        end
+
+        def pending_delivery_for_target?(transaction_id, target)
+          record = @run_journal.history.reverse.find do |run|
+            Master::Fix::Kernel::LifecycleJournal::RESUMABLE_STATES.include?(run["state"])
+          end
+          return false unless record
+
+          scope = File.expand_path(record["target"].to_s, @root)
+          scope == File.expand_path(target, @root) &&
+            @run_journal.active_pass(record)&.fetch("transaction_id", nil) == transaction_id
         end
 
         def resume_active_transaction(journal:, run_id:, start_pass:)
