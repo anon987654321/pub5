@@ -2186,10 +2186,10 @@ module Master
         # A run whose process is gone, when the operator started a fresh one (bin/fix-here sets
         # MASTER_FIX_FRESH=1 unless --resume). A run stopped by hand was resumed with its leftover
         # budget, 201 seconds once, and every restart began by closing it in the journal by hand.
-        # Its open transaction is recovered before the journal is read (recover_stranded_transactions!).
+        # An open or pending-delivery pass must retain its journal identity until recovery.
         def release_orphan(run)
           return false unless ENV["MASTER_FIX_FRESH"] == "1"
-          return false if process_alive?(run["pid"])
+          return false if process_alive?(run["pid"]) || active_pass(run)
 
           previous = run["state"]
           interrupt_active_phase!(run)
