@@ -41,6 +41,7 @@ module Operator
     def payload
       process_rows = processes
       runs = runs_with_live_processes(journal_runs, process_rows)
+      heartbeat = heartbeat_line(runs)
       {
         processes: process_rows,
         runs: runs.map { |run| run_row(run) },
@@ -52,7 +53,7 @@ module Operator
         dead_lanes: ::Master::Io::LaneState.report,
         online: online_line,
         primary: primary_line,
-        heartbeat: heartbeat_line(runs),
+        heartbeat:,
       }
     end
 
@@ -421,6 +422,7 @@ module Operator
     def pulse_matches_run?(pulse, run)
       return false unless pulse.is_a?(Hash) && pulse["pid"].to_i == run["pid"].to_i && pulse["host"] == Socket.gethostname
       return false unless pulse["updated_at"].is_a?(Numeric) && pulse["started_at"].is_a?(Numeric)
+      return false unless pulse["started_at"] <= pulse["updated_at"] && pulse["updated_at"] <= @now.to_f
       return false unless relative(pulse["target"]) == relative(run["target"])
 
       if run["status_pending_receipt"]
@@ -496,7 +498,7 @@ module Operator
 
     def relative(target)
       value = target.to_s
-      value.start_with?(@root) ? value.delete_prefix("#{@root}/") : value
+      value.start_with?("#{@root}/") ? value.delete_prefix("#{@root}/") : value
     end
 
     def alive?(pid)
