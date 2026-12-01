@@ -611,12 +611,7 @@ module Master
         pid = Integer(pid_text, exception: false)
         return false unless pid&.positive?
 
-        Process.kill(0, pid)
-        false
-      rescue Errno::ESRCH
-        true
-      rescue Errno::EPERM, RangeError
-        false
+        dead_local_pid?(pid)
       end
 
       def claim_unlocked!
@@ -796,6 +791,44 @@ module Master
         end
         emit("mission:block", id: @id, reason:)
         self
+      end
+
+      # Only release the reaped child's attempt, never a successor's claim.
+      # Preserve the objective and checkpoint; the next attempt must recover
+      # its transaction before doing any new work.
+      def release_reaped_owner!(pid:, scope:, spawned_at:)
+        with_lock do
+          load_current_unlocked!
+          return false unless @record && @record["state"] == "running"
+          return false unless @record["scope"] == relative(scope)
+
+          host, owner_pid, token = @record["lease_owner"].to_s.split(":", 3)
+          return false unless host == Socket.gethostname && owner_pid == pid.to_s && !token.to_s.empty?
+          return false unless pid.is_a?(Integer) && pid.positive?
+          started = Time.iso8601(@record["attempt_started_at"] || @record["started_at"])
+          return false if started.to_f < spawned_at.floor
+          return false unless self.class.dead_local_pid?(pid)
+
+          @record["state"] = "waiting"
+          @record["stage"] = "verify"
+          @record["lease_owner"] = nil
+          @record["lease_until"] = nil
+          @record["next_wake_at"] = (Time.now.utc + RETRY_BASE_SECONDS).iso8601
+          @record["wake_reason"] = "owner exited without releasing lease; recovery required"
+          @record["last_seen_at"] = now
+          persist!
+        end
+        emit("mission:owner_reaped", id: @id, pid:)
+        true
+      end
+
+      def self.dead_local_pid?(pid)
+        Process.kill(0, pid)
+        false
+      rescue Errno::ESRCH
+        true
+      rescue Errno::EPERM, RangeError
+        false
       end
 
       # Block only the same still-unleased objective observed by the caller.
