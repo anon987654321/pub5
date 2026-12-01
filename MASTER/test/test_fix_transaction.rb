@@ -513,6 +513,28 @@ class TestFixTransaction < Minitest::Test
     end
   end
 
+  def test_recovered_commit_can_retain_manifest_until_journal_acknowledges
+    Dir.mktmpdir do |dir|
+      id = "retained-delivery"
+      tx = Master::Fix::Transaction.new(root: dir, paths: [], id:).begin!
+      tx.delivery.begin!(head_before: "parent")
+      tx.delivery.record_commit!(head_after: "commit-1")
+      assert tx.delivery.finalize!(head: "commit-1", cleanup: false).ok?
+
+      recovery = Master::Fix::Transaction::Recovery
+      assert recovery.persisted?(root: dir, id:)
+      retained = recovery.recover!(root: dir, id:, retain_terminal: true)
+      assert retained.ok?
+      assert_equal :committed, retained.value!
+      assert recovery.persisted?(root: dir, id:)
+
+      cleaned = recovery.recover!(root: dir, id:)
+      assert cleaned.ok?
+      assert_equal :committed, cleaned.value!
+      refute recovery.persisted?(root: dir, id:)
+    end
+  end
+
   def test_checkpoint_failure_restores_delivery_metadata
     Dir.mktmpdir do |dir|
       File.write(File.join(dir, "note.txt"), "before\n")
