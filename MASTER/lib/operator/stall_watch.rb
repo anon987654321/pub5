@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "json"
+require "socket"
+
 module Operator
 
   # Reads /fix's own heartbeat for the stall it already reports. The pulse
@@ -37,6 +40,50 @@ module Operator
 
       seconds = stalled_seconds(current)
       !seconds.nil? && seconds >= limit(env)
+    end
+
+    # An external observer must not confuse a cached pulse with liveness.
+    # Count only advancing receipts from the child we actually spawned.
+    class Heartbeat
+      def initialize(pid:, target:, root:, started_at:, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) },
+                     wall: -> { Time.now.to_f }, limit: StallWatch.limit, required: true)
+        @pid = pid
+        @target = File.expand_path(target, root)
+        @root = root
+        @started_at = started_at
+        @clock = clock
+        @wall = wall
+        @limit = limit
+        @required = required
+        @last_seen = @clock.call
+        @last_update = nil
+      end
+
+      def observe(path)
+        return unless File.file?(path) && !File.symlink?(path)
+
+        pulse = JSON.parse(File.read(path, 16_384))
+        return unless pulse.is_a?(Hash) && pulse["pid"] == @pid && pulse["host"] == Socket.gethostname
+        return unless pulse["target"].is_a?(String) && File.expand_path(pulse["target"], @root) == @target
+
+        started = pulse["started_at"]
+        updated = pulse["updated_at"]
+        return unless started.is_a?(Numeric) && updated.is_a?(Numeric)
+        return unless started >= @started_at.floor && updated >= started && updated <= @wall.call
+        return if @last_update && updated <= @last_update
+
+        @last_update = updated
+        @last_seen = @clock.call
+      rescue JSON::ParserError, SystemCallError, ArgumentError
+        nil
+      end
+
+      def failure
+        return unless @required || @last_update
+        return if @clock.call - @last_seen < @limit
+
+        @last_update ? "heartbeat stopped advancing" : "transition_missing: no current startup heartbeat"
+      end
     end
 
     # The last stretch of a log is where the current state is; reading all of a
