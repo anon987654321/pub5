@@ -550,3 +550,12 @@ commits `30b4070`, `02cae72`, `e534134` read back from main. Runtime NOT_RUN:
 local Git DNS fails, old Vercel snapshot is missing, and new sandbox creation
 returns HTTP 402 for snapshot-storage quota. No billing, credentials or vm23
 changes. Keep transition supervision and acceptance open.
+
+2026-12-01: Plan refresh no longer converts a failed capture or journal
+binding into an unchanged-plan result; the replacement plan is installed
+only after durable binding. Standalone visual work, incremental full-scope
+proof and reflection/wishlist continuation now have phase receipts. Full-scope
+proof refuses a missing current run rather than using the stale caller copy.
+Regression and wiring tests added (`8d7c4e3`, `df4c271`, `f1a7b0`, `787fae6`).
+Runtime NOT_RUN: Ruby 3.3.8 is available locally, but the checkout remains
+unavailable through DNS. Transition supervision and acceptance stay open.
