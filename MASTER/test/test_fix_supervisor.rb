@@ -209,6 +209,18 @@ class FixSupervisorTest < Minitest::Test
     end
   end
 
+  def test_fresh_request_preserves_pending_pass_identity
+    Dir.mktmpdir do |root|
+      journal, old_id = spent_run(root, mid_pass: true)
+      previous = ENV["MASTER_FIX_FRESH"]
+      ENV["MASTER_FIX_FRESH"] = "1"
+
+      assert_equal old_id, start_master(journal, root).fetch("id")
+    ensure
+      previous.nil? ? ENV.delete("MASTER_FIX_FRESH") : ENV["MASTER_FIX_FRESH"] = previous
+    end
+  end
+
   def stopped_run(root)
     journal = Master::Fix::RunJournal.new(root:)
     id = start_master(journal, root).fetch("id")
