@@ -353,7 +353,7 @@ class TestFixKernelLifecycle < Minitest::Test
         refute kernel.reconcile_reaped_process!(pid:, scope: root, spawned_at:)
         assert_equal "running", Master::Fix::Mission.current(root:)["state"]
       end
-      assert kernel.reconcile_reaped_process!(pid:, scope: root, spawned_at:)
+      assert_equal :lease_released, kernel.reconcile_reaped_process!(pid:, scope: root, spawned_at:)
       saved = Master::Fix::Mission.current(root:)
       assert_equal mission.id, saved["id"]
       assert_equal "waiting", saved["state"]
