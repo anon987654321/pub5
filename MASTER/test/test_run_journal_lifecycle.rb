@@ -108,6 +108,10 @@ class TestRunJournalLifecycle < Minitest::Test
   def test_plan_and_convergence_handoffs_require_an_active_run
     Dir.mktmpdir("fix-missing-handoff") do |root|
       bus = RecordingBus.new
+      def bus.publish(name, **payload)
+        events << [name, payload]
+        self
+      end
       journal = Master::Fix::RunJournal.new(root:, bus:)
       run_id = start_journal(root, bus).fetch("id")
       plan = { "digest" => "a" * 64 }
@@ -126,6 +130,7 @@ class TestRunJournalLifecycle < Minitest::Test
       journal.crash(run_id, "interrupted")
       before = journal.history.last
       events = bus.events.count { |name, _| name == "fix:plan_bound" }
+      assert_equal 1, events
 
       error = assert_raises(RuntimeError) { journal.bind_plan(run_id, plan.merge("digest" => "b" * 64)) }
       assert_match(/transition_missing/, error.message)
