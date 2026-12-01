@@ -35,10 +35,10 @@ module Master
           # writer changed since leave the transaction and the pass's own writes roll back. Without
           # it one such file refused the whole rollback, and the dead pass's edits stayed everywhere.
 
-          def recover!(root:, id:, bus: nil, release_conflicts: false)
+          def recover!(root:, id:, bus: nil, release_conflicts: false, retain_terminal: false)
             # Construct without loading the manifest: Transaction#recover! must
             # acquire the root lock before it reads recovery state.
-            Transaction.new(root:, paths: [], id:, bus:).send(:recover!, release_conflicts:)
+            Transaction.new(root:, paths: [], id:, bus:).send(:recover!, release_conflicts:, retain_terminal:)
           end
         end
       end
