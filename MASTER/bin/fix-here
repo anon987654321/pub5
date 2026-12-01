@@ -195,7 +195,8 @@ end
 # log during the copy-verified cutover.
 $LOAD_PATH.unshift(File.join(MASTER, "lib")) unless $LOAD_PATH.include?(File.join(MASTER, "lib"))
 require "fix/kernel"
-Master::Fix::Kernel.new(root: MASTER, actor: "fix-here-state").lifecycle_journal.prepare_state!
+state_kernel = Master::Fix::Kernel.new(root: MASTER, actor: "fix-here-state")
+state_kernel.lifecycle_journal.prepare_state!
 FileUtils.mkdir_p(File.dirname(log), mode: 0o700)
 
 # 3b. A file that does not parse stops the runtime before any model is asked, and the lane
@@ -271,6 +272,8 @@ begin
 KILL_AFTER_S = Integer(ENV.fetch("FIX_HERE_KILL_AFTER_S", "20"))
 term_sent_at = nil
 stop_run = lambda do
+  next if status && !status.stopped?
+
   term_sent_at ||= Process.clock_gettime(Process::CLOCK_MONOTONIC)
   Process.kill("TERM", -pid) rescue nil
   # A stopped group holds TERM until it is continued.
@@ -313,6 +316,16 @@ loop do
   end
   sleep 1
 end
+reconciliation_failed = false
+if write_authorized
+  begin
+    reconciled = state_kernel.reconcile_reaped_process!(pid:, scope: File.expand_path(tree, ROOT), spawned_at:)
+    warn "fix-here: reconciliation deferred to next owner" unless reconciled
+  rescue StandardError, LoadError => error
+    reconciliation_failed = true
+    warn "fix-here: exit reconciliation failed: #{error.class}: #{error.message}"
+  end
+end
 if stalled
   warn "fix-here: stopped, #{stalled}. Log: #{log}"
   exit 75
@@ -333,6 +346,7 @@ end
 # The child can exit 0 having done nothing: an option error is printed and the message
 # is dropped. A /fix run always writes fix0 lines, so a log without one is a failure.
 code = status&.exitstatus || 1
+code = 70 if code.zero? && reconciliation_failed
 if code.zero?
   text = File.file?(log) ? File.read(log, encoding: "UTF-8", invalid: :replace, undef: :replace) : ""
   reason = if text.match?(/option error|invalid option/) then "the runtime rejected an option"
