@@ -234,7 +234,8 @@ class TestFixRunBudget < Minitest::Test
   end
 
   def test_watchdog_stops_after_five_consecutive_failures
-    run = killable([])
+    killed = []
+    run = killable(killed)
     attempts = 0
     run.define_singleton_method(:beat) do
       attempts += 1
@@ -245,6 +246,7 @@ class TestFixRunBudget < Minitest::Test
 
     assert_equal Master::Fix::RunBudget::WATCHDOG_MAX_CONSECUTIVE_FAILURES, attempts
     assert_match(/watchdog failed 5 consecutive beats/, run.instance_variable_get(:@exit_reason))
+    assert_equal [run.instance_variable_get(:@exit_reason)], killed
   end
 
   def test_defaults_do_not_stop_and_zero_means_unlimited
