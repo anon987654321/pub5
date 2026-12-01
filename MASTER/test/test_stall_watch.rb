@@ -16,6 +16,23 @@ class TestStallWatch < Minitest::Test
     refute Operator::StallWatch.abort?("fix0: pass 1/8 files 40/1651 fixes 3 ok\n")
   end
 
+  def test_newer_pulse_supersedes_a_stale_stall
+    old = STALLED % 14
+    healthy = "fix0: pass 2/8 files 40/1651 fixes 3 ok\n"
+    machine = "fix0 phase=stream fixed=0 failed=0 rejected=0 lane=none elapsed=900\n"
+
+    refute Operator::StallWatch.abort?(old + healthy, env: {})
+    assert Operator::StallWatch.abort?(healthy + old + machine, env: {})
+    refute Operator::StallWatch.abort?(old + (STALLED % 3), env: {})
+  end
+
+  def test_advisory_stalls_do_not_terminate_the_process_group
+    ["council (1 of 5 personas answered)", "opportunity", "wish"].each do |phase|
+      line = "fix0: STALLED pass 1 phase #{phase} for 14m, 0 files attempted\n"
+      refute Operator::StallWatch.abort?(line, env: {}), phase
+    end
+  end
+
   def test_abort_waits_for_the_limit
     refute Operator::StallWatch.abort?(STALLED % 9, env: {})
     assert Operator::StallWatch.abort?(STALLED % 10, env: {})
