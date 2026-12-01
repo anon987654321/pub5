@@ -11,7 +11,7 @@ module Master
 
         def bind_fix_plan!(journal, run_id, plan = @fix_plan)
           binding = @run_journal.bind_plan(run_id, plan)
-          return unless binding
+          raise "transition_missing: plan binding for run #{run_id}" unless binding
 
           journal["plan"] = binding[:plan] if journal.is_a?(Hash)
           return binding unless binding[:invalidated]
@@ -64,15 +64,15 @@ module Master
             # Refresh filesystem signatures even if bytes and scope are unchanged.
             # Also keep the journal and PassRunner pinned to the exact replacement
             # plan without advancing the evidence generation.
-            @fix_plan = replacement
             bind_fix_plan!({}, run_id, replacement)
+            @fix_plan = replacement
             @pass_runner.assessment_plan_refreshed!(replacement) if
               @pass_runner.respond_to?(:assessment_plan_refreshed!)
             return false
           end
 
-          @fix_plan = replacement
           binding = bind_fix_plan!({}, run_id, replacement)
+          @fix_plan = replacement
           @pass_runner.assessment_plan_changed!(replacement) if
             @pass_runner.respond_to?(:assessment_plan_changed!)
           @convergence_discipline.begin_run(files, preserve_run_baseline: true)
@@ -94,7 +94,7 @@ module Master
             run_id:, error_class: e.class.name, message: e.message,
           )
           Master::Trace::Dmesg.status("fix0", "plan refresh INCONCLUSIVE: #{e.class}: #{e.message.to_s[0, 150]}")
-          false
+          raise
         end
 
         # The run once its journal is open and a mission records it: resume what
@@ -116,7 +116,10 @@ module Master
           end
           return finish_run(resumed, target, run_id, mission:, requested:) if resumed.err?
           return finish_run(cancellation_terminal, target, run_id, mission:, requested:) if cancellation_requested?
-          return finish_run(run_visual_lane(target), target, run_id, mission:, requested:) if WorkLane.visual?
+          if WorkLane.visual?
+            visual = journal_phase(run_id, "visual_lane") { run_visual_lane(target) }
+            return finish_run(visual, target, run_id, mission:, requested:)
+          end
 
           remaining = repair_seconds_left(journal)
           spent = budget_spent_before_pass(journal, resumed.value!) unless remaining.positive?
@@ -146,11 +149,19 @@ module Master
           end
           return finish_run(cancellation_terminal, target, run_id, mission:, requested:) if cancellation_requested? ||
                                                                                          terminal_state_for(result) == :cancelled
-          result = verify_incremental_scope(
-            result, incremental:, journal:, target:, files:, max_passes:, deadline:, budget_seconds:, run_id:
-          )
+          if incremental && terminal_state_for(result) == :done
+            result = journal_phase(run_id, "full_scope_proof") do
+              verify_incremental_scope(
+                result, incremental:, journal:, target:, files:, max_passes:, deadline:, budget_seconds:, run_id:
+              )
+            end
+          end
           return finish_run(cancellation_terminal, target, run_id, mission:, requested:) if cancellation_requested?
-          result = reflect_then_continue(result, files:, target:, max_passes:, budget_seconds:, run_id:)
+          if %i[done plateau].include?(terminal_state_for(result))
+            result = journal_phase(run_id, "reflection") do
+              reflect_then_continue(result, files:, target:, max_passes:, budget_seconds:, run_id:)
+            end
+          end
           result = cancellation_terminal if cancellation_requested? && terminal_state_for(result) == :done
           finish_run(result, target, run_id, mission:, requested:)
         end
@@ -193,7 +204,9 @@ module Master
 
           @reachability.verify!(target, files: full_files)
           run_record = @run_journal.history(limit: Master::Fix::Kernel::LifecycleJournal::MAX_RUNS).find { |row| row["id"] == run_id }
-          start_pass = @run_journal.next_pass(run_record || journal)
+          raise "transition_missing: full-scope proof has no run #{run_id}" unless run_record
+
+          start_pass = @run_journal.next_pass(run_record)
           if start_pass > ABSOLUTE_MAX_PASSES
             return terminal(:blocked, "full-scope proof could not start within the absolute pass limit")
           end
