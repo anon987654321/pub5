@@ -379,12 +379,14 @@ module Master
       end
 
       # Command-level pulse exists before the kernel can create its run journal.
-      def phase!(name, target: nil)
+      def phase!(name, target: nil, run_id: nil)
         return unless @status_lock
 
         @status_lock.synchronize do
           @status_phase = name.to_s
+          @status_run_id = nil if target && @status_target != target.to_s
           @status_target = target.to_s if target
+          @status_run_id = run_id if run_id
           @status_phase_started = @clock.call
           write_live_status
         end
@@ -415,7 +417,7 @@ module Master
 
         now = @clock.call
         row = { pid: Process.pid, host: Socket.gethostname, target: @status_target,
-                phase: @status_phase, child_pid: @status_child_pid,
+                phase: @status_phase, child_pid: @status_child_pid, run_id: @status_run_id,
                 started_at: @started_wall, updated_at: @wall.call.to_f,
                 phase_elapsed_s: (now - @status_phase_started).round,
                 elapsed_s: elapsed_seconds.round, last_output_age_s: (now - @last_output).round,
