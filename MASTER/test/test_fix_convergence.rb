@@ -2134,6 +2134,51 @@ end
     assert_equal :delivery_failed, event[:payload][:state]
   end
 
+  def test_delivery_recovery_cannot_publish_when_operator_holds_delivery
+    loop = Master::Fix::FixLoop.allocate
+    previous = ENV["MASTER_FIX_NO_PUBLISH"]
+    ENV["MASTER_FIX_NO_PUBLISH"] = "1"
+    result = loop.send(:retry_delivery, transaction_id: "tx-1", expected_head: "deadbeef")
+    assert result.err?
+    assert_equal :delivery_failed, result.category
+    assert_match(/no-publish/, result.message)
+  ensure
+    previous.nil? ? ENV.delete("MASTER_FIX_NO_PUBLISH") : ENV["MASTER_FIX_NO_PUBLISH"] = previous
+  end
+
+  def test_missing_delivery_manifest_blocks_repair
+    loop = Master::Fix::FixLoop.allocate
+    loop.instance_variable_set(:@transaction_root, @root)
+    journal = Master::Fix::RunJournal.new(root: @root)
+    loop.instance_variable_set(:@run_journal, journal)
+    row = { "passes" => [{ "pass" => 1, "state" => "delivery_failed", "transaction_id" => "missing" }] }
+
+    result = loop.send(:resume_active_transaction, journal: row, run_id: "r1", start_pass: 1)
+    assert result.err?
+    assert_equal :delivery_failed, result.category
+    assert_match(/manifest missing/, result.message)
+  end
+
+  def test_recovered_delivery_is_recorded_before_terminal_manifest_cleanup
+    loop = Master::Fix::FixLoop.allocate
+    loop.instance_variable_set(:@transaction_root, @root)
+    journal = Object.new
+    order = []
+    journal.define_singleton_method(:pass_finish) { |*args, **| order << :receipt }
+    loop.instance_variable_set(:@run_journal, journal)
+    pass = { "pass" => 1, "transaction_id" => "tx-1" }
+    cleanup = lambda do |**|
+      order << :cleanup
+      Master::Result.ok(:committed)
+    end
+
+    Master::Fix::Transaction::Recovery.stub(:recover!, cleanup) do
+      result = loop.send(:settle_recovered_delivery, active_pass: pass, run_id: "r1")
+      assert_equal 2, result.value!
+    end
+    assert_equal [:receipt, :cleanup], order
+  end
+
   def test_pending_delivery_recovery_keeps_delivery_failure_typed
     loop = build_loop([])
     transport_error = Master::Result.err("push refused", category: :infrastructure)
