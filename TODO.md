@@ -559,3 +559,12 @@ proof refuses a missing current run rather than using the stale caller copy.
 Regression and wiring tests added (`8d7c4e3`, `df4c271`, `f1a7b0`, `787fae6`).
 Runtime NOT_RUN: Ruby 3.3.8 is available locally, but the checkout remains
 unavailable through DNS. Transition supervision and acceptance stay open.
+
+2026-12-01: External StallWatch now disregards superseded stall reports and
+honors the advisory cancellation boundary; machine heartbeats alone do not
+clear an active stall. Ten isolated Ruby parser cases passed on Ruby 3.3.8
+(transcribed methods, not the checkout suite). Repeated internal watchdog
+failure now invokes the existing forced rollback/abort path rather than
+merely stopping the watchdog. Regression tests authored. Commits `b6c3969`,
+`0a1d117`, `5fefc9c`, `89a2a00`. Full runtime NOT_RUN; external preflight
+supervision, durable recovery and lease-release acceptance remain open.
