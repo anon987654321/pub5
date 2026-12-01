@@ -46,10 +46,12 @@ module Master
 
           receipt = nil
           update(run_id) do |run|
+            raise "transition_missing: plan binding requires active run #{run_id}" unless run["state"] == "active"
+
             previous = run["plan"]
             changed = bind_plan_changed_dimensions(run, previous, manifest)
             receipt = bind_plan_apply!(run, manifest, previous, changed)
-          end
+          end || raise("transition_missing: plan binding has no run #{run_id}")
           emit(
             "fix:plan_bound",
             run_id:,
@@ -106,9 +108,11 @@ module Master
           raise ArgumentError, "pass state must be a hash" if !pass_state.nil? && !pass_state.is_a?(Hash)
 
           update(run_id) do |run|
+            raise "transition_missing: convergence checkpoint requires active run #{run_id}" unless run["state"] == "active"
+
             run["convergence_state"] = checkpoint
             run["pass_state"] = pass_state if pass_state
-          end
+          end || raise("transition_missing: convergence checkpoint has no run #{run_id}")
         end
 
         def pass_finish(run_id, pass, status:, message: nil)
