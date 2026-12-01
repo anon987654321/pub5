@@ -66,9 +66,7 @@
       <%= tag.h2 t("declutter.box_heading") %>
       <p><%= t("declutter.box_waited") %></p>
       <div class="items-grid">
-        <% @aging_box.each do |item| %>
-          <%= render "items/item", item:, review: true %>
-        <% end %>
+        <%= render partial: "items/item", collection: @aging_box, as: :item, locals: { review: true } %>
       </div>
     </section>
   <% end %>
@@ -77,9 +75,7 @@
     <section role="region" aria-label="<%= t("declutter.declutter_box") %>">
       <%= tag.h2 t("declutter.declutter_box") %>
       <div class="items-grid">
-        <% @box_items.each do |item| %>
-          <%= render "items/item", item:, review: true %>
-        <% end %>
+        <%= render partial: "items/item", collection: @box_items, as: :item, locals: { review: true } %>
       </div>
     </section>
   <% end %>
@@ -88,9 +84,7 @@
     <section role="region" aria-label="<%= t("declutter.top_release_label") %>">
       <%= tag.h2 t("declutter.highest_release") %>
       <div class="items-grid">
-        <% @summary[:top_candidates].each do |item| %>
-          <%= render "items/item", item:, review: true %>
-        <% end %>
+        <%= render partial: "items/item", collection: @summary[:top_candidates], as: :item, locals: { review: true } %>
       </div>
     </section>
   <% end %>
@@ -104,9 +98,7 @@
             <% items = group.respond_to?(:items) ? group.items : Array(group[:items] || group["items"] || group) %>
             <%= tag.h3 t("items.pieces", count: items.size) %>
             <div class="items-grid">
-              <% items.each do |item| %>
-                <%= render "items/item", item:, review: true %>
-              <% end %>
+              <%= render partial: "items/item", collection: items, as: :item, locals: { review: true } %>
             </div>
           </article>
         <% end %>
