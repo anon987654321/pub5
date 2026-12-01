@@ -198,7 +198,7 @@ class TestScanRuleFalsePositives < Minitest::Test
     refute_empty findings(:veto_patterns, %(system("rm -rf \#{directory}")\n))
   end
 
-  # --- veto unfinished ----------------------------------------------------
+  # veto unfinished
   # Was "\.\.\.|TODO|FIXME|pending". It fired 119 times in lib/ and was wrong
   # 119 times: 49 the word "pending" (an order state in VALID_STATES, and the
   # inside of depending/spending), 41 an ellipsis in prose or documented syntax,
@@ -478,7 +478,7 @@ class TestScanRuleFalsePositives < Minitest::Test
     refute_empty findings(:veto_patterns, %(system("rm -rf '\#{directory}'")\n))
   end
 
-  # --- veto patterns and comments ------------------------------------------
+  # veto patterns and comments
   # VetoPatternRule scanned raw source, so a comment describing a shell
   # interpolation vetoed the file that explained it — the same defect
   # without_comment_lines was written for on the declarative side. It is now
@@ -673,7 +673,7 @@ class TestScanRuleFalsePositives < Minitest::Test
     end
   end
 
-  # --- a law that raises must not read as a clean file ----------------------
+  # a law that raises must not read as a clean file
   class RaisingLaw < Master::Review::Scan::Detector
     def initialize
       super()
@@ -699,7 +699,7 @@ class TestScanRuleFalsePositives < Minitest::Test
     assert_equal "load_bearing", after.last["severity"]
   end
 
-  # --- line-scoped laws reading comments -------------------------------------
+  # line-scoped laws reading comments
   #
   # A detector over raw lines must not mistake prose about a construct for
   # the construct. Comment handling lives in the canonical Law scan, keyed on
@@ -792,7 +792,7 @@ class TestScanRuleFalsePositives < Minitest::Test
     refute_empty findings(:NO_ASCII_LINE_ART, "// --- model ------------------\n", path: "web/public/face.js")
   end
 
-  # --- learned smells read code, not comments ----------------------------
+  # learned smells read code, not comments
   # meta_rules.rb#findings_for_smell matched the smell regex against raw lines,
   # so magic_number scored every number in a comment (6,318 findings, sampled
   # 100% comment prose). skip_comments in laws.yml blanks comment-only lines for
@@ -853,7 +853,7 @@ class TestScanRuleFalsePositives < Minitest::Test
       "sycophancy declares none, so it must still read the raw comment line"
   end
 
-  # --- the exemption marker ------------------------------------------------
+  # the exemption marker
   # `scan: intentional` is a trailing comment, and writing one lengthens the
   # line it sits on. LONG_LINE measures length and TRAILING_COMMENT measures
   # trailing comments, so exempting a line correctly used to buy one of each:

@@ -107,7 +107,7 @@ module Operator
       over.empty?
     end
 
-    # --- contrast -------------------------------------------------------------
+    # contrast
 
     def contrast_findings
       BUNDLES.flat_map do |app, rel|
@@ -195,7 +195,7 @@ end
       0.2126 * r + 0.7152 * g + 0.0722 * b
     end
 
-    # --- image reservation ----------------------------------------------------
+    # image reservation
 
     # Raw <img> and bare image_tag only: responsive_image_tag and
     # lazy_image_tag reserve intrinsically (Shared::UiHelper#image_dimensions
@@ -222,7 +222,7 @@ end
       end
     end
 
-    # --- accent scope ---------------------------------------------------------
+    # accent scope
 
     # brgen's verticals are mountable engines, so a glob at brgen/app/** reads
     # the host and none of the six. This one did, and reported 0 over a third of
@@ -306,7 +306,7 @@ end
       lines[first..brace].join(" ")
     end
 
-    # --- button vocabulary ----------------------------------------------------
+    # button vocabulary
 
     # The closed set (2026-08-21 consolidation): base + four variants + two
     # rare utilities. The zen-era button--primary BEM twins died in the same
@@ -337,7 +337,7 @@ end
       end
     end
 
-    # --- compose costume ------------------------------------------------------
+    # compose costume
 
     def costume_findings
       brgen_bundle_sources.flat_map do |path|

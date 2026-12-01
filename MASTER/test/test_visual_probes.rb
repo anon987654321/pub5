@@ -18,7 +18,7 @@ class TestVisualProbes < Minitest::Test
 
   def surface(app = "brgen") = Surface.new("#{app}/home/mobile", "mobile", "http://127.0.0.1:1/")
 
-  # --- painted fonts ---------------------------------------------------------
+  # painted fonts
 
   def el(key, family, **over)
     { "key" => key, "font_family" => family, "text" => "hei", "visible" => true }.merge(over)
@@ -99,7 +99,7 @@ class TestVisualProbes < Minitest::Test
     assert_equal "60", seen
   end
 
-  # --- locales ---------------------------------------------------------------
+  # locales
 
   def texts(**pairs) = pairs.to_h { |k, (t, tag)| [k.to_s, [t, tag]] }
 
@@ -183,7 +183,7 @@ class TestVisualProbes < Minitest::Test
     ENV["MASTER_VISUAL_LOCALES"] = previous
   end
 
-  # --- focus order -----------------------------------------------------------
+  # focus order
 
   def stop(key, x, y, w: 80, h: 30, **over) = { "key" => key, "x" => x, "y" => y, "w" => w, "h" => h }.merge(over)
 

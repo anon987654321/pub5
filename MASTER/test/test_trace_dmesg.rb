@@ -333,7 +333,7 @@ class TestTraceHooks < Minitest::Test
 
   def violations_file = File.join(@root, ".constitutional_violations.jsonl")
 
-  # --- the declaration the constitution cares most about --------------------
+  # the declaration the constitution cares most about
 
   def test_a_scan_with_findings_appends_a_constitutional_violation
     attached
@@ -374,7 +374,7 @@ class TestTraceHooks < Minitest::Test
     assert_equal 2, File.readlines(violations_file).size
   end
 
-  # --- the cost threshold ---------------------------------------------------
+  # the cost threshold
 
   def test_the_cost_hook_fires_once_at_half_the_budget_and_not_before
     subject = hooks(budget_max: 10.0)
@@ -407,7 +407,7 @@ class TestTraceHooks < Minitest::Test
     refute_includes events, "hook:warning"
   end
 
-  # --- the publish actions --------------------------------------------------
+  # the publish actions
 
   def test_a_publish_hook_republishes_under_the_name_soul_declares
     subject = hooks
@@ -432,7 +432,7 @@ class TestTraceHooks < Minitest::Test
     refute_path_exists violations_file
   end
 
-  # --- the wiring itself ----------------------------------------------------
+  # the wiring itself
 
   # The defect this file was written for: the class existed, the events
   # existed, the declarations existed, and nothing called attach. Booted for

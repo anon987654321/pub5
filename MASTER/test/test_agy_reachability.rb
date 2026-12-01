@@ -145,7 +145,7 @@ class TestAgyReachability < Minitest::Test
     end
   end
 
-  # --- the instrument itself ----------------------------------------------
+  # the instrument itself
 
   # Every assertion above rests on the stub being taken for a real binary. If
   # that stopped working, the absence half would pass for the wrong reason.

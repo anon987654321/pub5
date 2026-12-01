@@ -54,7 +54,7 @@ class TestScanDeterministicMode < Minitest::Test
     rules.reject { |rule| rule.instance_variable_get(:@agent).nil? }
   end
 
-  # --- the scanner half ----------------------------------------------------
+  # the scanner half
 
   def test_the_model_backed_rules_get_the_agent_by_default
     scanner = Master::Fix::Scanner.build(root: Master::ROOT, agent: fake_agent)
@@ -82,7 +82,7 @@ class TestScanDeterministicMode < Minitest::Test
     assert_match(/INCONCLUSIVE/, error.message)
   end
 
-  # --- the council half ----------------------------------------------------
+  # the council half
 
   def test_the_through_pipeline_leaves_the_council_to_be_asked_for
     Clock.stub(:standalone_critique_requested?, false) { refute Pass.critique_by_default? }
@@ -105,7 +105,7 @@ class TestScanDeterministicMode < Minitest::Test
     end
   end
 
-  # --- the switch is exact -------------------------------------------------
+  # the switch is exact
 
   def test_only_the_exact_value_switches_it
     ["0", "", "true", "yes"].each do |value|

@@ -102,7 +102,7 @@ module Master
           File.write(output, '{"input_fingerprint":"stale"}')
           LawIndex.instance_variable_set(:@index_path, output)
           io = StringIO.new
-          assert_equal 0, CLI.run_jsonl(["laws", "NO_PUTS"], io:)
+          assert_equal 0, CLI.run_jsonl(%w[laws NO_PUTS], io:)
           events = io.string.lines.map { |line| JSON.parse(line) }
           payload = events[1].fetch("payload")
           assert_equal "MASTER/data/laws.yml", payload.fetch("source")

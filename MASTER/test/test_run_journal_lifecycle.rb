@@ -70,7 +70,7 @@ class TestRunJournalLifecycle < Minitest::Test
       journal.phase_start(run_id, "budget")
       before = journal.history.last
 
-      [["missing", "budget"], [run_id, "plan"]].each do |id, phase|
+      [%w[missing budget], [run_id, "plan"]].each do |id, phase|
         error = assert_raises(RuntimeError) { journal.phase_finish(id, phase) }
         assert_match(/transition_missing/, error.message)
       end

@@ -558,7 +558,7 @@ module Master
         end
 
         # --- structure: catch ambiguous duplicate YAML keys before a reader or
-        # parser silently treats the last value as authoritative. ---
+        # parser silently treats the last value as authoritative.
         def scan_structure(root:, files:)
           files.flat_map do |path|
             source = read_text(path)
@@ -616,7 +616,7 @@ module Master
         end
 
         # --- music: a score must tell the performer what to play, not make
-        # them infer tempo and dynamics from a filename. Listening stays human. ---
+        # them infer tempo and dynamics from a filename. Listening stays human.
         def scan_music(root:, files:)
           files.filter_map do |path|
             source = read_text(path)

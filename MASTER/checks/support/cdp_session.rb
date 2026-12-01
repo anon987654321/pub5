@@ -122,7 +122,7 @@ module Deploy
       stopped
     end
 
-    # --- high level ---------------------------------------------------------
+    # high level
 
     def viewport(width, height, mobile: false, scale: 1)
       send_cmd("Emulation.setDeviceMetricsOverride",
@@ -350,7 +350,7 @@ module Deploy
       true
     end
 
-    # --- transport ----------------------------------------------------------
+    # transport
 
     private
 

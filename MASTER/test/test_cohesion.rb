@@ -122,7 +122,7 @@ class CohesionTest < Minitest::Test
     assert_equal 4, plan[:methods], "one def in thing_a and thing_c, two in thing_b"
   end
 
-  # ---- the suffix half ------------------------------------------------------
+  # the suffix half
   #
   # Grouping on `split("_").first` alone read prefix families and nothing else.
   # dilla names families by prefix (render_seed, render_techno); MASTER names
@@ -169,7 +169,7 @@ class CohesionTest < Minitest::Test
     assert_match(/must be created/, plan[:parent])
   end
 
-  # ---- the filter that makes the suffix half safe ---------------------------
+  # the filter that makes the suffix half safe
   #
   # Rails puts *_controller.rb in app/controllers/ by rule. The first repo-wide
   # run found 64 families and most were exactly that: eight controllers,
@@ -211,7 +211,7 @@ class CohesionTest < Minitest::Test
     assert_equal "merge", Operator::Cohesion.plans_for(@tmp).first[:plan]
   end
 
-# ---- a shelf that is already occupied -------------------------------------
+# a shelf that is already occupied
 #
 # Three files that share a prefix read as a family, and are not one when a move
 # lands on a file that already sits there: the generated plan moves the second
@@ -237,7 +237,7 @@ def test_an_empty_destination_still_regroups
   assert_equal "regroup", Operator::Cohesion.plans_for(@tmp).first[:plan]
 end
 
-# ---- the two checks a merge needs ------------------------------------------
+# the two checks a merge needs
 #
 # Both were missing, and STUDIO/dilla is where that showed. The tool proposed
 # six merges there; every one of them was wrong, for two different reasons.
@@ -281,7 +281,7 @@ end
     assert_operator Operator::Cohesion::MAX_MERGED_LINES, :<=, 300
   end
 
-  # ---- the census -----------------------------------------------------------
+  # the census
 
   def test_the_census_roots_all_exist
     missing = Operator::Cohesion::ROOTS.reject { |r| Dir.exist?(File.join(Operator::Cohesion::REPO, r)) }

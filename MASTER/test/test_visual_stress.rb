@@ -20,7 +20,7 @@ class TestVisualStress < Minitest::Test
              width:, height:, snapshot: false, port: 1, profile: nil)
   end
 
-  # --- planning ---------------------------------------------------------------
+  # planning
 
   def test_plan_drops_states_the_page_cannot_show
     plain = SS.plan(surface, { "list" => nil, "support" => {} })
@@ -66,7 +66,7 @@ class TestVisualStress < Minitest::Test
     ENV["MASTER_VISUAL_STRESS"] = "0"
   end
 
-  # --- findings ---------------------------------------------------------------
+  # findings
 
   def finding(kind, selector, detail = "d") = { "kind" => kind, "selector" => selector, "detail" => detail }
 
@@ -82,7 +82,7 @@ class TestVisualStress < Minitest::Test
     assert_equal 1, found.first["similar"]
   end
 
-  # --- evidence text ------------------------------------------------------------
+  # evidence text
 
   def capture(state, id, payload) = { surface: Struct.new(:id).new(id), payload: { "composition" => { "state" => state, "base_surface" => "brgen/home/mobile" } }.merge(payload), screenshot: "x.png" }
 
@@ -114,7 +114,7 @@ class TestVisualStress < Minitest::Test
     assert_equal "STRESS STATES: none captured", VS.context([])
   end
 
-  # --- the page-side scripts, in a real browser -----------------------------------
+  # the page-side scripts, in a real browser
 
   PAGE = <<~HTML
     <!doctype html><html lang="nb"><head><meta charset="utf-8"><style>

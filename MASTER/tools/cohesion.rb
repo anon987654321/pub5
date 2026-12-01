@@ -359,7 +359,7 @@ module Operator
       plan[:moves].each { |m| Master::Trace::Dmesg.status("regroup0", "#{m[:from]} -> #{m[:to]}, #{m[:constant]}") }
     end
 
-    # ---- census -------------------------------------------------------------
+    # census
     #
     # One directory at a time answers "what should I merge here"; it does not
     # answer "is the tree getting neater". This does, and it is the half that

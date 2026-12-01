@@ -78,7 +78,7 @@ FRAME_BYTES = FFT_SIZE + BINS
 MIN_DB = -100.0         # AnalyserNode defaults, which is what the face reads
 MAX_DB = -30.0
 
-# --- the wav -----------------------------------------------------------------
+# the wav
 
 # Minimal RIFF read: enough for a mono or stereo 16-bit PCM file, which is what
 # ffmpeg writes here and all the face needs. Anything else is refused rather than

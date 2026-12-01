@@ -51,7 +51,7 @@ module Master
         SVG
       end
 
-      # --- variant composition -------------------------------------------------
+      # variant composition
 
       def variant_body(generator, variant, subject, _seed)
         case variant

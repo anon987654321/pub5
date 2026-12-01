@@ -47,7 +47,7 @@ class TestSnapshotParts < Minitest::Test
     "# Demo.\nclass Big\n#{body}end\n"
   end
 
-  # --- splitting ---
+  # splitting
 
   def test_a_ruby_file_is_cut_between_methods_and_rejoins_byte_for_byte
     source = methods_class(40)
@@ -93,7 +93,7 @@ class TestSnapshotParts < Minitest::Test
     assert(chunks.all? { |c| c.end_with?("\n") }, "every cut is at a line end")
   end
 
-  # --- parts ---
+  # parts
 
   def test_a_tree_is_written_as_numbered_parts_each_carrying_the_same_header_and_the_whole_map
     with_repo do |repo|
@@ -190,7 +190,7 @@ end
       assert_equal 4, Verify.call(Host, "DEMO", variant: :exact, io: StringIO.new)
     end
   end
-  # --- verification ---
+  # verification
 
   def written(repo, **options)
     put(repo, "DEMO/lib/a.rb", "# A.\nputs 1\n")
@@ -264,7 +264,7 @@ end
     end
   end
 
-  # --- command line ---
+  # command line
 
   def test_the_command_line_rejects_what_it_does_not_know
     out, err = capture_io { assert_equal 2, Operator::Snapshot.cli(["--exact-only"]) }

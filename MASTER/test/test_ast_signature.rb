@@ -21,7 +21,7 @@ class TestAstSignature < Minitest::Test
 
   def names(source, type) = sigs(source).select { |s| s.type == type }.map(&:name)
 
-  # --- what it records ----------------------------------------------------
+  # what it records
 
   def test_a_bare_method_is_recorded_by_name
     assert_equal ["greet"], names("def greet; end", :method)
@@ -78,7 +78,7 @@ class TestAstSignature < Minitest::Test
     assert_includes found, "outside", "the namespace stack was never popped"
   end
 
-  # --- parse failure ------------------------------------------------------
+  # parse failure
 
   # The direction that matters. A file that no longer parses yields no
   # signatures, so `diff(old, new)` reports every name in the file as deleted --
@@ -101,7 +101,7 @@ class TestAstSignature < Minitest::Test
     assert_empty sigs("# just a comment\n")
   end
 
-  # --- the diff -----------------------------------------------------------
+  # the diff
 
   def test_a_deleted_method_is_reported
     old = sigs("class A; def one; end; def two; end; end")

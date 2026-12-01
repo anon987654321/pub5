@@ -34,7 +34,7 @@ sources:
   operator_chat: "operator messages of 2026-10-27 in the same chat (e2c7ceca): 'especially its face, making it more visually appealing and soothing' and 'the tts voice, making it sound way cooler using digital sound processing and/or fm modulation or creative use of audio effects etc.'"
   root_backlog: "Root TODO.md entries requiring a structured gap identity; reconciled 2026-11-10."
 gaps:
-  # --- brgen (the city app proper) ---
+  # brgen (the city app proper)
   - { id: brgen_ai_feed_ranking, app: brgen, kind: logic, name: "AI feed ranking", source: apps_yml, status: picked, workstream: brgen_feed_ranking_deterministic }
   - { id: brgen_cold_start_feed, app: brgen, kind: logic, name: "cold-start feed as follows union city popular", source: horizon, status: open, workstream: brgen_cold_start_feed, note: "empty authenticated Following lane uses the existing city-scoped hot feed plus the reader's timeline, with an explicit nb/en fallback label; focused tests authored, NOT_RUN" }
   - { id: brgen_creator_monetization, app: brgen, kind: logic, name: "creator monetization", source: apps_yml, status: open, note: "consumes commerce_shared_domain" }
@@ -43,7 +43,7 @@ gaps:
   - { id: brgen_city_population_seeds, app: brgen, kind: content, name: "city population in seeds", source: horizon, status: open, note: "no column or reader in any schema; CitySeed covers all 43 registry cities" }
   - { id: brgen_recent_searches, app: brgen, kind: ux, name: "recent searches in the search palette", source: horizon, status: satisfied, evidence: "SearchRecent#recent_for in the palette (brgen/app/models/search_recent.rb, brgen/app/views/shared/_search_palette.html.erb)" }
   - { id: brgen_art_ad_banner, app: brgen, kind: ux, name: "minimal art-directed sponsored banner", source: root_backlog, status: open, note: "requires approved sponsored copy, image rights and destination; AdSense remains gated until a certified consent platform is in place" }
-  # --- messenger ---
+  # messenger
   - { id: messenger_webrtc_calls, app: messenger, kind: logic, name: "messenger voice and video calls (WebRTC)", source: horizon, status: open, note: "Stage 1 can proceed: call-session lifecycle, ActionCable signaling, permission/teardown UX and same-LAN/local ICE tests. Reliable cross-NAT media and production launch remain gated on host STUN/TURN and live network proof." }
   - id: messenger_notify_suppression
     app: messenger
@@ -57,7 +57,7 @@ gaps:
       web endpoint or APNs token. Hidden tabs leave immediately; stale leases
       expire. Ownership checks and device-isolation tests are added but unrun.
   - { id: messenger_business_crm, app: messenger, kind: logic, name: "business inbox and CRM on messenger", source: horizon, status: open, note: "consumes commerce_shared_domain" }
-  # --- marketplace ---
+  # marketplace
   - { id: marketplace_ai_recs, app: marketplace, kind: logic, name: "AI recommendations", source: apps_yml, status: open }
   - { id: marketplace_coupons, app: marketplace, kind: logic, name: "coupons / referral credit / bundle pricing", source: horizon, status: open, note: "consumes commerce_shared_domain" }
   - { id: marketplace_contact_relay, app: marketplace, kind: logic, name: "anonymised buyer-seller contact relay", source: horizon, status: open, note: "Stage 1 can proceed through the existing buyer-seller conversation: privacy-preserving in-app contact, address masking and a reviewed reveal flow. Per-listing inbound email aliases and forwarding remain gated on vm23 MX/relay routing." }
@@ -65,19 +65,19 @@ gaps:
   - { id: marketplace_liquidity, app: marketplace, kind: knowledge, name: "liquidity signals (empty categories, unmet demand)", source: horizon, status: open, note: "city/kind empty states already distinguish no local inventory from an over-narrowed search and offer a real listing action; unmet-demand counts remain open because Brgen has no public search log, and must not expose per-user recent searches" }
   - { id: marketplace_paid_boosts, app: marketplace, kind: logic, name: "paid listing boosts and category/homepage placement", source: horizon, status: open, note: "organic discovery stays quality-weighted; payment never buys a trust outcome" }
   - { id: marketplace_seller_analytics, app: marketplace, kind: knowledge, name: "seller, listing and promotion analytics", source: horizon, status: open }
-  # --- dating ---
+  # dating
   - { id: dating_premium_boost, app: dating, kind: logic, name: "premium memberships / boost / super-like purchases", source: apps_yml, status: open, note: "inside the monetization fences - no dark patterns; payment never buys moderation" }
   - { id: dating_two_sided_ranked_for, app: dating, kind: logic, name: "two-sided ranked_for (looking_for both ways)", source: horizon, status: satisfied, evidence: "Dating::BaseController#candidate_scope applies Profile.oriented_for (mutual gender preference both ways); see apps.yml Tier 3 parity row" }
-  # --- playlist ---
+  # playlist
   - { id: playlist_creator_donations, app: playlist, kind: logic, name: "creator donations / ad-free tier", source: apps_yml, status: open, note: "consumes commerce_shared_domain" }
   - { id: referral_reward_consumption, app: fleet, kind: logic, name: "member-visible benefits for playlist_pro and dating_pro entitlements", source: root_backlog, status: open, note: "define the usable benefits and wire their gates; referral credits currently record entitlement only" }
-  # --- takeaway ---
+  # takeaway
   - { id: takeaway_delivery_area, app: takeaway, kind: logic, name: "delivery-area validation", source: horizon, status: satisfied, evidence: "Takeaway::Restaurant#within_delivery (haversine against delivery_radius_km, engines/takeaway/app/models/takeaway/restaurant.rb)" }
   - { id: takeaway_cart_expiry, app: takeaway, kind: logic, name: "cart expiry", source: horizon, status: satisfied, evidence: "Takeaway::Order stamps CART_TTL_MINUTES on every cart and expire_stale_pending! sweeps it (engines/takeaway/app/models/takeaway/order.rb)" }
   - { id: takeaway_pro_surface, app: takeaway, kind: logic, name: "takeaway Pro (restaurant promotion, coupons, loyalty)", source: horizon, status: open, note: "consumes commerce_shared_domain" }
-  # --- tv ---
+  # tv
   - { id: tv_live_stream_infra, app: tv, kind: logic, name: "live stream infrastructure", source: apps_yml, status: open, note: "Stage 1 can proceed: provider-neutral ingest/delivery contract, local loopback adapter, readiness checks, failure states and operator runbook. Production ingest, transcoding and viewer delivery remain gated on a selected media server and host delivery tier; Tv::Broadcast already models the state machine." }
-  # --- maps ---
+  # maps
   - id: maps_poi_substrate
     app: maps
     kind: logic
@@ -90,11 +90,11 @@ gaps:
       public coordinate precision, stable city-scoped slugs and legacy numeric
       redirects now exist on the shared Place owner. Upstream POI import/refresh
       remains open; runtime tests are NOT_RUN.
-  # --- shared commerce domain (the horizon monetization block, folded) ---
+  # shared commerce domain (the horizon monetization block, folded)
   - { id: commerce_shared_domain, app: fleet, kind: logic, name: "one shared Commerce/Ledger/Campaign/Entitlements domain consumed by the verticals", source: horizon, status: open, workstream: commerce_ledger_first, note: "ledger-first winner: append-only credits and entitlements before any new payment path; existing Stripe plans and Brgen Vipps/Dintero order flows must be preserved during later provider unification" }
   - { id: commerce_private_seller_verification, app: fleet, kind: logic, name: "seller verification badge for a seller with no shop", source: horizon, status: open, note: "a private seller has no organisation number, so this needs its own proof" }
   - { id: commerce_local_ads, app: fleet, kind: logic, name: "self-service local advertising (CPC/CPM/fixed, geo and time targeting)", source: horizon, status: open, note: "after liquidity signals and on the shared commerce domain" }
-  # --- amber ---
+  # amber
   - { id: amber_fashion_embeddings, app: amber, kind: knowledge, name: "fashion embeddings", source: horizon, status: open, note: "wardrobe is personal-scale (hundreds of items) - a right-sized answer must not start with pgvector" }
   - { id: amber_visual_similarity, app: amber, kind: logic, name: "visual similarity search", source: horizon, status: picked, workstream: amber_similarity_right_sized }
   - { id: amber_fitting_room, app: amber, kind: ux, name: "virtual fitting room", source: horizon, status: open }
@@ -105,7 +105,7 @@ gaps:
   - { id: amber_outfit_whole_score, app: amber, kind: logic, name: "outfit scored as a whole (item scores minus clash); wears-well-with on items#show", source: horizon, status: open }
   - { id: amber_trends_designers, app: amber, kind: content, name: "global trends / local designer highlights", source: horizon, status: open }
   - { id: amber_style_agents, app: amber, kind: logic, name: "style agents (MASTER integration)", source: horizon, status: open }
-  # --- bsdports ---
+  # bsdports
   - { id: bsdports_multi_parsers, app: bsdports, kind: logic, name: "FreeBSD/NetBSD ports parsers", source: horizon, status: open, note: "OpenBSD-only production scope per the horizon note" }
   - { id: bsdports_semantic_search, app: bsdports, kind: knowledge, name: "semantic package search", source: horizon, status: open }
   - { id: bsdports_knowledge_graph, app: bsdports, kind: knowledge, name: "infrastructure knowledge graph", source: horizon, status: open }

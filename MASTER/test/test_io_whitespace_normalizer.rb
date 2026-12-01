@@ -13,7 +13,7 @@ class TestWhitespaceNormalizer < Minitest::Test
 
   def rb(source) = N.normalize(source, path: "x.rb")
 
-  # --- the safe half, applied to every file type --------------------------
+  # the safe half, applied to every file type
 
   def test_trailing_whitespace_goes
     assert_equal "a\nb\n", N.normalize("a   \nb\t\n")
@@ -121,7 +121,7 @@ class TestWhitespaceNormalizer < Minitest::Test
     assert_equal 42, N.normalize(42)
   end
 
-  # --- which files get the internal-space squeeze -------------------------
+  # which files get the internal-space squeeze
 
   def test_only_ruby_gets_the_internal_squeeze
     assert N.collapse_internal?("a.rb")
@@ -143,7 +143,7 @@ class TestWhitespaceNormalizer < Minitest::Test
     assert_equal yaml, N.normalize(yaml, path: "data.yml")
   end
 
-  # --- the squeeze itself -------------------------------------------------
+  # the squeeze itself
 
   def test_aligned_assignments_are_squeezed_in_ruby
     assert_equal "a = 1\nbb = 2\n", rb("a  = 1\nbb = 2\n")
@@ -212,7 +212,7 @@ class TestWhitespaceNormalizer < Minitest::Test
     assert_includes out, "y = 1"
   end
 
-  # --- properties ---------------------------------------------------------
+  # properties
 
   def test_normalizing_twice_changes_nothing_the_second_time
     [

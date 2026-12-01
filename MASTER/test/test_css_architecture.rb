@@ -34,7 +34,7 @@ class CssArchitectureTest < Minitest::Test
     FileUtils.rm_rf(@root)
   end
 
-  # --- data is the single owner -----------------------------------------
+  # data is the single owner
 
   def test_data_order_ends_with_autofix_layer
     order = yaml_data.dig("cascade_layers", "order")
@@ -51,7 +51,7 @@ class CssArchitectureTest < Minitest::Test
     assert_equal "0,3,0", yaml_data.dig("specificity", "ceiling")
   end
 
-  # --- shared region shape ----------------------------------------------
+  # shared region shape
 
   def test_region_wrap_applies_only_to_declared_stack
     region = "HEADER\n.btn { min-height: 44px; }\n"
@@ -190,7 +190,7 @@ class CssArchitectureTest < Minitest::Test
     assert_empty result.soft_failures
   end
 
-  # --- autofix writers ---------------------------------------------------
+  # autofix writers
 
   def test_geometry_autofix_writes_unlayered_region_for_unmigrated_entry
     with_tmp_tree(Deploy::GeometryAutofix) do
@@ -234,7 +234,7 @@ class CssArchitectureTest < Minitest::Test
     end
   end
 
-  # --- helpers -----------------------------------------------------------
+  # helpers
 
   def yaml_data
     YAML.safe_load_file(data_path)

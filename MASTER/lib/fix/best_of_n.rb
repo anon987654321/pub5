@@ -275,7 +275,7 @@ module Master
           bus&.publish("fix:visual_candidate_diversity",
                        diversity_receipt(requested:, generated: candidates.compact.size, distinct: pool.size))
         end
-        return nil if pool.empty?
+        return if pool.empty?
 
         raise SourceChanged, "source changed before original visual measurement" unless read.call == original
         raise RestoreFailed, "original CSS rebuild failed" unless rebuild.call
@@ -286,7 +286,7 @@ module Master
         expected = surfaces.map(&:id).uniq.sort
         if expected.empty? || baseline.keys.sort != expected
           bus&.publish("fix:visual_candidate_baseline_inconclusive", expected:, measured: baseline.keys)
-          return nil
+          return
         end
 
         scored = pool.each_with_index.map do |source, i|

@@ -245,7 +245,7 @@ class TestTriangleOwnership < Minitest::Test
     Dir.mktmpdir do |dir|
       FileUtils.mkdir_p(File.join(dir, "app", "assets", "stylesheets"))
       File.write(File.join(dir, "app", "assets", "stylesheets", "application.scss"), "")
-      app = { name: "mrdamascy", dir:, port: 47314 }
+      app = { name: "mrdamascy", dir:, port: 47_314 }
       capture = ->(env, *_args, **_opts) do
         assert_equal File.join(dir, "Gemfile"), env.fetch("BUNDLE_GEMFILE")
         assert_nil env.fetch("BUNDLE_PATH")

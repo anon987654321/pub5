@@ -24,7 +24,7 @@ class TestAntigravitySkills < Minitest::Test
     dir
   end
 
-  # --- Discovery -----------------------------------------------------------
+  # Discovery
 
   def test_discovery_finds_every_workspace_root_dir_name
     with_workspace do |root|
@@ -56,7 +56,7 @@ class TestAntigravitySkills < Minitest::Test
     end
   end
 
-  # --- JsonConfig ----------------------------------------------------------
+  # JsonConfig
 
   def test_json_config_resolves_local_entries_relative_to_the_workspace
     with_workspace do |root|
@@ -177,7 +177,7 @@ class TestAntigravitySkills < Minitest::Test
     end
   end
 
-  # --- Skills --------------------------------------------------------------
+  # Skills
 
   # Discovery reads ~/.gemini for the global and built-in roots, so on a machine
   # with the Antigravity CLI installed its five shipped skills land in every

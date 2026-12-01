@@ -91,8 +91,8 @@ def bundle
 end
 
 # --- .master: the journal, saved model and run locks live here; a read-only
-# --- directory stalls /fix before it starts, and a held lock means another run
-# --- is live (see bin/operator lock-sweep) ----------------------------------
+# directory stalls /fix before it starts, and a held lock means another run
+# is live (see bin/operator lock-sweep)
 def workspace
   dir = File.join(MASTER, ".master")
   return say(:warn, ".master", "missing; the first writing run creates it") unless File.directory?(dir)
@@ -166,7 +166,7 @@ rescue StandardError => e
   say(:warn, "model", "lane check failed: #{e.class}")
 end
 
-# --- stray processes that hold CPU, RAM or a worktree ----------------------------------------
+# stray processes that hold CPU, RAM or a worktree
 def processes
   out, = run("ps", "-axo", "pid=,etime=,command=")
   busy = %r{bin/master /fix|demucs|afplay|ruby dilla\.rb|mlx_audio\.server}
@@ -176,7 +176,7 @@ def processes
   say(:warn, "procs", "#{hits.size} running: " + hits.first(4).map { |l| l.split(" ", 3).then { |p, e, c| "#{p}(#{e}) #{c[0, 38]}" } }.join("; "))
 end
 
-# --- vm23, read only ---------------------------------------------------------------------------
+# vm23, read only
 def remote
   return unless REMOTE
 

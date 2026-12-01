@@ -19,7 +19,7 @@ class TestHomeostatSignals < Minitest::Test
     unit
   end
 
-  # --- health predicates --------------------------------------------------
+  # health predicates
 
   def test_a_fresh_homeostat_sits_at_its_setpoints_and_is_healthy
     unit = H.new
@@ -70,7 +70,7 @@ class TestHomeostatSignals < Minitest::Test
     assert_includes %i[healthy degraded critical], H.new.health_status
   end
 
-  # --- mood ---------------------------------------------------------------
+  # mood
 
   # Personality::MOOD_LINES declares four. Before this, mood returned two of
   # them plus nil, and MOOD_LINES[nil] is nil -- a blank line inside
@@ -114,7 +114,7 @@ class TestHomeostatSignals < Minitest::Test
     refute_equal :weary, homeostat(fatigue: edge - 0.01).mood
   end
 
-  # --- circadian phase ----------------------------------------------------
+  # circadian phase
 
   def test_every_hour_of_the_day_resolves_to_a_declared_phase
     lines = Master::Voice::Personality::PHASE_LINES
@@ -153,7 +153,7 @@ class TestHomeostatSignals < Minitest::Test
     end
   end
 
-  # --- tier bias ----------------------------------------------------------
+  # tier bias
 
   def test_a_healthy_homeostat_does_not_bias_the_model_tier
     assert_equal :default, H.new.model_tier_bias
@@ -172,7 +172,7 @@ class TestHomeostatSignals < Minitest::Test
     end
   end
 
-  # --- the composite readers ---------------------------------------------
+  # the composite readers
 
   def test_the_summary_names_every_signal_and_leaves_none_blank
     line = H.new.summary
@@ -198,7 +198,7 @@ class TestHomeostatSignals < Minitest::Test
     refute_equal 99.0, unit.state[:energy], "a reader can write the drive state through its own snapshot"
   end
 
-  # --- observation feeds the signals -------------------------------------
+  # observation feeds the signals
 
   class MoodBus
     attr_reader :events

@@ -13,7 +13,7 @@ class TestErrClassification < Minitest::Test
 
   def err(category) = R.err("boom", category:)
 
-  # --- the partition ------------------------------------------------------
+  # the partition
 
   # The property that was broken. A category added to CATEGORIES and to neither
   # list is the same defect returning.
@@ -48,7 +48,7 @@ class TestErrClassification < Minitest::Test
     refute_includes R::CATEGORIES.keys, :unknown, "if :unknown becomes declared, it needs a side"
   end
 
-  # --- the classifications themselves -------------------------------------
+  # the classifications themselves
 
   # The one that made the gap worth closing rather than recording.
   def test_a_rate_limit_is_retriable
@@ -135,7 +135,7 @@ class TestErrClassification < Minitest::Test
     assert_equal 42, R.err("boom", category: :timeout, context: 42).context[:detail]
   end
 
-  # --- chaining -----------------------------------------------------------
+  # chaining
 
   # An Err short-circuits the chain: all three are identity no-ops, and the
   # block must not run.
@@ -164,7 +164,7 @@ class TestErrClassification < Minitest::Test
     assert_equal :validation, result.category
   end
 
-  # --- the constructors ---------------------------------------------------
+  # the constructors
 
   def test_from_turns_a_nil_into_a_named_failure
     result = R.from(nil, err_msg: "nothing there", category: :validation)

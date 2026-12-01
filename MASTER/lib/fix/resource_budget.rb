@@ -48,7 +48,7 @@ module Master
         values = {
           load_avg_1m: load_average,
           rss_mb:,
-          cgroup_memory_ratio: cgroup_memory_ratio,
+          cgroup_memory_ratio:,
           fd_count:,
           thread_count: Thread.list.size,
           process_count:,
@@ -198,7 +198,7 @@ module Master
           kb = File.read("/proc/meminfo")[/^MemTotal:\s+(\d+) kB$/, 1]
           host = kb.to_i / 1024.0 if kb
           limit = linux_memory_groups.map { |dir, ceiling, _usage| memory_bytes(File.join(dir, ceiling)) }.compact.min
-          return [host, limit && limit / 1048576.0].compact.min
+          return [host, limit && limit / 1_048_576.0].compact.min
         end
         sysctl = ["/sbin/sysctl", "/usr/sbin/sysctl"].find { |bin| File.executable?(bin) }
         return unless sysctl
@@ -311,10 +311,10 @@ module Master
         now = clock_now
         previous = @last_cpu_sample
         @last_cpu_sample = [usage_ns, now]
-        return nil unless previous
+        return unless previous
 
         elapsed = now - previous[1]
-        return nil unless elapsed.positive?
+        return unless elapsed.positive?
 
         ((usage_ns - previous[0]) / 1e9 / elapsed).clamp(0.0, nil)
       end

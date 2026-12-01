@@ -90,7 +90,7 @@ module Master
         transcript.append(name, { kind: kind.to_s }.merge(data))
       end
 
-      # --- council critique -------------------------------------------------
+      # council critique
 
       # Logs one summary line for a council round and keeps its prompt, images
       # and raw reply. Returns the Result untouched.
@@ -144,7 +144,7 @@ module Master
         "anchor text not found in reviewed sources"
       end
 
-      # --- model fixes ------------------------------------------------------
+      # model fixes
 
       def attempt = Thread.current[:fix_trace_attempt] ||= { prompts: [], replies: [] }
 

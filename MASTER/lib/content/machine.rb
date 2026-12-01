@@ -66,7 +66,7 @@ module Master
         end
       end
 
-      # --- mechanical hands, used when no agent is wired ---
+      # mechanical hands, used when no agent is wired
 
       def mechanical_draft(card)
         <<~TEXT

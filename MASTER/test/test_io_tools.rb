@@ -155,7 +155,7 @@ class TestIoTools < Minitest::Test
     end
   end
 
-  # --- BatchReplace -----------------------------------------------------------
+  # BatchReplace
 
   def test_batch_replace_rewrites_every_matching_file_under_the_root
     with_root(manifest: true) do |root|
@@ -219,7 +219,7 @@ class TestIoTools < Minitest::Test
     end
   end
 
-  # --- SearchKnowledge ---------------------------------------------------------
+  # SearchKnowledge
 
   def test_search_knowledge_reads_knowledge_and_never_docs
     with_root do |root|
@@ -259,7 +259,7 @@ class TestIoTools < Minitest::Test
     end
   end
 
-  # --- WebSearch ---------------------------------------------------------------
+  # WebSearch
 
   Response = Struct.new(:code, :body)
 
@@ -375,7 +375,7 @@ class TestIoTools < Minitest::Test
     assert_match(/HTTP 503/, result.message)
   end
 
-  # --- AskLlm ------------------------------------------------------------------
+  # AskLlm
 
   class Breaker
     def call(_cost) = yield
@@ -432,7 +432,7 @@ class TestIoTools < Minitest::Test
     assert_equal "ask_llm: provider down", result.message
   end
 
-  # --- GitContext --------------------------------------------------------------
+  # GitContext
 
   def with_repo
     with_root do |root|
@@ -484,7 +484,7 @@ class TestIoTools < Minitest::Test
     end
   end
 
-  # --- McpCoordinator ----------------------------------------------------------
+  # McpCoordinator
 
   class FakeClient
     attr_reader :started
@@ -528,7 +528,7 @@ class TestIoTools < Minitest::Test
     end
   end
 
-  # --- IngressRunner -----------------------------------------------------------
+  # IngressRunner
 
   FIBER_KEYS = %i[master_elevated master_visitor master_paired master_pair_subject].freeze
 
@@ -571,7 +571,7 @@ class TestIoTools < Minitest::Test
     end
   end
 
-  # --- Clean -------------------------------------------------------------------
+  # Clean
 
   def test_clean_script_exists_where_the_tool_looks
     assert File.file?(Master::Io::Clean::SCRIPT), "Clean shells #{Master::Io::Clean::SCRIPT}"
@@ -591,7 +591,7 @@ class TestIoTools < Minitest::Test
     end
   end
 
-  # --- Tree --------------------------------------------------------------------
+  # Tree
 
   def test_tree_lists_the_path_it_was_given_rather_than_the_root
     with_root do |root|
@@ -620,7 +620,7 @@ class TestIoTools < Minitest::Test
     end
   end
 
-  # --- SymbolLookup ------------------------------------------------------------
+  # SymbolLookup
 
   FakeIndex = Struct.new(:built, :hits) do
     def prepare_query = built
@@ -661,7 +661,7 @@ class TestIoTools < Minitest::Test
     assert_equal "symbol_lookup: bad pattern", result.message
   end
 
-  # --- FeedbackRecord ----------------------------------------------------------
+  # FeedbackRecord
 
   class Learnings
     attr_reader :events
@@ -685,7 +685,7 @@ class TestIoTools < Minitest::Test
     saved.nil? ? ENV.delete(key) : ENV[key] = saved
   end
 
-  # --- WebChat -----------------------------------------------------------------
+  # WebChat
 
   class FakeNode
     def initialize(text) = @text = text
@@ -751,7 +751,7 @@ class TestIoTools < Minitest::Test
     assert_match(/input not found/, error.message)
   end
 
-  # --- RubyLLMProviderBoundary ------------------------------------------------
+  # RubyLLMProviderBoundary
 
   def test_bedrock_provider_shadow_is_not_registered_as_a_master_loader
     source = File.read(File.join(Master::ROOT, "data", "autoload.yml"))
