@@ -283,11 +283,13 @@ module Master
           Dir.children(dir).sort.each do |id|
             next unless Transaction::Recovery.persisted?(root: @transaction_root, id:)
 
-            result = Transaction::Recovery.recover!(root: @transaction_root, id:, bus: @bus, release_conflicts: true)
+            linked = target && pending_delivery_for_target?(id, target)
+            result = Transaction::Recovery.recover!(root: @transaction_root, id:, bus: @bus,
+                                                    release_conflicts: true, retain_terminal: !!linked)
             next if result.ok? && (result.value!.is_a?(Array) || %i[committed rolled_back].include?(result.value!))
 
             if result.ok? && result.value!.is_a?(Hash) && result.value![:state] == :delivery_pending &&
-               target && pending_delivery_for_target?(id, target)
+               linked
               next
             end
 
@@ -323,12 +325,15 @@ module Master
             return Result.ok(start_pass)
           end
 
-          recovery = Transaction::Recovery.recover!(root: @transaction_root, id: transaction_id, bus: @bus)
+          recovery = Transaction::Recovery.recover!(root: @transaction_root, id: transaction_id, bus: @bus,
+                                                     retain_terminal: true)
           return recovery if recovery.err?
           if recovery.value! == :committed
-            @run_journal.pass_finish(run_id, active_pass.fetch("pass"), status: :committed,
-                                     message: "recovered committed transaction")
-            return Result.ok(active_pass.fetch("pass").to_i + 1)
+            return settle_recovered_delivery(active_pass:, run_id:)
+          end
+          if recovery.value! == :rolled_back
+            cleanup = Transaction::Recovery.recover!(root: @transaction_root, id: transaction_id, bus: @bus)
+            return cleanup if cleanup.err?
           end
           return Result.ok(start_pass) unless recovery.value!.is_a?(Hash) && recovery.value![:state] == :delivery_pending
 
@@ -343,8 +348,15 @@ module Master
             return Result.err("delivery recovery failed: #{recovery_result.message}", category: :delivery_failed)
           end
 
+          settle_recovered_delivery(active_pass:, run_id:)
+        end
+
+        def settle_recovered_delivery(active_pass:, run_id:)
           @run_journal.pass_finish(run_id, active_pass.fetch("pass"), status: :committed,
-                                   message: "recovered Git delivery")
+                                   message: "recovered committed transaction")
+          cleanup = Transaction::Recovery.recover!(root: @transaction_root, id: active_pass.fetch("transaction_id"), bus: @bus)
+          return cleanup if cleanup.err?
+
           Result.ok(active_pass.fetch("pass").to_i + 1)
         end
 
