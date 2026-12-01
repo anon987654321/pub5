@@ -41,6 +41,8 @@ class TestStallWatch < Minitest::Test
   def test_the_limit_is_configurable_and_a_bad_value_falls_back
     assert Operator::StallWatch.abort?(STALLED % 2, env: { "MASTER_FIX_ABORT_S" => "60" })
     assert_equal 600, Operator::StallWatch.limit({ "MASTER_FIX_ABORT_S" => "soon" })
+    assert_equal 600, Operator::StallWatch.limit({ "MASTER_FIX_ABORT_S" => "0" })
+    assert_equal 600, Operator::StallWatch.limit({ "MASTER_FIX_ABORT_S" => "-1" })
   end
 
   def test_external_heartbeat_requires_fresh_owned_receipts
