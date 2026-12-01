@@ -40,12 +40,12 @@ module Master
 
         def head_after = @tx.delivery_head_after
 
-        def finalize!(head:)
+        def finalize!(head:, cleanup: true)
           raise "transaction is not pending delivery" unless pending?
           raise "delivery HEAD mismatch" unless head.to_s == head_after
 
           @tx.update_delivery!(:delivery_finalize, state: "committed", active: false)
-          @tx.close!(cleanup: true)
+          @tx.close!(cleanup:)
           @tx.delivery_event("fix:transaction_delivery_recovered", id: @tx.id, commit: head.to_s)
           Result.ok(:committed)
 
