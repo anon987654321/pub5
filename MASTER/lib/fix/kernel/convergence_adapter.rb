@@ -672,7 +672,10 @@ module Master
       def journal_phase(run_id, name)
         @run_journal.phase_start(run_id, name)
         RunBudget.current&.phase!(name, run_id:)
-        yield.tap { @run_journal.phase_finish(run_id, name) }
+        yield.tap do
+          @run_journal.phase_finish(run_id, name)
+          RunBudget.current&.phase!("#{name} complete", run_id:)
+        end
       end
 
       # --lane visual: one sweep, grouped, mechanical fixers first, the model once per group left.
