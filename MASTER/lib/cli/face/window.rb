@@ -206,7 +206,6 @@ module Master
       module WindowPainter
         private
 
-
         # Paint only when state/input changes, or while a semantic motion is
         # active. Idle is one retained frame, not a 20 FPS screen saver.
         # The reader and event callbacks only mark dirty and signal this loop;
@@ -332,7 +331,6 @@ module Master
         EXIT_WORDS = Window::EXIT_WORDS
 
         private
-
 
         def raw(&)
           @input.respond_to?(:tty?) && @input.tty? ? @input.raw(&) : yield
@@ -616,7 +614,6 @@ module Master
 
         private
 
-
         def answer(text)
           return if exit_requested_by?(text)
 
@@ -784,7 +781,6 @@ module Master
       module WindowStateAndEvents
         private
 
-
         # One snapshot for a painted frame; the queued events leave exactly
         # once, handed to the face from here.
         def snapshot_state
@@ -882,7 +878,6 @@ module Master
         COOL = Window::COOL
 
         private
-
 
         def heading(state, color:)
           mic = mic_label

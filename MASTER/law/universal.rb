@@ -2469,7 +2469,6 @@ module Master
   end
 end
 
-
 # --- Nature-derived robustness and truthfulness laws -------------------------
 # These complete the catalogue entries whose definition_sources name this file.
 # Each is a semantic evaluator in the same form as its parent principle: the

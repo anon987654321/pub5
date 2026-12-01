@@ -11,7 +11,6 @@ module Master
           MAX_DEPTH = 4
           TOP_LEVEL_LIMIT = 12
 
-
           # A file whose shape another program's schema dictates: Rails looks a
           # translation up by a key path that mirrors the view it serves, GitHub
           # Actions puts a step's inputs five keys down, and npm writes its
@@ -157,7 +156,6 @@ module Master
         class CodeHierarchyLaw < Detector
           TOP_LEVEL_LIMIT = 5
 
-
           def check(code, path:)
             return [] unless path.to_s.end_with?(".rb", ".rake")
 
@@ -192,7 +190,6 @@ module Master
         class LongParameterListLaw < Detector
           LIMIT = 4
 
-
           def check(code, path:)
             return [] unless path.to_s.end_with?(".rb", ".rake")
 
@@ -219,7 +216,6 @@ module Master
 
         class PrimitiveObsessionLaw < Detector
           PRIMITIVE_HINTS = /\b(id|name|type|status|flag|count|price|amount|date|email|phone|url)\b|_id\z/i
-
 
           def check(code, path:)
             return [] unless path.to_s.end_with?(".rb", ".rake")
@@ -301,7 +297,6 @@ module Master
           MIN_CLUMP = 3
           MIN_SIGNATURES = 3
 
-
           def check_ast(ast, _code, path:)
             return [] if ast.nil? || path.to_s.match?(%r{/(?:test|spec|fixtures)/})
 
@@ -353,7 +348,6 @@ module Master
         # called send.
         class CouplerLaw < Detector
           INTIMACY = /\.(?:instance_variable_get|instance_variable_set)\s*\(|\.(?:public_)?send\s*\(\s*[:"']/
-
 
           def check(code, path:)
             # Tests reach private engine methods by `send` on purpose (STUDIO/replicate/test/tool_test_helper.rb).

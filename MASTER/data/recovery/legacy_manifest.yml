@@ -1155,7 +1155,6 @@ recovered_regression_reviews:
     current_mapping: "No equivalent current pub5 MASTER parser was found."
     disposition: "deferred-gap; recover only if mixed-language parsing becomes an actual current requirement"
 
-
 legacy_deploy_bundle_review:
   restoration_commit: "41dcb7c8a88ada5ab948d0fd65e222ed3683d037"
   pruning_commit: "246160caaaf7d96930395d5a8e8bd19c8096ce0c"
@@ -1181,7 +1180,6 @@ legacy_deploy_bundle_review:
       disposition: "absorbed"
   retirement_reason: "The scripts mixed generation, dependency installation and production mutation, duplicated helpers, used obsolete stack assumptions, and were explicitly declared unsafe to run blindly against tracked production trees."
   archive_rule: "Keep the Git commits as provenance; do not resurrect the script forest. Rebuild any missing behavior inside current app/shared boundaries."
-
 
 legacy_ai3_role_review:
   source_repo: pub

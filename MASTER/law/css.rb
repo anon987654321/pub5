@@ -543,7 +543,6 @@ module Law
       { "inner" => inner, "top" => sides["top"], "outer" => outer, "bottom" => sides["bottom"] }
     end
 
-
     # The Law defines the classical proportion appositively: the inner margin is the smallest and
     # the foot is the largest. Ties are allowed at the minimum, because an unbound page centres its
     # column and so gives equal inner and outer margins, which is correct rather than a defect.

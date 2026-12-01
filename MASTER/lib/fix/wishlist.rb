@@ -304,7 +304,6 @@ module Master
         }
       end
 
-
       public
 
       # The model-facing and read-only side: the brief the agent answers, the
@@ -550,7 +549,6 @@ module Master
       def slug(value)
         value.to_s.downcase.gsub(/[^a-z0-9]+/, "_").gsub(/\A_+|_+\z/, "")[0, 64]
       end
-
 
       public
 

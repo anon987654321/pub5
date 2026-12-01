@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-
 module Master
   module Review
     module Scan
@@ -114,7 +113,6 @@ module Master
           %<code>s
         PROMPT
 
-
           def initialize(agent: nil)
             super()
             @agent = agent
@@ -188,7 +186,6 @@ module Master
         # deterministic detector remains layered evidence for that one law.
         class SemanticLaw < Detector
           def self.reads_beyond_file? = true
-
 
           def initialize(agent: nil)
             super()
@@ -570,7 +567,6 @@ module Master
           MAX_PAIRS_PER_FILE = 8
           # Lines of method body sent to LLM for drift comparison.
           BODY_SNIPPET = 20
-
 
           def initialize(agent: nil)
             super()

@@ -15,7 +15,6 @@ module Master
 
           VISIBILITY_MARKERS = %w[public private protected].freeze
 
-
           def check(code, path:)
             return [] unless path.to_s.end_with?(".rb", ".rake")
 
@@ -161,7 +160,6 @@ module Master
             Prism::OrNode
           ].freeze
 
-
           def check_ast(ast, _code, path:)
             return [] unless ast
             findings = []
@@ -196,7 +194,6 @@ module Master
         class PatternExtractionLaw < Detector
           BRANCH_THRESHOLD = 3
           PIPELINE_STEP_THRESHOLD = 4
-
 
           def check_ast(ast, code, path:)
             return [] unless ast
@@ -335,7 +332,6 @@ module Master
             security_error.rb snapshot.rb soul.rb unwrap_error.rb
           ].freeze
 
-
           def initialize(root: Master::ROOT)
             super()
             @lib_root = File.join(root, "lib")
@@ -381,7 +377,6 @@ module Master
           NOT_MODULAR = %w[json yaml markdown javascript].freeze
           DATA_EXTENSIONS = %w[.lock .txt .conf .ipynb .csv].freeze
 
-
           def check(code, path:)
             return [] if NOT_MODULAR.include?(language(path.to_s).to_s)
             return [] if DATA_EXTENSIONS.include?(File.extname(path.to_s))
@@ -404,7 +399,6 @@ module Master
         class SmallFunctionsLaw < Detector
           IDEAL = 10
           MAX = 20
-
 
           # Counts *code* lines, not the raw start..end span.
           #
@@ -461,7 +455,6 @@ module Master
         class GodClassLaw < Detector
           METHOD_LIMIT = 10
           LINE_LIMIT = 300
-
 
           def check_ast(ast, code, path:)
             return [] unless ast
@@ -581,7 +574,6 @@ module Master
             Prism::UntilNode, Prism::ForNode, Prism::CaseNode,
             Prism::BlockNode
           ].freeze
-
 
           def check_ast(ast, _code, path:)
             return [] unless ast
@@ -703,7 +695,6 @@ module Master
           # the description promises has never fired. The leading \b stays and
           # does work, keeping `foo_is_a?` out.
           TYPE_CHECK = /\b(is_a\?|instance_of\?)/
-
 
           def check_ast(ast, _code, path:)
             return [] unless ast
@@ -827,7 +818,6 @@ module Master
         class DependencyInversionLaw < Detector
           COLLABORATOR_SUFFIX = /(Service|Client|Adapter|Gateway|Repository|Provider)\z/
 
-
           def check_ast(ast, _code, path:)
             return [] unless ast
             findings = []
@@ -877,7 +867,6 @@ module Master
 
         class InterfaceSegregationLaw < Detector
           METHOD_LIMIT = 8
-
 
           def check_ast(ast, _code, path:)
             return [] unless ast
@@ -946,7 +935,6 @@ module Master
         # reviewer decides — the law surfaces the shape, not the verdict.
         class MiddleManLaw < Detector
           MIN_METHODS = 3
-
 
           def check_ast(ast, _code, path:)
             return [] unless ast

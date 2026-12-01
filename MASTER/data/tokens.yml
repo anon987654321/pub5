@@ -1543,7 +1543,6 @@ tokens:
       compiled.mrdamascy.box-shadow: 0
       compiled.mrdamascy.z-index: 8
 
-
   layout_rules:
     grid:
       columns: 12
@@ -2500,7 +2499,6 @@ tokens:
       - resources
       - prompts
       action: Prefer standard tool bridges over bespoke glue when integrating design automation.
-
 
   # Machine-readable ad visual contract. The general visual_identity above remains
   # authoritative for brand meaning; these values specify the measurable ad subset.

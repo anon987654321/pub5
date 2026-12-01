@@ -17,7 +17,6 @@ module Master
         # a rule file still vetoes.
         class VetoPatternLaw < Detector
 
-
           def initialize(root: Master::ROOT)
             super()
             @patterns = load_patterns(root)

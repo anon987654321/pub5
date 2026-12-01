@@ -426,7 +426,6 @@ laws:
     bad: |
       <p>first</p>
 
-
       <p>second</p>
     good: |
       <p>first</p>
@@ -1520,7 +1519,6 @@ laws:
     file: "/repo/app/models/example.rb"
     bad: |
       a = 1
-
 
       b = 2
     good: |
@@ -3247,8 +3245,6 @@ laws:
     file: "-"
     bad: |
       a
-
-
 
       b
     good: |

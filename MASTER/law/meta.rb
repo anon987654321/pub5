@@ -9,7 +9,6 @@ module Master
         class AstOmissionLaw < Detector
           def self.reads_beyond_file? = true
 
-
           def initialize(root: Dir.pwd, depth: CommitGuard::DEFAULT_DEPTH)
             super()
             @root = File.expand_path(root)
@@ -48,7 +47,6 @@ module Master
         # Every Law subclass must have a matching test file; gaps mean untested enforcement.
         class LawCoverageLaw < Detector
           def self.reads_beyond_file? = true
-
 
           def initialize(root:)
             super()
@@ -198,7 +196,6 @@ module Master
 
         class LearnedSmellsLaw < Detector
           def self.reads_beyond_file? = true
-
 
           def initialize(root: Master::ROOT)
             super()
@@ -388,7 +385,6 @@ module Master
           TINY_CODE_LINES = 25
           SKIP_RE = %r{/(?:law|core|test|spec|fixtures|templates|node_modules)/|/web/public/}
           RAILS_NAMED = %r{\A(?:app|config|db)/|\Alib/[^/]+/(?:engine|version)\.rb\z}
-
 
           def initialize(root: Master::ROOT)
             super()

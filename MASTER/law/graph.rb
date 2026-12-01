@@ -17,7 +17,6 @@ module Master
           FETCH_CALL = /\.fetch\(\s*["']([^"']+)["']/.freeze
           BRACKET_KEY = /\[["']([^"']+)["']\]/.freeze
 
-
           def initialize(root:)
             super()
             @root = root
@@ -123,7 +122,6 @@ module Master
           def self.reads_beyond_file? = true
 
           WEIGHT_THRESHOLD = 5
-
 
           def initialize(root: nil, ecology: nil)
             super()

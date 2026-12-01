@@ -853,7 +853,6 @@ bard:
   max_events_per_beat: 12
   max_sentences_per_minute: 6
 
-
 voice:
   style: openbsd_dmesg
   # anti_simulation lives once, in soul.yml absolute.anti_simulation. The

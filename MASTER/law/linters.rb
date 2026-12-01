@@ -169,7 +169,6 @@ module Master
         class RubocopLaw < Detector
           include ExternalLinter
 
-
           def initialize(root:)
             super()
             @root = root
@@ -226,7 +225,6 @@ module Master
 
         class ReekLaw < Detector
           include ExternalLinter
-
 
           def initialize(root:)
             super()

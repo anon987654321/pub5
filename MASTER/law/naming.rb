@@ -56,7 +56,6 @@ module Master
             play_list guest_list old_string new_string old_str new_str
           ].freeze
 
-
           def check_ast(ast, _code, path:)
             return [] if ast.nil? || path.to_s.match?(%r{/(?:test|spec|fixtures)/})
 
@@ -115,7 +114,6 @@ module Master
                aes|rsa|ed|argon|bcrypt|blake|id|ansi|cp|win|css|es|vips|gl|webgl|
                float|int|uint|bit|px|rem|em|ms|hz|db|k|fp|bf|q|load|capture)\d+\z
           /x
-
 
           def check_ast(ast, _code, path:)
             return [] if ast.nil? || path.to_s.match?(%r{/(?:test|spec|fixtures)/})

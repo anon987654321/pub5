@@ -23,7 +23,6 @@ module Master
       }.freeze
       SAFE_EXTENSIONS = %w[.rb .yml .yaml .json .md].freeze
 
-
       def normalize(content, path: nil)
         return content unless content.is_a?(String) && !content.empty?
 

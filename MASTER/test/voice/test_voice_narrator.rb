@@ -353,7 +353,6 @@ class TestVoiceNarrator < Minitest::Test
     assert_match(/turned up|problem/i, @spoken.last)
   end
 
-
   def test_lane_writer_uses_the_tier_and_speaks_via_ruby_llm
     lanes = Object.new
     def lanes.tier(name) = ["anthropic/claude-sonnet-5-5", "grok-cli:auto"].tap { @asked = name }

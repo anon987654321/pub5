@@ -69,7 +69,6 @@ module Master
           rows.join("\n") + (source.end_with?("\n") ? "\n" : "")
         end
 
-
         # One portable lexical grammar, projected into the browser at boot.
         # Patterns share the Ruby/ECMAScript subset; no inner capture groups.
         TERMINAL_GRAMMARS = {
