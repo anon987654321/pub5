@@ -616,6 +616,8 @@ module Master
       end
 
       def retry_delivery(transaction_id:, expected_head:)
+        return Result.err("delivery recovery held by --no-publish", category: :delivery_failed) if ENV["MASTER_FIX_NO_PUBLISH"] == "1"
+
         transaction = Transaction::Recovery.load_persisted(root: @transaction_root, id: transaction_id, bus: @bus)
         return Result.err("delivery recovery transaction has no recorded commit", category: :policy) unless transaction.delivery.pending?
         return Result.err("delivery recovery commit identity mismatch", category: :policy) unless transaction.delivery.head_after.to_s == expected_head.to_s
