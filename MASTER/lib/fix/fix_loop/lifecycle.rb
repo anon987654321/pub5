@@ -307,7 +307,7 @@ module Master
           end
           return false unless record
 
-          scope = File.expand_path(record["target"].to_s, @root)
+          scope = File.expand_path(record["target"].to_s, @transaction_root)
           scope == File.expand_path(target, @root) &&
             @run_journal.active_pass(record)&.fetch("transaction_id", nil) == transaction_id
         end
@@ -316,10 +316,20 @@ module Master
           active_pass = @run_journal.active_pass(journal)
           transaction_id = active_pass&.fetch("transaction_id")
           persisted = transaction_id && Transaction::Recovery.persisted?(root: @transaction_root, id: transaction_id)
-          return Result.ok(start_pass) unless persisted
+          unless persisted
+            if active_pass && active_pass["state"] == "delivery_failed"
+              return Result.err("delivery recovery manifest missing for #{transaction_id}", category: :delivery_failed)
+            end
+            return Result.ok(start_pass)
+          end
 
           recovery = Transaction::Recovery.recover!(root: @transaction_root, id: transaction_id, bus: @bus)
           return recovery if recovery.err?
+          if recovery.value! == :committed
+            @run_journal.pass_finish(run_id, active_pass.fetch("pass"), status: :committed,
+                                     message: "recovered committed transaction")
+            return Result.ok(active_pass.fetch("pass").to_i + 1)
+          end
           return Result.ok(start_pass) unless recovery.value!.is_a?(Hash) && recovery.value![:state] == :delivery_pending
 
           recover_pending_delivery(active_pass:, run_id:, commit: recovery.value!.fetch(:commit))
