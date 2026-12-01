@@ -280,6 +280,21 @@ module Master
           @bus&.publish("fix:child_#{state}", row.merge(run_id: @current_run_id))
         end
 
+        # Called by the wrapper after wait2 has reaped its child. If a new
+        # repair already owns the execution lock, leave reconciliation to it.
+        def reconcile_reaped_process!(pid:, scope:, spawned_at:)
+          return false unless pid.is_a?(Integer) && pid.positive?
+          return false unless Mission.dead_local_pid?(pid)
+
+          @execution_mutex.synchronize(nonblock: true) do
+            return false unless Mission.dead_local_pid?(pid)
+
+            reconcile_coordinated_runs!
+            Mission.new(root: @workspace_root, namespace: nil).release_reaped_owner!(pid:, scope:, spawned_at:)
+            true
+          end
+        end
+
         private
 
         # A writer that died between start and terminal left an open lifecycle
