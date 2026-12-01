@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require_relative "../lib/review/llm_dispatcher"
 
 class TestRepairLoopPolicy < Minitest::Test
   Rule = Struct.new(:id, :severity)
@@ -269,7 +270,9 @@ class TestRepairLoopPolicy < Minitest::Test
     repair.instance_variable_set(:@findings, [finding])
     repair.define_singleton_method(:repairable) { [] }
 
-    assert_empty repair.asked_rules
+    assert_equal ["TEST_RULE"], repair.asked_rules, "before run, every finding is still a candidate"
+    assert_equal :skipped, repair.run("sample.rb")[:status]
+    assert_empty repair.asked_rules, "run drops what it cannot attempt"
   end
 
   def test_confidence_skip_records_skipped_not_stuck
