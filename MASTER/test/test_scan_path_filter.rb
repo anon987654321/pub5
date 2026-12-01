@@ -160,7 +160,10 @@ class TestScanPathFilter < Minitest::Test
   # app/assets/builds/ is what dartsass compiles the tracked _*.scss into (SKIP_PATH_FRAGMENTS names it);
   # MASTER/data/self_findings.yml is written atomically by Operator::SelfFindings.record and its member
   # blocks are one line per finding, which is why the scanner skips it.
-  UNAUTHORED = %r{/vendor/|/fixtures/|/public/|db/schema\.rb|service-worker\.js|\.min\.|/db/structure\.sql|app/assets/builds/|MASTER/data/self_findings\.yml}
+  UNAUTHORED = Regexp.union(
+    %r{/vendor/|/fixtures/|/public/|db/schema\.rb|service-worker\.js|\.min\.|/db/structure\.sql},
+    %r{app/assets/builds/|MASTER/data/self_findings\.yml|/\.cache/}
+  )
 
   def test_no_authored_tracked_file_with_a_language_is_skipped_without_a_reason
     root = Master::REPO_ROOT

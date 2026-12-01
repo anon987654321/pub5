@@ -274,6 +274,12 @@ end
     def priority_fallback_order(models, task_type: :exploration) = models
   end
 
+  def local_router_with_remote_head
+    LocalRouter.new(%w[ollama:phi4:mini]).tap do |router|
+      router.define_singleton_method(:fallback_chain) { |**| %w[agy:auto ollama:phi4:mini] }
+    end
+  end
+
   def agent_routed_by(router)
     @agent.instance_variable_set(:@model_router, router)
     @agent
@@ -378,7 +384,8 @@ end
   end
 
   def test_master_model_respects_local_only_boundary
-    agent = agent_routed_by(LocalRouter.new(%w[ollama:phi4:mini]))
+    agent = agent_routed_by(local_router_with_remote_head)
+
     with_env = lambda do |key, value, &block|
       old = ENV[key]
       begin
@@ -391,7 +398,8 @@ end
 
     with_env.call("MASTER_MODEL", "grok-cli:auto") do
       with_env.call("MASTER_LOCAL_ONLY", "1") do
-        assert_equal "deepseek-reasoner", agent.model_for(operation: :file_write)
+        assert_equal "ollama:phi4:mini", agent.model_for(operation: :file_write),
+                     "a pin cannot take a local-only run off its local models"
       end
     end
   end
