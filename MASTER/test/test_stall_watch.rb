@@ -43,6 +43,51 @@ class TestStallWatch < Minitest::Test
     assert_equal 600, Operator::StallWatch.limit({ "MASTER_FIX_ABORT_S" => "soon" })
   end
 
+  def test_external_heartbeat_requires_fresh_owned_receipts
+    Dir.mktmpdir do |dir|
+      now = 0.0
+      wall = 1000.0
+      path = File.join(dir, "pulse.json")
+      observer = Operator::StallWatch::Heartbeat.new(
+        pid: 42, target: "RAILS", root: dir, started_at: wall,
+        clock: -> { now }, wall: -> { wall + now }, limit: 10
+      )
+      pulse = { pid: 42, host: Socket.gethostname, target: "RAILS", started_at: wall, updated_at: wall }
+
+      assert_nil observer.failure
+      now = 5.0
+      File.write(path, JSON.generate(pulse.merge(pid: 43, updated_at: wall + now)))
+      observer.observe(path)
+      now = 10.0
+      assert_match(/transition_missing/, observer.failure)
+
+      File.write(path, JSON.generate(pulse.merge(updated_at: wall + now)))
+      observer.observe(path)
+      assert_nil observer.failure
+      now = 15.0
+      observer.observe(path)
+      now = 20.0
+      assert_equal "heartbeat stopped advancing", observer.failure
+
+      File.write(path, JSON.generate(pulse.merge(target: "MASTER", updated_at: wall + now)))
+      observer.observe(path)
+      assert_equal "heartbeat stopped advancing", observer.failure
+      File.write(path, JSON.generate(pulse.merge(updated_at: wall + now)))
+      observer.observe(path)
+      assert_nil observer.failure
+    end
+  end
+
+  def test_read_only_without_a_budget_does_not_require_heartbeat
+    now = 0.0
+    observer = Operator::StallWatch::Heartbeat.new(
+      pid: 42, target: "MASTER", root: Dir.pwd, started_at: 1000.0,
+      clock: -> { now }, limit: 10, required: false
+    )
+    now = 60.0
+    assert_nil observer.failure
+  end
+
   def test_tail_reads_only_the_end_of_a_long_log
     Dir.mktmpdir do |dir|
       path = File.join(dir, "fix.log")
