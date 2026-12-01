@@ -143,7 +143,7 @@ module Operator
         end
       end
 
-      active = data[:runs].select { |row| row[:state] == "active" && row[:alive] }
+      active = data[:runs].select { |row| %w[active pending_receipt].include?(row[:state]) && row[:alive] }
       visible_runs = active.empty? ? data[:runs].last(1) : active
       if visible_runs.empty?
         journal_error = data[:read_errors][JOURNAL]
@@ -219,11 +219,15 @@ module Operator
     end
 
     def pending_receipts_for(process, runs)
-      Array(process[:queue]).filter_map do |tree|
-        next if runs.any? { |run| live_receipt_for?(run, tree, process[:pid]) }
+      queue = Array(process[:queue])
+      return [] if runs.any? { |run| queue.any? { |tree| live_receipt_for?(run, tree, process[:pid]) } }
 
-        pending_receipt(tree, process)
-      end
+      pulse = read_json("fix-live-#{process[:pid].to_i}.json")
+      target = pulse.is_a?(Hash) ? relative(pulse["target"]).split("/").first : nil
+      target = nil unless queue.include?(target) && pulse_matches_process?(pulse, process)
+      return [] if target && !@trees.empty? && !@trees.include?(target)
+
+      [pending_receipt(target || (@trees.empty? && queue.one? ? queue.first : nil), process)]
     end
 
     def live_receipt_for?(run, tree, pid)
@@ -232,10 +236,10 @@ module Operator
 
     def pending_receipt(tree, process)
       {
-        "id" => "pid-#{process[:pid]}", "state" => "active", "target" => tree,
+        "id" => "pid-#{process[:pid]}", "state" => "pending_receipt", "target" => tree || "(unconfirmed)",
         "files" => [], "max_passes" => 0, "pid" => process[:pid],
         "started_at" => "", "passes" => [], "message" => "awaiting lifecycle receipt",
-        "status_pending_receipt" => true,
+        "status_pending_receipt" => true, "process_elapsed" => process[:elapsed], "process_queue" => process[:queue],
       }
     end
 
@@ -263,7 +267,7 @@ module Operator
     end
 
     def run_state(run)
-      active = run["state"] == "active" && alive?(run["pid"])
+      active = %w[active pending_receipt].include?(run["state"]) && alive?(run["pid"])
       [active || run["state"] != "active" ? run["state"].to_s : "interrupted", active]
     end
 
@@ -382,12 +386,12 @@ module Operator
 
     # A log tail is history, not proof that the current PID is making progress.
     def heartbeat_line(runs = [])
-      run = runs.reverse.find { |entry| entry["state"] == "active" && alive?(entry["pid"]) }
+      run = runs.reverse.find { |entry| %w[active pending_receipt].include?(entry["state"]) && alive?(entry["pid"]) }
       return "no live receipt" unless run
 
       pulse = read_json("fix-live-#{run["pid"].to_i}.json")
-      if pulse && pulse["pid"].to_i == run["pid"].to_i && pulse["host"] == Socket.gethostname
-        age = @now.to_f - pulse["updated_at"].to_f
+      if pulse_matches_run?(pulse, run)
+        age = @now.to_f - pulse["updated_at"]
         return "heartbeat stale (#{age.round}s old), last phase #{pulse["phase"]}" if age > LIVE_STATUS_MAX_AGE
         if age >= 0
           count = pulse.dig("checkpoints", "verified_checkpoints").to_i
@@ -399,6 +403,33 @@ module Operator
       return "awaiting lifecycle receipt" if run["status_pending_receipt"]
 
       "live journal; no current heartbeat"
+    end
+
+    def pulse_matches_process?(pulse, process)
+      return false unless pulse.is_a?(Hash) && pulse["pid"].to_i == process[:pid].to_i && pulse["host"] == Socket.gethostname
+      return false unless pulse["started_at"].is_a?(Numeric) && pulse["updated_at"].is_a?(Numeric)
+
+      elapsed = process[:elapsed].to_s
+      match = /\A(?:(\d+)-)?(?:(\d+):)?(\d+):(\d{2})\z/.match(elapsed)
+      return false unless match
+
+      days, hours, minutes, seconds = match.captures.map(&:to_i)
+      process_started = @now.to_f - (days * 86_400 + hours * 3600 + minutes * 60 + seconds)
+      pulse["started_at"] >= process_started - 5 && pulse["started_at"] <= pulse["updated_at"] && pulse["updated_at"] <= @now.to_f
+    end
+
+    def pulse_matches_run?(pulse, run)
+      return false unless pulse.is_a?(Hash) && pulse["pid"].to_i == run["pid"].to_i && pulse["host"] == Socket.gethostname
+      return false unless pulse["updated_at"].is_a?(Numeric) && pulse["started_at"].is_a?(Numeric)
+      return false unless relative(pulse["target"]) == relative(run["target"])
+
+      if run["status_pending_receipt"]
+        return pulse_matches_process?(pulse, pid: run["pid"], elapsed: run["process_elapsed"])
+      end
+
+      pulse["run_id"] == run["id"] && pulse["updated_at"] >= Time.iso8601(run["resumed_at"] || run["started_at"]).to_f
+    rescue ArgumentError, TypeError
+      false
     end
 
     def commit_row
