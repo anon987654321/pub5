@@ -114,6 +114,23 @@ class TestFixLoopCommitter < Minitest::Test
     refute blocked?(bus)
   end
 
+  def test_a_path_an_earlier_commit_already_took_is_a_noop_not_a_crash
+    write_file("lib/ok.rb", "FOO = 1\n")
+    git = FakeGit.new([], ["lib/ok.rb"])
+    git.define_singleton_method(:commit) { |*, **| raise "git commit failed: nothing to commit, working tree clean" }
+
+    assert_equal :noop, run_committer(git, FakeBus.new, OK_MESSAGE)
+    assert_equal 0, git.pushes
+  end
+
+  def test_any_other_commit_failure_still_raises
+    write_file("lib/ok.rb", "FOO = 1\n")
+    git = FakeGit.new([], ["lib/ok.rb"])
+    git.define_singleton_method(:commit) { |*, **| raise "git commit failed: pre-commit: REFUSED" }
+
+    assert_raises(RuntimeError) { run_committer(git, FakeBus.new, OK_MESSAGE) }
+  end
+
   def test_blocks_commit_on_freeze_corruption
     write_file("lib/bad.rb", "FOO = {.freeze\n  a: 1,\n}.freeze\n")
     git = FakeGit.new([], ["lib/bad.rb"])
@@ -302,7 +319,7 @@ class TestFixLoopCommitter < Minitest::Test
     assert_equal 0, git.pushes
     event = bus.events.find { |name, _| name == "fix_loop:commit_blocked" }
     assert_equal "architecture_scope", event.last[:reason]
-    assert_equal ["unowned"], event.last[:boundaries]
+    assert_equal ["master"], event.last[:boundaries], "a MASTER path is a boundary of its own, outside the rails scope"
   end
 
   def test_architecture_scope_blocks_a_cross_boundary_commit
@@ -360,6 +377,8 @@ class TestFixLoopCommitter < Minitest::Test
   def test_house_lint_scopes_files_to_the_target_git_root
     captured = nil
     captured_root = nil
+    real = File.realpath(@dir)
+
     status = Object.new
     status.define_singleton_method(:success?) { true }
     run = lambda do |files, root:|
@@ -368,17 +387,17 @@ class TestFixLoopCommitter < Minitest::Test
       ["", "", status]
     end
 
-    Master::Fix::FixLoop::HouseLint.stub(:repository_root, ->(_root) { @dir }) do
+    Master::Fix::FixLoop::HouseLint.stub(:repository_root, ->(_root) { real }) do
       Master::Fix::FixLoop::HouseLint.stub(:run, run) do
         result = Master::Fix::FixLoop::HouseLint.findings(
-          ["app/page.rb", "../outside.rb"], root: @dir
+          ["app/page.rb", "../outside.rb"], root: real
         )
         assert_empty result
       end
     end
 
-    assert_equal [File.join(@dir, "app/page.rb")], captured
-    assert_equal @dir, captured_root
+    assert_equal [File.join(real, "app/page.rb")], captured
+    assert_equal real, captured_root
   end
 
 # The freshness check wants a recorded read of what is on disk; only the ReadFile tool made

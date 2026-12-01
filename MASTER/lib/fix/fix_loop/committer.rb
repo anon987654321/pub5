@@ -500,19 +500,36 @@ def stage_commit_mode?
           return :noop if delivered.none?
 
           paths = delivered
-          commit_scoped(with_finding_ids(message, findings, paths), paths:)
+          return :noop unless commit_unless_already_in_head(with_finding_ids(message, findings, paths), paths)
+
           push_commit!(paths)
 
+          record_delivery(paths, findings)
+          Result.ok(:committed)
+        rescue StandardError => e
+          @bus&.publish("fix_loop:commit_error", error_class: e.class.name, error_present: true)
+          raise
+        end
+
+        def record_delivery(paths, findings)
           promote_known_good(@git.head, paths)
           Master::Trace::Dmesg.status(
             "deliver0", "commit=#{@git.head} push=#{push_each? ? "ok" : "deferred"} paths=#{paths.join(", ")}"
           )
           RunLedger.record_verified_checkpoint(@git.head)
           @bus&.publish("ops:commit", operation: "commit", head: @git.head, path_count: paths.size, finding_count: Array(findings).size)
-          Result.ok(:committed)
-        rescue StandardError => e
-          @bus&.publish("fix_loop:commit_error", error_class: e.class.name, error_present: true)
-          raise
+        end
+
+        # A path an earlier commit already took leaves nothing to commit, and git exits 1: the
+        # eleventh RAILS run crashed its pass on that, with every other fix still to deliver.
+        # Only that answer is a no-op; any other refusal still raises.
+        def commit_unless_already_in_head(message, paths)
+          commit_scoped(message, paths:)
+          true
+        rescue RuntimeError => e
+          raise unless e.message.include?("nothing to commit")
+
+          false
         end
 
         def validate_paths(message, paths)
