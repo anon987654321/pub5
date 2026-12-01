@@ -422,6 +422,19 @@ end
     assert_equal 2, calls.fetch(0).fetch(:start_pass)
     assert_equal 10, calls.fetch(0).fetch(:max_passes)
     assert_equal full_files.sort, observed.fetch(0).sort
+
+    journal.define_singleton_method(:history) { |limit:| [] }
+    calls.clear
+    error = assert_raises(RuntimeError) do
+      loop.send(
+        :verify_incremental_scope,
+        Master::Result.ok("DONE: changed files clean"),
+        incremental: true, journal: { "id" => "run" }, target: @root,
+        files: partial, max_passes: 10, deadline:, budget_seconds: 60, run_id: "run"
+      )
+    end
+    assert_match(/transition_missing/, error.message)
+    assert_empty calls
   end
 
   def test_convergence_scores_rendered_and_opportunity_findings_in_same_pass
