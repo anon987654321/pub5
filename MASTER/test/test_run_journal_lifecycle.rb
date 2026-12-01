@@ -105,6 +105,37 @@ class TestRunJournalLifecycle < Minitest::Test
     end
   end
 
+  def test_plan_and_convergence_handoffs_require_an_active_run
+    Dir.mktmpdir("fix-missing-handoff") do |root|
+      bus = RecordingBus.new
+      journal = Master::Fix::RunJournal.new(root:, bus:)
+      run_id = start_journal(root, bus).fetch("id")
+      plan = { "digest" => "a" * 64 }
+      checkpoint = { "clean_streak" => 1 }
+      before = journal.history.last
+
+      error = assert_raises(RuntimeError) { journal.bind_plan("missing", plan) }
+      assert_match(/transition_missing/, error.message)
+      error = assert_raises(RuntimeError) { journal.save_convergence_state("missing", checkpoint) }
+      assert_match(/transition_missing/, error.message)
+      assert_equal before, journal.history.last
+      refute bus.events.any? { |name, _| name == "fix:plan_bound" }
+
+      journal.bind_plan(run_id, plan)
+      journal.save_convergence_state(run_id, checkpoint)
+      journal.crash(run_id, "interrupted")
+      before = journal.history.last
+      events = bus.events.count { |name, _| name == "fix:plan_bound" }
+
+      error = assert_raises(RuntimeError) { journal.bind_plan(run_id, plan.merge("digest" => "b" * 64)) }
+      assert_match(/transition_missing/, error.message)
+      error = assert_raises(RuntimeError) { journal.save_convergence_state(run_id, { "clean_streak" => 2 }) }
+      assert_match(/transition_missing/, error.message)
+      assert_equal before, journal.history.last
+      assert_equal events, bus.events.count { |name, _| name == "fix:plan_bound" }
+    end
+  end
+
   def test_unbound_convergence_is_invalidated_when_a_plan_is_bound
     Dir.mktmpdir("fix-plan-unbound") do |root|
       journal = Master::Fix::RunJournal.new(root:)
