@@ -313,6 +313,7 @@ module Master
         current_phase = :journal
         journal = @run_journal.start_or_resume(target:, files:, max_passes:, budget_seconds:)
         run_id = journal["id"]
+        RunBudget.current&.phase!("journal", target:, run_id:)
         begin_causal_trace(run_id:, target:, requested:, files:)
         @kernel.bind_fix_run(
           adapter: self, run_id:, target:, max_passes:, budget_seconds:, requested:,
@@ -343,6 +344,7 @@ module Master
 
           journal = @run_journal.start_or_resume(target:, files:, max_passes:, budget_seconds:)
           run_id = journal["id"]
+          RunBudget.current&.phase!("journal", target:, run_id:)
           begin_causal_trace(run_id:, target:, requested:, files:)
           @kernel.bind_fix_run(
             adapter: self, run_id:, target:, max_passes:, budget_seconds:, requested:,
@@ -669,6 +671,7 @@ module Master
 
       def journal_phase(run_id, name)
         @run_journal.phase_start(run_id, name)
+        RunBudget.current&.phase!(name, run_id:)
         yield.tap { @run_journal.phase_finish(run_id, name) }
       end
 
