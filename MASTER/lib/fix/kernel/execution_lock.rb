@@ -21,13 +21,15 @@ module Master
           @mutex = Mutex.new
         end
 
-        def synchronize
+        def synchronize(nonblock: false)
           @mutex.synchronize do
             directory_stat = assert_lockable_directory!
             File.open(@path, lock_open_flags, 0o600) do |file|
               validate_lock_identity!(file, directory_stat)
               assert_private_lock_mode!(file, "execution lock permissions must be private (0600 or stricter)")
-              raise IOError, "could not acquire /fix execution lock" unless file.flock(File::LOCK_EX)
+              acquired = file.flock(File::LOCK_EX | (nonblock ? File::LOCK_NB : 0))
+              return false if nonblock && !acquired
+              raise IOError, "could not acquire /fix execution lock" unless acquired
 
               begin
                 # A path or parent directory can be swapped while this process
