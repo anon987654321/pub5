@@ -81,6 +81,29 @@ class FixSupervisorTest < Minitest::Test
     end
   end
 
+  def test_dead_local_owner_is_due_before_lease_expiry
+    Dir.mktmpdir do |root|
+      mission = Master::Fix::Mission.new(root:).start!(goal: "fix #{root}", scope: root)
+      record = mission.record.merge(
+        "lease_owner" => "#{Socket.gethostname}:2147483647:deadbeefdeadbeef",
+        "lease_until" => (Time.now.utc + 300).iso8601
+      )
+      supervisor = Master::Fix::Supervisor.new(root:, target: root, fix_loop: Object.new)
+
+      assert Master::Fix::Mission.lease_reclaimable?(record)
+      assert supervisor.send(:due_for_target?, record)
+      refute Master::Fix::Mission.lease_reclaimable?(record.merge("lease_owner" => "other-host:2147483647:deadbeefdeadbeef"))
+      refute Master::Fix::Mission.lease_reclaimable?(record.merge("lease_owner" => Master::Fix::Mission.instance_id))
+      refute Master::Fix::Mission.lease_reclaimable?(record.merge("lease_owner" => "#{Socket.gethostname}:bad:token"))
+      refute Master::Fix::Mission.lease_reclaimable?(record.merge("state" => "completed"))
+
+      File.write(File.join(root, ".master", "mission.json"), JSON.generate(record))
+      resumed = Master::Fix::Mission.new(root:).start_or_resume!(goal: "fix #{root}", scope: root)
+      assert_equal mission.id, resumed.id
+      assert_equal Master::Fix::Mission.instance_id, resumed.record.fetch("lease_owner")
+    end
+  end
+
   def test_expired_running_lease_is_reclaimable
     Dir.mktmpdir do |root|
       mission = Master::Fix::Mission.new(root:).start!(goal: "fix #{root}", scope: root)
