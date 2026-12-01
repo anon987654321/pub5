@@ -262,6 +262,7 @@ begin
   # The run has its own process group, so the terminal is not its to use: a read of an
   # inherited tty stdin stops it with SIGTTIN, and an unreported stop leaves this wrapper
   # waiting forever (a /fix RAILS sat stopped 40 minutes after its run ended, 2026-11-26).
+  spawned_at = Time.now.to_f
   pid = Process.spawn(env, File.join(MASTER, "bin", "master"), "/fix", tree, *passthrough, chdir: ROOT,
                       in: File::NULL, out: [log, "w"], err: [:child, :out], pgroup: true)
 # A TERM or INT aimed at the wrapper must reach the whole run, grandchildren and their MCP
@@ -276,18 +277,14 @@ stop_run = lambda do
   Process.kill("CONT", -pid) rescue nil
 end
 %w[TERM INT HUP].each { |sig| trap(sig) { stop_run.call } }
-# Ends the run when the pulse reports a stall past the limit, instead of waiting out hours.
-stalled = false
-watcher = Thread.new do
-  loop do
-    sleep 15
-    next unless Operator::StallWatch.abort?(Operator::StallWatch.tail(log))
-
-    stalled = true
-    stop_run.call
-    break
-  end
-end
+# Observe only this child and poll in the wait loop, never signal a reaped PID
+# from a separate watcher thread. Read-only modes may not create a run budget.
+heartbeat = Operator::StallWatch::Heartbeat.new(
+  pid:, target: tree, root: ROOT, started_at: spawned_at, required: write_authorized
+)
+pulse_path = File.join(File.dirname(log), "fix-live-#{pid}.json")
+stalled = nil
+next_watch = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 loop do
   status = Process.wait2(pid, Process::WNOHANG | Process::WUNTRACED)&.last
   if status&.stopped?
@@ -298,15 +295,26 @@ loop do
   end
   break if status
 
-  if term_sent_at && Process.clock_gettime(Process::CLOCK_MONOTONIC) - term_sent_at > KILL_AFTER_S
+  now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  if !term_sent_at && !stalled && now >= next_watch
+    next_watch = now + [15, Operator::StallWatch.limit].min
+    heartbeat.observe(pulse_path)
+    stalled = heartbeat.failure
+    stalled ||= "run reported a sustained stall" if Operator::StallWatch.abort?(Operator::StallWatch.tail(log))
+    if stalled
+      warn "fix-here: #{stalled}; terminating owned process group #{pid}"
+      stop_run.call
+    end
+  end
+
+  if term_sent_at && now - term_sent_at > KILL_AFTER_S
     Process.kill("KILL", -pid) rescue nil
     term_sent_at = nil
   end
   sleep 1
 end
-watcher.kill
 if stalled
-  warn "fix-here: stopped, the run reported no file attempted for over #{Operator::StallWatch.limit / 60} minutes (MASTER_FIX_ABORT_S). Log: #{log}"
+  warn "fix-here: stopped, #{stalled}. Log: #{log}"
   exit 75
 end
 ensure
