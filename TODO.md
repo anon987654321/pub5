@@ -541,3 +541,12 @@ unknown passes and duplicate completion; pending Git delivery can still
 advance to committed. Added a regression and corrected mission-link test to
 assert the persisted JSON ledger instead of its in-memory payload. Runtime
 NOT_RUN; end-to-end transition supervision remains open.
+
+2026-12-01: Plan binding and convergence checkpoints now reject missing or
+non-active run receipts as `transition_missing` before mutation or publication
+of a plan-bound event. Regression covers missing and crashed runs, unchanged
+journal state and positive/negative event publication. Source and regression
+commits `30b4070`, `02cae72`, `e534134` read back from main. Runtime NOT_RUN:
+local Git DNS fails, old Vercel snapshot is missing, and new sandbox creation
+returns HTTP 402 for snapshot-storage quota. No billing, credentials or vm23
+changes. Keep transition supervision and acceptance open.
