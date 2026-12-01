@@ -2116,12 +2116,16 @@ module Master
         end
 
         def active_pass(run)
-          Array(run["passes"]).reverse.find { |row| %w[active delivery_failed].include?(row["state"].to_s) }
+          latest_pass_receipts(run).find { |row| %w[active delivery_failed].include?(row["state"].to_s) }
         end
 
         def next_pass(run)
-          completed = Array(run["passes"]).reject { |row| row["state"].to_s == "active" }
+          completed = latest_pass_receipts(run).reject { |row| %w[active delivery_failed].include?(row["state"].to_s) }
           completed.map { |row| row["pass"].to_i }.max.to_i + 1
+        end
+
+        private def latest_pass_receipts(run)
+          Array(run["passes"]).reverse.uniq { |row| row["pass"].to_i }
         end
 
         def remaining_seconds(run_id)
