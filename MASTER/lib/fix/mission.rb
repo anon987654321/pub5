@@ -589,33 +589,40 @@ module Master
       private
 
       def mission_live?(record)
-        return false unless record["state"].to_s == "running"
-        return false if lease_expired?(record)
-
-        owner = record["lease_owner"].to_s
-        return true if owner.empty?
-        return true unless owner.start_with?("#{Socket.gethostname}:")
-
-        pid = owner.split(":", 3)[1].to_i
-        return true if record["lease_owner"].to_s == self.class.instance_id
-        return false if pid <= 0
-
-        process_alive?(pid)
+        record["state"].to_s == "running" && !self.class.lease_reclaimable?(record)
       end
 
-      def process_alive?(pid)
-        Process.kill(0, pid.to_i)
-        true
-      rescue Errno::ESRCH
+      # An unexpired remote or unverifiable lease remains owned. A positively
+      # identified dead local process need not consume the remaining lease.
+      def self.lease_reclaimable?(record, now: Time.now.utc)
+        return false unless record["state"].to_s == "running"
+
+        deadline = record["lease_until"].to_s
+        return true if deadline.empty?
+        begin
+          return true if Time.iso8601(deadline) <= now
+        rescue ArgumentError
+          return true
+        end
+
+        host, pid_text, token = record["lease_owner"].to_s.split(":", 3)
+        return false unless host == Socket.gethostname && token && !token.empty?
+
+        pid = Integer(pid_text, exception: false)
+        return false unless pid&.positive?
+
+        Process.kill(0, pid)
         false
-      rescue Errno::EPERM
+      rescue Errno::ESRCH
         true
+      rescue Errno::EPERM, RangeError
+        false
       end
 
       def claim_unlocked!
         if @record["state"] == "running" &&
            @record["lease_owner"].to_s != self.class.instance_id &&
-           !lease_expired?(@record) && mission_live?(@record)
+           mission_live?(@record)
           raise "mission already leased by pid=#{@record["lease_owner"]}"
         end
 
@@ -629,15 +636,6 @@ module Master
         @record["wake_reason"] = nil
         @record["lease_owner"] = self.class.instance_id
         @record["lease_until"] = (Time.now.utc + LEASE_SECONDS).iso8601
-      end
-
-      def lease_expired?(record)
-        value = record["lease_until"]
-        return true if value.to_s.empty?
-
-        Time.iso8601(value.to_s) <= Time.now.utc
-      rescue ArgumentError
-        true
       end
 
       public
@@ -808,7 +806,7 @@ module Master
           load_current_unlocked!
           return false unless @record && @record["id"] == id.to_s
           return false unless RESUMABLE_STATES.include?(@record["state"].to_s)
-          return false if @record["state"].to_s == "running" && !lease_expired?(@record)
+          return false if @record["state"].to_s == "running" && !self.class.lease_reclaimable?(@record)
 
           @record["state"] = "blocked"
           @record["wake_reason"] = reason.to_s[0, 240]
