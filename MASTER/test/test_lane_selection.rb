@@ -107,9 +107,10 @@ class TestLaneSelection < Minitest::Test
   def test_default_repair_tier_keeps_replicate_gpt_first_and_subscription_clis_as_fallbacks
     tier = Selection.tier("default")
 
-    assert_equal "replicate:openai/gpt-5.2", tier.first
-    assert_equal "replicate:anthropic/claude-opus-5.5", tier[1]
-    assert_equal GLM_FLASH, tier[2]
+    assert_equal CLAUDE_CLI, tier.first
+    assert_equal GLM_FLASH, tier[1]
+    assert_operator tier.index(CLAUDE_CLI), :<, tier.index("replicate:openai/gpt-5.2")
+    assert_operator tier.index("replicate:openai/gpt-5.2"), :<, tier.index("replicate:anthropic/claude-opus-5.5")
     assert_includes tier, GROK
     assert_operator tier.index(GROK), :<, tier.index(NEMOTRON)
   end
@@ -220,31 +221,30 @@ class TestLaneSelection < Minitest::Test
 
   def test_the_real_default_tier_keeps_replicate_first_and_subscriptions_as_fallbacks
     tier = Selection.tier("default")
-    assert_equal "replicate:openai/gpt-5.2", tier.first
-    assert_equal "replicate:openai/gpt-5.2", Selection.first_live(tier),
-                 "the configured Replicate primary leads when its lane is not parked"
-    assert_equal "replicate:anthropic/claude-opus-5.5", tier[1]
-    assert_equal GLM_FLASH, tier[2]
+    assert_equal CLAUDE_CLI, tier.first
+    assert_equal CLAUDE_CLI, Selection.first_live(tier),
+                 "the configured claude-cli primary leads when its lane is not parked"
+    assert_equal GLM_FLASH, tier[1]
     assert_includes tier, GROK
     assert_operator tier.index(GROK), :<, tier.index(NEMOTRON)
 
     Quota.note(GROK, RATE_LIMIT_REPLY)
-    assert_equal "replicate:openai/gpt-5.2", Selection.first_live(tier),
+    assert_equal CLAUDE_CLI, Selection.first_live(tier),
                  "a later CLI quota does not change the declared primary"
     ordered = Selection.order(tier)
     kinds = ordered.map { |id| Selection.kind(id) }
     assert_equal kinds.sort_by { |k| Selection::KIND_RANK.fetch(k) }, kinds, "remote, then local, then free"
 
     primary = Selection.tier("primary")
-    assert_equal "replicate:openai/gpt-5.2", primary.first
-    assert_equal "replicate:anthropic/claude-opus-5.5", primary[1]
-    assert_equal GLM_FLASH, primary[2], "GLM is the next provider fallback"
+    assert_equal CLAUDE_CLI, primary.first
+    assert_equal GLM_FLASH, primary[1], "GLM is the next provider fallback"
   end
 
   def test_task_tier_order_is_not_replaced_by_the_global_default_order
     fast = Selection.tier("fast")
 
-    assert_equal ANTHROPIC_SONNET, fast.first
+    assert_equal GLM_FLASH, fast.first
+    assert_includes fast, ANTHROPIC_SONNET
     assert_equal [ANTHROPIC_SONNET, ANTHROPIC_OPUS],
                  Selection.ranked_order([ANTHROPIC_SONNET, ANTHROPIC_OPUS])
   end
@@ -332,7 +332,7 @@ class TestLaneSelection < Minitest::Test
   end
 
   def test_remote_lanes_keep_the_declared_catalogue_order_ahead_of_local_and_free
-    assert_equal [ANTHROPIC_OPUS, DEEPSEEK, AGY, GROK, LOCAL, NEMOTRON],
+    assert_equal [DEEPSEEK, AGY, GROK, ANTHROPIC_OPUS, LOCAL, NEMOTRON],
                  Selection.order([NEMOTRON, DEEPSEEK, AGY, GROK, LOCAL, ANTHROPIC_OPUS])
   end
 
@@ -351,17 +351,21 @@ class TestLaneSelection < Minitest::Test
   end
 
   def test_the_boot_choice_is_the_first_live_lane_and_names_its_source
-    assert_equal [GLM_FLASH, "availability"], Selection.boot_choice(env: {}, saved: nil, alive: ALL)
+    assert_equal [CLAUDE_CLI, "availability"], Selection.boot_choice(env: {}, saved: nil, alive: ALL)
     assert_equal [AGY, "MASTER_MODEL"], Selection.boot_choice(env: { "MASTER_MODEL" => AGY }, saved: nil, alive: ALL)
 
     sonnet = ANTHROPIC_SONNET
     assert_equal [sonnet, "saved preference"], Selection.boot_choice(env: {}, saved: sonnet, alive: ALL)
-    assert_equal [GLM_FLASH, "availability"], Selection.boot_choice(env: {}, saved: NEMOTRON, alive: ALL),
+    assert_equal [CLAUDE_CLI, "availability"], Selection.boot_choice(env: {}, saved: NEMOTRON, alive: ALL),
                  "the saved free preference cannot displace the configured remote primary"
 
+    Quota.note(CLAUDE_CLI, GLM_REPLY)
+    assert_equal [GLM_FLASH, "availability"], Selection.boot_choice(env: {}, saved: nil, alive: ALL),
+                 "a spent claude-cli plan falls to the next configured route"
+
     Quota.note(GLM_FLASH, GLM_REPLY)
-    assert_equal ["zai-cli:auto", "availability"],
-                 Selection.boot_choice(env: {}, saved: sonnet, alive: ALL),
+    assert_equal ["ollama_cloud:deepseek-v4.1-flash", "availability"],
+                 Selection.boot_choice(env: {}, saved: nil, alive: ALL),
                  "the next configured live GLM route follows the quota-dead primary"
   end
 
@@ -846,10 +850,10 @@ class TestLaneSelection < Minitest::Test
     Selection.watch_free_class!
     Selection.note_provider_outcome(ANTHROPIC_OPUS, :success, alive: ALL)
     Selection.suspend_free_floor!(ANTHROPIC_OPUS)
-    assert_equal [DEEPSEEK, GROK, LOCAL, NEMOTRON], Selection.order(mixed),
-                 "free and local stay in the list, never-modelless keeps them, and remote order is declared"
-    assert_equal [LOCAL, NEMOTRON], Selection.order([NEMOTRON, LOCAL]),
-                 "with no remote left, the floor keeps its own order"
+    assert_equal [DEEPSEEK, GROK, NEMOTRON, LOCAL], Selection.order(mixed),
+                 "free and local stay in the list at one rank behind remote, each keeping its given order"
+    assert_equal [NEMOTRON, LOCAL], Selection.order([NEMOTRON, LOCAL]),
+                 "with no remote left, the floor keeps its given order"
     assert_equal [NEMOTRON, LOCAL, DEEPSEEK, GROK], Selection.order(mixed, free_last: false),
                  "a free-on-purpose route keeps its given order, never demoted"
   ensure
