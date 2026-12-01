@@ -127,7 +127,7 @@ class TestFixStatus < Minitest::Test
       payload = status.payload
       row = payload[:runs].last
 
-      assert_equal "active", row[:state]
+      assert_equal "pending_receipt", row[:state]
       assert_equal Process.pid, row[:pid]
       assert_equal "awaiting lifecycle receipt", row[:message]
       assert_equal "awaiting lifecycle receipt", payload[:heartbeat]
@@ -138,7 +138,7 @@ class TestFixStatus < Minitest::Test
     now = Time.now
     process = { pid: Process.pid, elapsed: "01:01", queue: ["RAILS"] }
     pulse = { pid: Process.pid, host: Socket.gethostname, target: "RAILS", phase: "regression baseline",
-              updated_at: now.to_f - 10, phase_elapsed_s: 51, elapsed_s: 61, child_pid: 123,
+              started_at: now.to_f - 61, updated_at: now.to_f - 10, phase_elapsed_s: 51, elapsed_s: 61, child_pid: 123,
               last_output_age_s: 8, checkpoints: { verified_checkpoints: 0 } }
     write("fix-live-#{Process.pid}.json", JSON.generate(pulse))
     status = Operator::FixStatus.new(root: @root, now:)
@@ -146,10 +146,47 @@ class TestFixStatus < Minitest::Test
       assert_includes status.payload[:heartbeat], "phase=regression baseline"
       assert_includes status.payload[:heartbeat], "checkpoints=0"
       assert_includes status.payload[:heartbeat], "child=123"
+      pulse[:target] = "MASTER"
+      write("fix-live-#{Process.pid}.json", JSON.generate(pulse))
+      assert_equal "awaiting lifecycle receipt", status.payload[:heartbeat]
+      pulse[:target] = "RAILS"
+      pulse[:started_at] = now.to_f - 360
       pulse[:updated_at] = now.to_f - 300
       write("fix-live-#{Process.pid}.json", JSON.generate(pulse))
+      assert_equal "awaiting lifecycle receipt", status.payload[:heartbeat], "reused PID must reject old pulse"
+      process[:elapsed] = "06:00"
       assert_includes status.payload[:heartbeat], "heartbeat stale"
     end
+  end
+
+  def test_queued_trees_are_not_synthetic_active_runs
+    write("fix_runs.json", JSON.generate("runs" => [run_record("RAILS")]))
+    status = Operator::FixStatus.new(root: @root)
+    process = { pid: Process.pid, elapsed: "01:00", queue: %w[RAILS STUDIO BIZ] }
+
+    status.stub(:processes, [process]) do
+      assert_equal ["RAILS"], status.payload[:runs].map { |row| row[:tree] }
+    end
+  end
+
+  def test_heartbeat_requires_exact_run_and_target
+    now = Time.now
+    run = run_record("RAILS").merge("started_at" => (now - 60).utc.iso8601)
+    write("fix_runs.json", JSON.generate("runs" => [run]))
+    pulse = { pid: Process.pid, host: Socket.gethostname, target: "RAILS",
+              run_id: "old-run", started_at: now.to_f - 60, updated_at: now.to_f - 1,
+              phase: "proof" }
+    name = "fix-live-#{Process.pid}.json"
+    status = Operator::FixStatus.new(root: @root, now:)
+
+    write(name, JSON.generate(pulse))
+    assert_equal "live journal; no current heartbeat", status.payload[:heartbeat]
+    pulse[:run_id] = run.fetch("id")
+    write(name, JSON.generate(pulse))
+    assert_includes status.payload[:heartbeat], "phase=proof"
+    pulse[:target] = "STUDIO"
+    write(name, JSON.generate(pulse))
+    assert_equal "live journal; no current heartbeat", status.payload[:heartbeat]
   end
 
   def test_status_exposes_terminal_reason_and_bounded_convergence_receipt
