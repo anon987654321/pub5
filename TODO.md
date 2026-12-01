@@ -606,3 +606,21 @@ child: 1 run, 10 assertions, 0 failures/errors. Commits `f2a392f`, `c04e778`,
 This enables earlier reclamation by an existing scheduler; it does not itself
 clear a dead child's lease at wrapper exit or prove transaction rollback.
 External terminal reconciliation and integrated recovery acceptance remain open.
+
+2026-12-01: Bounded recovery sweep: interrupted delivery respects --no-publish;
+fresh invocations retain pending-pass identity; unresolved stranded transactions
+stop new repair before corpus collection, with matching delivery left for its
+journal-owned recovery. Missing delivery manifests fail closed, and committed
+recovery manifests are retained until the journal acknowledges the commit.
+Latest per-pass receipts supersede earlier attempts; delivery_failed no longer
+counts as completed. Regression fixtures added for these boundaries, including
+corrupt stranded state and retained transaction manifests. Source/test commits
+`e8f52dc`, `6848832`, `b4ce499`, `ae4a020`, `0a36754`, `9791f61`, `b7274ba`,
+`75167a8`, `a39f2bb`, `0619824`, `cf68738`, `3f3ad04`, `8a4a63f`, `ba9f832`,
+`22f9404`, `7b5397b`; current versions of all 11 affected files read back.
+Isolated Ruby 3.3.8 pass-projection smoke (transcribed methods): 3 tests,
+9 assertions, zero failures/errors. `git ls-remote` still fails DNS resolution;
+full repository and process-boundary fixtures NOT_RUN. External terminal
+reconciliation, immediate abandoned-lease release, normal-pass commit/receipt
+crash-window acceptance and product TODOs remain open. No unchecked item was
+closed on partial evidence; no production operation or external model call.
