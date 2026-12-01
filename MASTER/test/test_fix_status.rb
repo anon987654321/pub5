@@ -146,6 +146,10 @@ class TestFixStatus < Minitest::Test
       assert_includes status.payload[:heartbeat], "phase=regression baseline"
       assert_includes status.payload[:heartbeat], "checkpoints=0"
       assert_includes status.payload[:heartbeat], "child=123"
+      pulse[:run_id] = "previous-run"
+      write("fix-live-#{Process.pid}.json", JSON.generate(pulse))
+      assert_equal "awaiting lifecycle receipt", status.payload[:heartbeat]
+      pulse.delete(:run_id)
       pulse[:target] = "MASTER"
       write("fix-live-#{Process.pid}.json", JSON.generate(pulse))
       assert_equal "awaiting lifecycle receipt", status.payload[:heartbeat]
