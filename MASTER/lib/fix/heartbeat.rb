@@ -100,7 +100,7 @@ module Master
         return if record["origin"].to_s == "backlog"
         return unless %w[running waiting].include?(record["state"].to_s)
 
-        expired = record["state"].to_s == "running" && lease_expired?(record)
+        expired = Mission.lease_reclaimable?(record)
         due = record["state"].to_s == "waiting" && due?(record)
         return unless expired || due
 
@@ -126,15 +126,6 @@ module Master
         return true if wake.to_s.empty?
 
         Time.iso8601(wake.to_s) <= Time.now.utc
-      rescue ArgumentError
-        true
-      end
-
-      def lease_expired?(record)
-        value = record["lease_until"]
-        return true if value.to_s.empty?
-
-        Time.iso8601(value.to_s) <= Time.now.utc
       rescue ArgumentError
         true
       end
