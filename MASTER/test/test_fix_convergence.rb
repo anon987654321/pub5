@@ -2776,6 +2776,42 @@ end
     saved.nil? ? ENV.delete("MASTER_FIX_STRUCTURAL") : ENV["MASTER_FIX_STRUCTURAL"] = saved
   end
 
+  def test_plan_binding_requires_durable_receipt
+    loop = Master::Fix::FixLoop.allocate
+    journal = Object.new
+    journal.define_singleton_method(:bind_plan) { |*| nil }
+    loop.instance_variable_set(:@run_journal, journal)
+    record = {}
+
+    error = assert_raises(RuntimeError) do
+      loop.send(:bind_fix_plan!, record, "missing", {})
+    end
+
+    assert_match(/transition_missing/, error.message)
+    assert_empty record
+  end
+
+  def test_plan_refresh_failure_cannot_be_reported_as_unchanged
+    loop = Master::Fix::FixLoop.allocate
+    collector = Object.new
+    collector.define_singleton_method(:collect) { |_| raise IOError, "inventory unavailable" }
+    loop.instance_variable_set(:@file_collector, collector)
+    runner = Object.new
+    failures = []
+    runner.define_singleton_method(:plan_refresh_failed!) { |error| failures << error }
+    loop.instance_variable_set(:@pass_runner, runner)
+    loop.instance_variable_set(:@bus, @bus)
+
+    error = assert_raises(IOError) do
+      loop.send(:refresh_fix_plan!, target: @root, files: [], max_passes: 1,
+                budget_seconds: 60, run_id: "r1")
+    end
+
+    assert_equal "inventory unavailable", error.message
+    assert_equal [error], failures
+    assert_includes @bus.names, "fix_loop:plan_refresh_failed"
+  end
+
   def test_structure_checkpoint_keeps_the_original_journal_run_id
     target = File.join(@root, "RAILS")
     loop = Master::Fix::FixLoop.allocate
