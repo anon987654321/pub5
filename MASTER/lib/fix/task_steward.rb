@@ -162,19 +162,10 @@ module Master
       end
 
       def due?(record)
-        return true if record["state"].to_s == "running" && lease_expired?(record)
+        return true if record["state"].to_s == "running" && Mission.lease_reclaimable?(record)
         return false unless record["state"].to_s == "waiting"
 
         wake = record["next_wake_at"]
-        return true if wake.to_s.empty?
-
-        Time.iso8601(wake.to_s) <= Time.now.utc
-      rescue ArgumentError
-        true
-      end
-
-      def lease_expired?(record)
-        wake = record["lease_until"]
         return true if wake.to_s.empty?
 
         Time.iso8601(wake.to_s) <= Time.now.utc
@@ -272,7 +263,7 @@ module Master
         owner = record["lease_owner"].to_s
         return false if owner.empty? || owner == Mission.instance_id
 
-        !lease_expired?(record)
+        !Mission.lease_reclaimable?(record)
       end
 
       def result_ok?(result)
