@@ -164,6 +164,16 @@ module Master
 
       # One model attempt reached an end: stamped for the finish window, and the
       # first one starts the no-yield clock.
+      # A model fix landed: the no-yield clock and its attempt count start over.
+      def model_fixed
+        attempted do
+          count_fix(:ok)
+          @model_ok += 1
+          @last_yield_at = @clock.call
+          @attempts_at_yield = @model_ok + @rejected + @errored
+        end
+      end
+
       def attempted
         yield
         @first_attempt_at ||= @clock.call
@@ -188,13 +198,18 @@ module Master
         Master::Io::LaneSelection.suspend_free_floor!(live)
       end
 
+      # Measured from the last applied fix, not from the run's start: one early fix
+      # once disarmed this for good, and a run whose lanes were all spent kept
+      # failing for 4.8 hours.
       def no_yield(now)
-        attempts = @model_ok + @rejected + @errored
+        since = @last_yield_at || @first_attempt_at
+        attempts = @model_ok + @rejected + @errored - @attempts_at_yield.to_i
         minimum = Integer(ENV.fetch("MASTER_FIX_NOYIELD_ATTEMPTS", NOYIELD_ATTEMPTS.to_s), exception: false) || NOYIELD_ATTEMPTS
         limit = Integer(ENV.fetch("MASTER_FIX_NOYIELD_S", NOYIELD_SECONDS.to_s), exception: false) || NOYIELD_SECONDS
-        return unless @model_ok.zero? && attempts >= minimum && @first_attempt_at && now - @first_attempt_at >= limit
+        return unless since && attempts >= minimum && now - since >= limit
 
-        { line: "fix0: STALLED no yield: 0 fixed after #{((now - @first_attempt_at) / 60).floor}m, #{attempts} attempts",
+        what = @model_ok.zero? ? "0 fixed" : "no fix"
+        { line: "fix0: STALLED no yield: #{what} after #{((now - since) / 60).floor}m, #{attempts} attempts",
           skippable: false, abort: true }
       end
 
@@ -294,7 +309,7 @@ module Master
         when "fix_loop:model_wait" then @waited_at = @clock.call
         when "fix_loop:rule_result", "repair_loop:pass" then ruled(payload)
         when "fix_loop:skip_breakdown" then skipped(payload)
-        when "repair_loop:fix_applied" then attempted { count_fix(:ok); @model_ok += 1 }
+        when "repair_loop:fix_applied" then model_fixed
         when "fix_loop:ast_fixed" then count_fix(:ok)
         when "repair_loop:fix_rejected" then count_fix(:failed)
         when "repair_loop:proposal_rejected" then attempted { @rejected += 1; @pass_rejected += 1 }

@@ -97,6 +97,25 @@ class TestFixWatchdog < Minitest::Test
     refute p.stall(@now)&.fetch(:abort, nil)
   end
 
+  # One early fix must not disarm the stop: a run whose lanes were all spent kept failing for 4.8 hours.
+  def test_an_early_fix_does_not_hide_a_long_dead_stretch_after_it
+    p = pulse
+    @now = 10.0
+    p.observe("repair_loop:fix_applied", file: "a.rb")
+    10.times do |i|
+      @now = 100.0 + (i * 60)
+      p.observe("repair_loop:proposal_rejected", reason: "offline")
+    end
+
+    @now = 1000.0
+    refute p.stall(@now)&.fetch(:abort, nil), "under twenty minutes since the fix"
+
+    @now = 1300.0
+    stalled = p.stall(@now)
+    assert_match(/no yield: no fix after 21m, 10 attempts/, stalled[:line])
+    assert stalled[:abort]
+  end
+
   def test_the_thresholds_are_configurable
     ENV["MASTER_FIX_NOYIELD_S"] = "60"
     ENV["MASTER_FIX_NOYIELD_ATTEMPTS"] = "2"
