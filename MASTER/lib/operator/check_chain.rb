@@ -286,7 +286,7 @@ module Operator
       raise "check baseline fingerprint: git diff failed" unless diff_status.success?
 
       untracked, untracked_status = Master::Io::Exec.capture2(
-        "git", "ls-files", "--others", "--exclude-standard", "-z", chdir: root
+        "git", "ls-files", "--others", "--exclude-standard", "-z", "--", *inputs, chdir: root
       )
       raise "check baseline fingerprint: git ls-files failed" unless untracked_status.success?
 
