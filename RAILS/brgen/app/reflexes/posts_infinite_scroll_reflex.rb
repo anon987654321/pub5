@@ -8,6 +8,7 @@ class PostsInfiniteScrollReflex < Shared::InfiniteScrollReflex
   def scope
     scope = Post.sorted_lane(element.dataset["sort"], viewer: Current.user)
     scope = Post.visible_to(Current.user).merge(scope)
+    scope = Brgen::HomeFeed.exclude_blocked(scope, Current.user)
     scope = scope.includes(:user, :community, :votes)
     # The card partial reads image and images per line; the index scope carries
     # both preloads, and an appended page pays them per post instead.
