@@ -124,7 +124,7 @@ module Master
 
           def materially_distinct(lines)
             lines.each_with_object([]) do |line, selected|
-              next if selected.any? { |kept| text_overlap(line, kept) >= SIMILARITY_THRESHOLD }
+              next if selected.any? { |kept| near_duplicate?(line, kept) }
 
               selected << line
             end
@@ -159,12 +159,31 @@ module Master
               next false unless proposed?(finding)
 
               location, repair = repair_key(finding)
-              seen = repairs[location.downcase]
-              next false if seen.any? { |kept| kept.casecmp?(repair) || text_overlap(kept, repair) >= SIMILARITY_THRESHOLD }
+              seen = repairs[location]
+              next false if seen.any? { |kept| near_duplicate?(kept, repair) }
 
               seen << repair
               true
             end
+          end
+
+          # Lexical overlap is only a conservative paraphrase heuristic.
+          # Preserve opposing actions, numeric changes, code literals, operators,
+          # and reversed operand order even when their prose overlaps heavily.
+          def near_duplicate?(one, other)
+            return true if one == other
+            return false unless contrast_signature(one) == contrast_signature(other)
+
+            first = one.scan(/\w+/)
+            second = other.scan(/\w+/)
+            return false if first.sort == second.sort && first != second
+            return false if first.map(&:downcase) == second.map(&:downcase) && first != second
+
+            text_overlap(one, other) >= SIMILARITY_THRESHOLD
+          end
+
+          def contrast_signature(text)
+            text.scan(/\b(?:not|no|never|without|except|unless|enable|disable|allow|deny|accept|reject|remove|retain|before|after|increase|decrease|public|private|synchronous|asynchronous)\b|\b\d+(?:\.\d+)?\b|\x60[^\x60]+\x60|(?:===|!==|==|!=|<=|>=|&&|\|\||=>|->|[<>])/i)
           end
 
           # Jaccard-ish overlap normalized by the larger side, so a long idea
