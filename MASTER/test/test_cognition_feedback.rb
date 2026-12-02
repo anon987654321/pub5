@@ -73,6 +73,25 @@ class TestCognitionFeedback < Minitest::Test
     assert_equal 1, @mind.predict_outcome(context: "target=MASTER", action: "/fix")[:successes]
   end
 
+  def test_replayed_and_unverified_terminal_events_do_not_distort_capability_statistics
+    payload = fix_payload(state: "done", run_id: "verified-run", target: "MASTER", prior: 0.3)
+    @mind.observe(event: "fix_loop:terminal", payload: { capability: "code_repair", ok: false })
+    @mind.send(:capture_fix_outcome, payload)
+    @mind.send(:capture_fix_outcome, payload)
+    alias_source = payload[:outcome_receipt].merge(source: ".master/receipts/./convergence-verified-run.json")
+    @mind.send(:capture_fix_outcome, payload.merge(outcome_receipt: alias_source))
+    @mind.send(:capture_fix_outcome, fix_payload(state: "blocked", run_id: "blocked-run", target: "MASTER"))
+
+    stats = Master::Cognition::SelfModel.new.performance(@mind.snapshot.fetch("self_model"), capability: "code_repair")
+    assert_equal 1, stats[:attempts]
+    assert_equal 1, stats[:successes]
+    assert_equal 0, stats[:failures]
+    assert_in_delta 0.49, stats[:brier_score], 0.001
+    prediction = @mind.predict_outcome(context: "target=MASTER", action: "/fix")
+    assert_equal 1, prediction[:samples]
+    assert_equal 1, prediction[:inconclusive]
+  end
+
   def test_a_receipt_for_another_run_or_state_teaches_nothing
     payload = fix_payload(state: "done", run_id: "run-1", target: "MASTER")
 
