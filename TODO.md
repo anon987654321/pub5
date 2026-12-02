@@ -766,3 +766,13 @@ with real temporary Git repositories and diffs, stubbed Exec wrapper:
 4 tests, 15 assertions, zero failures/errors. Full suite NOT_RUN (GitHub DNS
 resolution failed); caller graph remains lexical and bounded, not complete.
 No TODO checkbox closed without canonical acceptance evidence.
+
+2026-12-02: Brgen feed boundary sweep: infinite-scroll post pages now use
+the same blocked-author exclusion as the initial page. Regression fixtures
+cover pagination blocks and cold-start exclusion of blocked authors, removed
+posts, private communities and posts from another city. Source/test commits
+`3651adf`, `4389b58`, `5ad9ee9`, `98116d2`; convergence evidence updated
+in `9ac0c7e`. Repository suite NOT_RUN: local GitHub DNS resolution fails,
+Rails gems are absent, and the existing Vercel sandbox is stopped without
+persistence. No TODO checkbox closed without acceptance. No vm23 operation
+or external model request.
