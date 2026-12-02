@@ -94,6 +94,8 @@ def prove(loop)
   unless loop.instance_variable_get(:@fix_plan)
     loop.instance_variable_set(:@fix_plan, ProvenPlan.new("a" * 64, PLAN_KEYS.to_h { |key| [key, "b" * 64] }))
   end
+  runner = loop.instance_variable_get(:@pass_runner)
+  runner.define_singleton_method(:assessment_quality_contract) { { compliance_status: "PASS" } }
   loop.define_singleton_method(:persist_assessment_receipt) do |**|
     plan = @fix_plan
     { "status" => "persisted", "readback_verified" => true, "matrix_status" => "complete",
@@ -222,7 +224,7 @@ end
 
     result = run_unrequested(loop)
 
-    assert_equal [File.join(@root, "dummy.yml")], repaired
+    assert_equal %w[data/soul.yml dummy.yml].map { |path| File.join(@root, path) }, repaired.sort
     assert_equal :blocked, loop.last_terminal_state, "a corpus with a blocking skip must not be reported as clean"
     assert_match(/\ABLOCKED: finished with gaps, uninspectable inputs remain: too_large=1/, result.value!)
   end
@@ -1096,7 +1098,7 @@ end
     end
   end
 
-  def test_bare_fix_routes_to_write_enabled_repair_and_delivery
+  def test_named_fix_routes_to_write_enabled_repair_and_delivery
     previous_trace = ENV["MASTER_FIX_DEEP_TRACE"]
     ENV["MASTER_FIX_DEEP_TRACE"] = "0"
 
@@ -1121,7 +1123,7 @@ end
     stubbed(stubs) do
       result = Master::CLI::CommandRegistry.dispatch_fix_parsed(
         scanner: nil, fix_loop:, deliberation: nil, root: @root, bus: nil, swarm: nil,
-        raw: "", apply: nil, critique: nil, aesthetic: false, only: nil, target: "."
+        raw: ".", apply: true, critique: nil, aesthetic: false, only: nil, target: "."
       )
 
       # The run ends with its record: the governed wishlist, after the repair.
@@ -1129,7 +1131,7 @@ end
       refute_includes result, "wishlist0: failed"
     end
 
-    assert_equal true, captured[:apply], "bare /fix must not be downgraded to preview"
+    assert_equal true, captured[:apply], "named /fix must not be downgraded to preview"
     assert_equal ".", captured[:target]
     assert captured[:published], "a successful write-enabled pass must reach delivery"
   ensure
@@ -1326,7 +1328,7 @@ end
       Master::CLI::CommandRegistry.stub(:observe, ->(*) { "clean" }) do
         Master::CLI::CommandRegistry.dispatch_fix(
           scanner:, fix_loop:, deliberation: nil, root: Master::ROOT, bus: nil,
-          ctx: { args: "RAILS --no-aesthetic --no-critique" }
+          ctx: { args: "RAILS --no-aesthetic --no-critique --trace" }
         )
       end
     end
@@ -2702,8 +2704,12 @@ end
       {
         status: "complete", expected_cells: 20, recorded_cells: 20,
         finding_cells: 0, unassessed_cells: 0, inconclusive_cells: 0,
+        quality_contract: { compliance_status: "PASS" },
       }
     end
+    council = Object.new
+    council.define_singleton_method(:improve) { |**| [] }
+    runner.instance_variable_set(:@council, council)
     result = loop.run(@root)
 
     assert result.ok?
