@@ -291,6 +291,7 @@ module Master
             return false unless Mission.dead_local_pid?(pid)
 
             reconcile_coordinated_runs!
+            lifecycle_journal.reconcile_reaped_run!(pid:, target: scope, spawned_at:)
             released = Mission.new(root: @workspace_root, namespace: nil).release_reaped_owner!(pid:, scope:, spawned_at:)
             released ? :lease_released : true
           end
