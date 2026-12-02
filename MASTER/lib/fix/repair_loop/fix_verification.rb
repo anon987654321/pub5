@@ -104,13 +104,19 @@ module Master
         def semantic_regressions(before, after)
           known = mechanical_law_ids
           semantic = ->(rows) do
-            rows.select { |row| model_read?(row) || (!known.empty? && !known.include?(row[:law].to_s)) }
+            rows.select do |row|
+              !semantic_opportunity?(row) && (model_read?(row) || (!known.empty? && !known.include?(row[:law].to_s)))
+            end
           end
           prior = semantic.call(before).map { |row| semantic_identity(row) }.tally
           semantic.call(after).reject do |row|
             key = semantic_identity(row)
             prior[key].to_i.positive? && (prior[key] -= 1) >= 0
           end
+        end
+
+        def semantic_opportunity?(row)
+          Array(row[:tags]).any? { |tag| %w[opportunity semantic_opportunities].include?(tag.to_s) }
         end
 
         def semantic_identity(row)
@@ -123,8 +129,14 @@ module Master
           end
           return [] if candidates.empty? || strict_semantic_check?
 
-          repeat = semantic_regressions(before, fresh_scan(path)).map { |row| semantic_identity(row) }
-          candidates.select { |row| repeat.include?(semantic_identity(row)) }
+          repeat = semantic_regressions(before, fresh_scan(path)).select do |row|
+            %w[warning error critical fatal].include?(row.fetch(:severity, :warning).to_s)
+          end
+          counts = repeat.map { |row| [semantic_identity(row), row[:line]] }.tally
+          candidates.select do |row|
+            key = [semantic_identity(row), row[:line]]
+            counts[key].to_i.positive? && (counts[key] -= 1) >= 0
+          end
         end
 
         def mechanical_law_ids
