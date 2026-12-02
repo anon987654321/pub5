@@ -776,3 +776,19 @@ in `9ac0c7e`. Repository suite NOT_RUN: local GitHub DNS resolution fails,
 Rails gems are absent, and the existing Vercel sandbox is stopped without
 persistence. No TODO checkbox closed without acceptance. No vm23 operation
 or external model request.
+
+2026-12-02: Brgen pagination parity: home and posts reflexes now call the
+same Shared::LiveSearch filter as their first pages, without duplicating
+search analytics. Appended rows target the actual feed lists, independently
+of sentinel state; posts rows are wrapped in li. Radio slots survive scroll
+and direct page navigation, and no-JS pager fallbacks are restored. The
+shared insertion default is unchanged for other reflexes. Focused regression
+fixtures authored. Source/test commits `e0b4a7c`, `3a712bd`, `21abe1e`,
+`c278e74`, `5845d58`, `5ae8fe4`, `6526e66`, `8930a1a`, `a718452`,
+`ba4f7b6` read back; canonical search evidence updated in `610104f`.
+Local Ruby 3.3.8 isolated transcribed insertion-target smoke: 1 test,
+7 assertions, zero failures/errors. Repository and browser suites NOT_RUN:
+GitHub DNS resolution fails and local Rails dependencies are absent.
+Other feed surfaces, offline card parity, actual browser insertion and
+full search quality remain unverified. No TODO closed on partial evidence,
+no production operation or external model call.
