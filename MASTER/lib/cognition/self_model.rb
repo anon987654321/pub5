@@ -38,7 +38,8 @@ module Master
         model["capabilities"] ||= CAPABILITIES.dup
         model["last_event"] = event.to_s
         model["last_payload"] = summarize(payload)
-        record_performance!(model, payload)
+        # Terminal notifications are telemetry until their durable receipt is checked.
+        record_performance!(model, payload) unless event.to_s == "fix_loop:terminal"
         prune!(model)
         model
       end
