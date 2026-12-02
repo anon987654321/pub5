@@ -80,6 +80,20 @@ class TestEventBusReach < Minitest::Test
     refute_includes refs, "comment:fake"
   end
 
+  def test_comment_scanner_preserves_unicode_and_line_boundaries
+    source = "const city = \"Bærgen — 東京\"; // skjul:fake\n" \
+             "/* blå */ window.addEventListener(\"pipeline:stage_start\", handler);\n"
+    stripped = Operator::EventBusReach.strip_comments(source)
+
+    assert_equal source.length, stripped.length
+    assert_equal source.count("\n"), stripped.count("\n")
+    assert_includes stripped, "Bærgen — 東京"
+    refute_includes stripped, "skjul:fake"
+    refute_includes stripped, "blå"
+    assert_includes Operator::EventBusReach.js_events(source),
+                    { topic: "pipeline:stage_start", role: :listener }
+  end
+
   def test_current_tree_exposes_real_face_topics_without_stale_aliases
     result = Operator::EventBusReach.report
 
