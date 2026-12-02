@@ -588,6 +588,26 @@ class TestRepairLoopPolicy < Minitest::Test
     end
   end
 
+  def test_semantic_opportunities_are_not_regressions
+    loop = Master::Fix::RepairLoop.allocate
+    finding = { law: "semantic", stream: :semantic, severity: :warning, message: "simplify", tags: [:semantic_opportunities] }
+    assert_empty loop.send(:semantic_regressions, [], [finding])
+  end
+
+  def test_semantic_confirmation_matches_location_severity_and_multiplicity
+    loop = Master::Fix::RepairLoop.allocate
+    finding = { law: "semantic", stream: :semantic, severity: :warning, line: 1, message: "drops authorization" }
+    loop.stub(:fresh_scan, [finding.merge(line: 2)]) do
+      assert_empty loop.send(:corroborated_semantic_regressions, "sample.rb", [], [finding])
+    end
+    loop.stub(:fresh_scan, [finding.merge(severity: :info)]) do
+      assert_empty loop.send(:corroborated_semantic_regressions, "sample.rb", [], [finding])
+    end
+    loop.stub(:fresh_scan, [finding]) do
+      assert_equal [finding], loop.send(:corroborated_semantic_regressions, "sample.rb", [], [finding, finding])
+    end
+  end
+
   def test_structural_signature_detects_multiline_changes_and_removal
     loop = Master::Fix::RepairLoop.allocate
     before = "def example(\n  first,\n  second: true\n)\nend\ndef removed = 1\n"
