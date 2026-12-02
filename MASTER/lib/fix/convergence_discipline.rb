@@ -105,9 +105,10 @@ module Master
         if state[:coverage_complete] && (@best_state.nil? || !comparable_observations?(state, @best_state) || state_better?(state, @best_state))
           @best_state = state
         end
+        comparable = previous && comparable_observations?(state, previous)
         previous_ids = Array(previous && previous[:finding_ids])
-        resolved = previous_ids - identities
-        introduced = identities - previous_ids
+        resolved = comparable ? previous_ids - identities : []
+        introduced = comparable ? identities - previous_ids : []
 
         global_top = Master::Cognition::Intelligence.rank_by_leverage(findings).first
         judge(pass:, findings:, files:, progressed:, top: global_top)
@@ -218,6 +219,8 @@ module Master
           observations: @observation_count,
           pass: latest[:pass],
           files_observed: latest[:captured_files],
+          scope_digest: latest[:scope_digest],
+          coverage_complete: latest[:coverage_complete],
           findings: latest[:score],
           finding_digest: latest[:finding_digest],
           risk_vector: latest[:risk_vector],
