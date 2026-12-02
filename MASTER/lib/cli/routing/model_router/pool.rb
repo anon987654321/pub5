@@ -368,19 +368,33 @@ module Master
           def cli_lane_problem(id, wait:)
             name = id.split(":", 2).first
             lane = cli_lanes.fetch(name)
-            return "install #{lane['binary']}" unless executable_on_path?(lane["binary"])
-
-            path_env = lane["model_path_env"].to_s
-            unless path_env.empty?
-              model_path = ENV[path_env].to_s
-              return "set #{path_env} to a readable local GGUF file" if model_path.empty? || !File.file?(model_path) || !File.readable?(model_path)
-              return if lane["kind"] == "local"
-            end
+            binary = lane["binary"]
+            problem = binary_problem(binary) || model_path_problem(lane)
+            return problem if problem
+            return if lane["kind"] == "local" && !lane["model_path_env"].to_s.empty?
 
             signed_in = probe_value(name, wait:)
-            return "checking whether #{lane['binary']} is available" if signed_in.nil?
+            return "checking whether #{binary} is available" if signed_in.nil?
 
             ("run #{lane['login']}" unless signed_in)
+          end
+
+          def binary_problem(binary)
+            return "install #{binary}" unless executable_on_path?(binary)
+
+            # The switch LaneSelection honours: without it a sign-in probe that finished in time let
+            # a lane turned off for this process back in, so tests passed or failed by speed.
+            "#{binary} is turned off for this process" if Io::LaneSelection.cli_disabled?(binary)
+          end
+
+          # A local GGUF lane needs its model file before anything else is asked.
+          def model_path_problem(lane)
+            path_env = lane["model_path_env"].to_s
+            return if path_env.empty?
+
+            path = ENV[path_env].to_s
+            readable = !path.empty? && File.file?(path) && File.readable?(path)
+            "set #{path_env} to a readable local GGUF file" unless readable
           end
 
           # nil while the probe runs, and always with probes off.

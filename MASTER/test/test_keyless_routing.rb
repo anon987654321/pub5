@@ -433,6 +433,7 @@ class TestKeylessRouting < Minitest::Test
   end
 
   def test_a_cli_lane_joins_when_signed_in_and_names_its_login_when_not
+    cli_lanes_on!
     router = Master::CLI::Routing::ModelRouter.new(config: FakeConfig.new(model: Master.free_primary_model), root: Master::ROOT)
     router.define_singleton_method(:executable_on_path?) { |_binary| true }
     signed_in = false
@@ -999,7 +1000,11 @@ class TestKeylessRouting < Minitest::Test
     assert_includes router.fallback_chain(task_type: :exploration), "web-chat:grok"
   end
 
+  # Setup turns every CLI lane off; a test of the lanes themselves turns them back on (teardown restores).
+  def cli_lanes_on! = %w[GROK CODEX CLAUDE].each { |cli| ENV.delete("MASTER_NO_#{cli}_CLI") }
+
   def signed_in_cli_router
+    cli_lanes_on!
     config = FakeConfig.new(model: Master.free_primary_model)
     router = Master::CLI::Routing::ModelRouter.new(config:, root: Master::ROOT)
     router.define_singleton_method(:executable_on_path?) { |_binary| true }

@@ -452,8 +452,11 @@ module Master
         id == nsfw_model_id && ollama_alive?(id, nsfw: true)
       end
 
+      # MASTER_NO_<BINARY>_CLI=1 turns a CLI lane off for this process and its children.
+      def cli_disabled?(binary) = ENV["MASTER_NO_#{binary.to_s.upcase}_CLI"] == "1"
+
       def cli_alive?(id, binary)
-        return false if ENV["MASTER_NO_#{binary.upcase}_CLI"] == "1"
+        return false if cli_disabled?(binary)
 
         on_path?(binary) && local_cli_model_available?(id)
       end
