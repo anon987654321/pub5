@@ -251,8 +251,8 @@ module Master
         end
       end
 
-      def agy_model?(model_id) = model_id.to_s.start_with?("agy:") || model_id.to_s == "agy"
-      def web_chat_model?(model_id) = model_id.to_s.start_with?("web-chat:")
+      def agy_model?(model_id) = Io::ModelId.agy?(model_id)
+      def web_chat_model?(model_id) = Io::ModelId.web_chat?(model_id)
       def tool_capable?(model_id) = TOOL_CAPABLE_RE.match?(model_id.to_s.downcase)
       def claude_model?(model_id) = CLAUDE_RE.match?(model_id.to_s)
 
@@ -429,7 +429,7 @@ module Master
         return unless @model_router&.respond_to?(:unreachable_reason)
 
         id = model.to_s
-        return unless id.start_with?("ollama:", "ollama/", "local:", "local_uncensored:")
+        return unless Io::ModelId.local?(id)
 
         reason = @model_router.unreachable_reason(id, wait: false)
         return if reason.to_s.empty? || reason.to_s.start_with?("checking ")
@@ -532,7 +532,7 @@ module Master
 
       # One local runner crash affects every model using its daemon until it recovers.
       def local_runtime_failure?(model, message)
-        return false unless model.to_s.start_with?("ollama:", "ollama/", "local:", "local_uncensored:")
+        return false unless Io::ModelId.local?(model)
 
         message.to_s.match?(/llama-server process has terminated|failed to create (?:shared )?library|model runner.*(?:terminated|crashed|exited)|runner process.*(?:terminated|crashed|exited)/i)
       end

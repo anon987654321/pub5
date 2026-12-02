@@ -40,13 +40,13 @@ module Master
           []
         end
 
+        DOMAINS = { agy: "agy", web_chat: "web-chat", ollama: "ollama", local_server: "local-server",
+                    replicate: "replicate" }.freeze
+
         def provider_domain(model)
           id = model.to_s
-          return "agy" if id.start_with?("agy:")
-          return "web-chat" if id.start_with?("web-chat:")
-          return "ollama" if id.start_with?("ollama:")
-          return "local-server" if id.start_with?("local:")
-          return "replicate" if id.start_with?("replicate:")
+          domain = DOMAINS[Master::Io::ModelId.transport(id)]
+          return domain if domain
 
           provider = @router.api_provider_for(id) if @router.respond_to?(:api_provider_for)
           provider.to_s.empty? ? provider_key(id) : provider.to_s

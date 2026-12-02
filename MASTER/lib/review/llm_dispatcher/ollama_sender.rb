@@ -36,14 +36,14 @@ module Master
 
         private
 
-        def ollama_model?(model_id) = model_id.to_s.start_with?("ollama:", "ollama/", "local_uncensored:")
+        def ollama_model?(model_id) = Io::ModelId.ollama_daemon?(model_id)
 
         # Local inference is free, so there is no cost to record — but the token
         # counts still are, because a run's token total is how the session
         # reports what it did and a local model that answered silently would
         # read as a model that never ran.
         def send_ollama(selected_model, messages, sys:, stream: false, temperature: nil, format: nil, &blk)
-          nsfw = selected_model.to_s.start_with?("local_uncensored:")
+          nsfw = Io::ModelId.nsfw?(selected_model)
           if nsfw && selected_model.to_s != Io::LaneSelection.nsfw_model_id
             return Result.err("NSFW lane refused: model identity is not the currently opted-in local model", category: :policy)
           end

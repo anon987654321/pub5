@@ -5,6 +5,7 @@ require "fileutils"
 require_relative "atomic_write"
 require_relative "../boot/paths"
 require_relative "lane_reply"
+require_relative "model_id"
 
 module Master
   module Io
@@ -85,33 +86,8 @@ module Master
         shared
       end
 
-      # One cooldown lane per actual quota boundary. CLI ids use `provider:model`;
-      # API ids use `vendor/model`. OpenRouter's :free models share a daily
-      # free-pool limit, so their vendor slug is not an independent quota lane.
-      def lane_of(model)
-        id = model.to_s
-        return "ollama" if id.start_with?("ollama:", "ollama/", "local_uncensored:")
-
-        provider_of(id)
-      end
-
-      # The text before ":" for a CLI or gateway id, else the vendor slug of an API id. Every local
-      # model keeps its own prefix here; lane_of folds them into one ollama quota lane.
-      def provider_of(model)
-        id = model.to_s
-        # Each website has separate login, quota and failure state. A shared
-        # "web-chat" lane would let one broken site silence every browser fallback.
-        return id.split(":", 2).first(2).join(":") if id.start_with?("web-chat:")
-
-        colon = id.index(":")
-        slash = id.index("/")
-        # Hosted IDs are <gateway>:<vendor>/<model>; the gateway owns the
-        # quota, even though the upstream model ID itself contains a slash.
-        return id[0...colon].to_s if colon && (!slash || colon < slash)
-        return id.split("/", 2).first.to_s if slash
-
-        id.split("-", 2).first.to_s
-      end
+      # One cooldown lane per actual quota boundary; ModelId owns how an id spells it.
+      def lane_of(model) = ModelId.quota_lane(model)
 
       # Owner/model IDs are sent through one OPENROUTER_API_KEY, even though
       # ordinary quota failures remain scoped to the upstream vendor. The exact

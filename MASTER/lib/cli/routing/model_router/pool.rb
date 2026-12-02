@@ -104,9 +104,9 @@ module Master
           # What kind of lane a model is, for the column beside it.
           def lane_label(model_id)
             id = model_id.to_s
-            return "gateway" if id.start_with?("gateway:")
+            return "gateway" if Master::Io::ModelId.gateway?(id)
 
-            return "free" if id.end_with?(":free", ":cloud", "-cloud") || id.start_with?("web-chat:")
+            return "free" if Master::Io::ModelId.free_suffix?(id) || Master::Io::ModelId.web_chat?(id)
             return "local" if lane_of(id) == :cli_lane && cli_lane(id)["kind"] == "local"
 
             { agy: "subscription", cli_lane: "subscription", ollama: "local",
@@ -215,12 +215,12 @@ module Master
             fix unless present
           end
 
+          # The lanes an id names by its own prefix; the rest need configuration to tell apart.
+          SPELLED_LANES = %i[agy web_chat ollama local_server replicate].freeze
+
           def lane_of(id)
-            return :agy if id.start_with?("agy:") || id == "agy"
-            return :web_chat if id.start_with?("web-chat:")
-            return :ollama if id.start_with?("ollama:", "ollama/")
-            return :local_server if id.start_with?("local:")
-            return :replicate if id.start_with?("replicate:")
+            transport = Master::Io::ModelId.transport(id)
+            return transport if SPELLED_LANES.include?(transport)
             return :hosted if hosted_model?(id)
 
             cli_lane_model?(id) ? :cli_lane : :api

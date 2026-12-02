@@ -256,7 +256,7 @@ module Master
           def capability_match?(id, capability)
             text = "#{id} #{provider_for(id)}".downcase
             case capability.to_s
-            when "local", "privacy", "offline" then id.start_with?("ollama:", "local:")
+            when "local", "privacy", "offline" then %i[ollama local_server].include?(Master::Io::ModelId.transport(id))
             when "fast" then text.match?(/flash|fast|lightning|small/)
             when "coding", "agentic" then text.match?(/code|coder|qwen|deepseek|claude|grok|glm|gpt/)
             when "reasoning" then text.match?(/reason|thinking|opus|pro|grok|deepseek/)
@@ -336,9 +336,9 @@ module Master
 
           def dynamic_model_row(id)
             value = id.to_s
-            return unless value.start_with?("ollama:", "local:") || value.start_with?("agy:") || hosted?(id)
+            return unless %i[ollama local_server agy].include?(Master::Io::ModelId.transport(value)) || hosted?(id)
 
-            if value.start_with?("agy:")
+            if Master::Io::ModelId.agy?(value)
               {
                 "context_window" => 1_000_000,
                 "score" => { "quality" => 0.90, "speed" => 0.82, "cost" => 1.0 },
@@ -423,7 +423,7 @@ module Master
           def quota_state(id)
             source = Master::Io::LaneState.verdict(id).source
             return QUOTA_WORD.fetch(source, source) unless source.nil? || source == :spent
-            return source || :unknown if id.to_s.start_with?("gateway:")
+            return source || :unknown if Master::Io::ModelId.gateway?(id)
 
             source == :spent || paid_model?(id) ? Master::Io::QuotaCheck.state : :available
           rescue StandardError
@@ -437,8 +437,8 @@ module Master
             text = id.to_s
             return false if hosted?(id)
 
-            !text.start_with?("ollama:", "ollama/", "local:", "web-chat:") &&
-              !text.end_with?(":free", ":cloud", "-cloud")
+            !%i[ollama local_server web_chat].include?(Master::Io::ModelId.transport(text)) &&
+              !Master::Io::ModelId.free_suffix?(text)
           end
 
           def persist_stats

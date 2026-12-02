@@ -48,7 +48,7 @@ module Master
 
         private
 
-        def replicate_chat_model?(model_id) = model_id.to_s.start_with?("replicate:")
+        def replicate_chat_model?(model_id) = Io::ModelId.replicate?(model_id)
 
         # Replicate answers inside the wait window or hands back a prediction to
         # poll; either way the output is the reply's tokens as an array.

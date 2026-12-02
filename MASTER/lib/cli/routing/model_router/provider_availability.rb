@@ -19,7 +19,7 @@ module Master
             models = grok_api_models
             if agy_cli_available?
               agy_ids = Array(@rules.dig("models", "primary")).filter_map { |m| m["id"] }
-                .select { |id| id.to_s.start_with?("agy:") || id.to_s == "agy" }
+                .select { |id| Master::Io::ModelId.agy?(id) }
               agy_ids << "agy:auto" if agy_ids.empty?
               models.concat(agy_ids)
             end
@@ -84,7 +84,7 @@ module Master
             @rules.dig("ferrum_web_chat", "auto_when_keyless") != false
           end
 
-          def web_chat_model?(model_id) = model_id.to_s.start_with?("web-chat:")
+          def web_chat_model?(model_id) = Master::Io::ModelId.web_chat?(model_id)
 
           # Delegate to the same opt-in policy used by /fix, boot selection and
           # the emergency catalogue fallback; this prevents a disabled local lane
@@ -93,7 +93,7 @@ module Master
             Master::Io::LaneSelection.ollama_enabled?(cfg: @rules)
           end
 
-def ollama_model?(model_id) = model_id.to_s.start_with?("ollama:", "ollama/")
+def ollama_model?(model_id) = Master::Io::ModelId.ollama?(model_id)
 
 # The local chain is allowlisted in models.yml and presence-checked against
 # /api/tags. When discovery is unavailable, the configured fallback remains

@@ -72,8 +72,9 @@ module Master
 
         def level_for(model_id)
           id = model_id.to_s
-          return "L3" if id.start_with?("web-chat:", "replicate:") || id.end_with?(":free", ":cloud", "-cloud")
-          return "L2" if id.start_with?("ollama:", "local:")
+          model = Master::Io::ModelId
+          return "L3" if model.web_chat?(id) || model.replicate?(id) || model.free_suffix?(id)
+          return "L2" if model.ollama?(id) || model.local_server?(id)
           "L4"
         end
 

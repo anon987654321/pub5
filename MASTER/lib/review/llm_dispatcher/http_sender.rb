@@ -37,7 +37,7 @@ module Master
           Integer(ENV.fetch("MASTER_LLM_READ_IDLE_S", READ_IDLE_TIMEOUT_S.to_s), exception: false) || READ_IDLE_TIMEOUT_S
         end
 
-        def local_server_model?(model_id) = model_id.to_s.start_with?("local:")
+        def local_server_model?(model_id) = Io::ModelId.local_server?(model_id)
 
         # The router found which server listed the model; the call goes there.
         def send_local_server(selected_model, messages, sys:, temperature: nil, image: nil, &on_text)

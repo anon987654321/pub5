@@ -43,7 +43,7 @@ module Master
 
       # The lane a model id travels: the text before ":" for CLI lanes, else the
       # vendor slug of an API id.
-      def provider(model) = LaneQuota.provider_of(model)
+      def provider(model) = ModelId.provider(model)
 
       def kind(model, cfg: config)
         id = model.to_s
@@ -79,12 +79,12 @@ module Master
       # `free_last: false` keeps the given order for routes that choose free on purpose.
       # `latency` answers seconds for a model or nil when it was never measured.
       # `vision: true` puts the lanes that read images ahead of those that do not.
-      def ollama_model?(model) = model.to_s.start_with?("ollama:", "ollama/")
+      def ollama_model?(model) = ModelId.ollama?(model)
 
       # NSFW is a separate, local-only route. It requires two explicit opt-ins:
       # the lane switch and an exact installed Ollama model tag. The ordinary
       # Ollama switch does not add this model to any general-purpose pool.
-      def nsfw_model?(model) = model.to_s.start_with?("local_uncensored:")
+      def nsfw_model?(model) = ModelId.nsfw?(model)
 
       def nsfw_enabled?
         return false unless ENV["MASTER_NSFW"] == "1" && ENV["MASTER_NO_OLLAMA"] != "1"
@@ -477,12 +477,16 @@ module Master
         api_keys.find { |pattern, _envs| pattern.match?(id.to_s) }&.last
       end
 
+      def gateway_configured?
+        ENV["MASTER_GATEWAY_MODE"] == "oxllm" || !ENV["MASTER_LLM_GATEWAY_URL"].to_s.strip.empty?
+      end
+
       def key_present_for?(id)
         # The user-owned gateway is the key boundary itself: the URL is the opt-in and its key is optional.
         # A `gateway:` id now also sits in the declared tiers, so the answer is the URL's presence,
         # never the generic any-key floor below (which would call it alive on a machine with an
         # unrelated provider key and no gateway configured).
-        return ENV["MASTER_GATEWAY_MODE"] == "oxllm" || !ENV["MASTER_LLM_GATEWAY_URL"].to_s.strip.empty? if id.start_with?("gateway:")
+        return gateway_configured? if ModelId.gateway?(id)
 
         envs = api_key_envs_for(id)
         envs ? envs.any? { |env| Master.api_key_present?(env) } : Master.any_api_key_present?
