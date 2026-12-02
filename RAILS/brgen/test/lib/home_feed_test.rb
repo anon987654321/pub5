@@ -101,6 +101,27 @@ class Brgen::HomeFeedTest < ActiveSupport::TestCase
     end
   end
 
+  test "home and posts pagination use the same search relation as page one" do
+    create_post(@followed, "Bergen sykkel marked")
+    create_post(@other, "Bergen marked")
+    query = "Bergen marked"
+
+    Current.set(user: @reader) do
+      home = Brgen::HomeFeed.scope(authenticated: true, user: @reader, sort: "latest")
+      posts = Post.visible_to(@reader).merge(Post.sorted_lane("fresh", viewer: @reader))
+      posts = Brgen::HomeFeed.exclude_blocked(posts, @reader)
+
+      [[HomeInfiniteScrollReflex, home, "latest"],
+       [PostsInfiniteScrollReflex, posts, "fresh"]].each do |klass, scope, sort|
+        expected = Shared::LiveSearch.call(scope, query:, columns: %w[title content]).pluck(:id)
+        reflex = klass.allocate
+        reflex.define_singleton_method(:element) { Struct.new(:dataset).new({ "q" => query, "sort" => sort }) }
+
+        assert_equal expected, reflex.send(:scope).pluck(:id), klass.name
+      end
+    end
+  end
+
   private
 
   def make_user(name)
