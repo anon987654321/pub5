@@ -311,6 +311,33 @@ class TestSemanticDiskCache < Minitest::Test
     refute_equal key, semantic.send(:semantic_cache_key, "two.rb", "x = 1\n")
   end
 
+  def test_fresh_semantic_read_bypasses_both_detector_caches_without_replacing_them
+    with_cache_file do
+      with_source("value = 1\n") do |path|
+        code = File.read(path)
+        calls = 0
+        id = one_law_id
+        agent = Object.new
+        agent.define_singleton_method(:ask) do |_prompt, operation:|
+          calls += 1
+          operation == :scan_semantic_opportunities ? "NONE" :
+            (calls == 1 ? "CLEAN" : "#{id}:1:fresh finding")
+        end
+        semantic = semantic_law_class.new(agent:)
+        assert_empty semantic.check(code, path:)
+        previous = Fiber[:master_fresh_semantic]
+        begin
+          Fiber[:master_fresh_semantic] = true
+          assert_equal ["fresh finding"], semantic.check(code, path:).map(&:message)
+        ensure
+          Fiber[:master_fresh_semantic] = previous
+        end
+        assert_empty semantic.check(code, path:)
+        assert_equal 4, calls
+      end
+    end
+  end
+
   def test_second_instance_serves_cached_verdicts_without_model_calls
     with_cache_file do
       with_source("value = 1\n") do |path|
