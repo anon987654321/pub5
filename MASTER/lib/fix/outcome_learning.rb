@@ -51,12 +51,18 @@ module Master
       def prior_receipt(prediction, target:)
         return unless prediction.is_a?(Hash)
 
+        probability = prediction[:success_probability]
+        samples = prediction[:samples]
+        return unless probability.is_a?(Numeric) && probability.between?(0.0, 1.0)
+        return unless samples.is_a?(Integer) && samples >= 0
+        return unless %i[learned insufficient_data].include?(prediction[:status])
+
         {
           context: "target=#{target}",
           action: "/fix",
           status: prediction[:status].to_s,
-          samples: prediction[:samples].to_i,
-          success_probability: prediction[:success_probability].to_f.clamp(0.0, 1.0),
+          samples:,
+          success_probability: probability.to_f,
         }
       end
 
