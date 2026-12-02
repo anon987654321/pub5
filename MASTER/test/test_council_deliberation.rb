@@ -67,6 +67,39 @@ class TestCouncilDeliberation < Minitest::Test
     end
   end
 
+  def test_underfilled_candidate_set_stops_before_impossible_comparison
+    deliberation = Master::Review::Council::Deliberation.allocate
+    deliberation.instance_variable_set(:@candidate_limit, 10)
+    deliberation.instance_variable_set(:@judge_enabled, true)
+    calls = 0
+    feedback = [{ persona: "Architect", structured_findings: [
+      { "location" => "MASTER/lib/a.rb:1", "claim" => "duplicate authority", "proposed_repair" => "reuse the owner" }
+    ] }]
+    review = ->(*, **) { calls += 1; Master::Result.ok(feedback) }
+    deliberation.stub(:review, review) do
+      deliberation.stub(:append_judge_synthesis, ->(**) { flunk "premature arbitration" }) do
+        result = deliberation.review_convergent("code", max_rounds: 3)
+        assert result.err?
+        assert_equal :inconclusive, result.category
+        assert_match(/candidate exploration incomplete/, result.message)
+        assert_equal 1, calls
+      end
+    end
+  end
+
+  def test_conflicting_candidate_votes_do_not_count_as_comparison_coverage
+    deliberation = Master::Review::Council::Deliberation.allocate
+    vote = ->(verdict) { { "location" => "candidate 1", "evidence" => verdict } }
+    feedback = [
+      { persona: "Architect", position_evidence: [vote.call("KEEP: useful"), vote.call("REJECT: unsafe")] },
+      { persona: "Designer", position_evidence: [vote.call("KEEP: simpler"), vote.call("KEEP: clearer")] },
+      { persona: "Judge", position_evidence: [vote.call("KEEP: approved")] }
+    ]
+
+    coverage = deliberation.send(:candidate_comparison_coverage, [Object.new], feedback)
+    assert_equal({ 1 => ["Designer"] }, coverage)
+  end
+
   def test_peer_exchange_requires_two_distinct_structured_responses
     deliberation = Master::Review::Council::Deliberation.allocate
     prior = %w[Architect Security].map do |name|
