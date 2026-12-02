@@ -626,6 +626,9 @@ workstreams:
       Local Ruby preflight, consensus and recovery tests pass. Fixture ballots verify two approving families,
       author exclusion, unique seats, strict JSON and local dispatch without failover. The full suite reports
       failures outside the jury tests. Live model voting remains unmeasured.
+      Separate reciprocal critique arbitration now requires two distinct supporting personas
+      in its last complete comparison; directional-vote and harvest regressions authored
+      (NOT_RUN). This does not establish independent model-family agreement.
     agent_task:
       tree: MASTER
       kind: mechanical
