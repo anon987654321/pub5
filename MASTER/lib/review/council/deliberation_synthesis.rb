@@ -104,7 +104,13 @@ module Master
         end
 
         def candidate_comparison_coverage(candidates, feedback)
-          coverage = (1..candidates.size).to_h { |id| [id, []] }
+          candidate_comparison_votes(candidates, feedback).transform_values(&:keys)
+        end
+
+        # Preserve the direction of each unambiguous specialist vote for
+        # arbitration; headcount alone cannot distinguish support from rejection.
+        def candidate_comparison_votes(candidates, feedback)
+          coverage = (1..candidates.size).to_h { |id| [id, {}] }
           votes = Hash.new { |rows, key| rows[key] = [] }
           feedback.each do |entry|
             persona = entry[:persona].to_s
@@ -116,23 +122,24 @@ module Master
           end
 
           votes.each do |(id, persona), positions|
-            coverage.fetch(id) << persona if positions.uniq.size == 1
+            coverage.fetch(id)[persona] = positions.first if positions.uniq.size == 1
           end
           coverage
         end
 
-        def candidate_judge_brief(candidates)
+        def candidate_judge_brief(candidates, votes: {})
           <<~TEXT
             Arbitrate only the numbered candidates below. For each candidate, provide exactly one position_evidence row
             at location 'candidate N', with evidence starting with 'KEEP:' or 'REJECT:' and a concrete reason.
             When there are candidates, use position_evidence only for these verdicts.
 
-            Mark KEEP only for compatible repairs backed by source and without unresolved critical objections.
+            Mark KEEP only for compatible repairs backed by source, at least two distinct specialist KEEP votes in the last complete comparison, and no unresolved critical objections. Explain surviving minority objections.
             For every KEEP, copy the candidate's location and proposed_repair exactly once into findings.
             Put the issue and justification in claim and evidence.
             Do not invent or combine repairs at this stage. If none qualify, use the no-actionable-issue finding.
             If there are no candidates, use the ordinary contract for position_evidence and report any unresolved evidence.
 
+            Last complete comparison (unambiguous specialist votes): #{votes.inspect}
             #{candidate_list(candidates)}
           TEXT
         end
