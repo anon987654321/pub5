@@ -119,30 +119,38 @@ module Master
 
       def aged_inconclusives(root:, now: Time.now.utc, window: REVIEW_WINDOW_DAYS)
         pending = {}
-        # Read the complete append-only receipt history one file at a time. A
-        # fixed window can forget an unanswered INCONCLUSIVE after enough runs.
-        paths = Dir.glob(File.join(root, ".master", "receipts", "convergence-*.json")).sort
-        paths.each do |path|
-          row = begin
-            JSON.parse(File.read(path, encoding: "UTF-8"))
-          rescue JSON::ParserError, EncodingError
-            nil
-          end
-          next unless row.is_a?(Hash)
+        # Receipt IDs are not a chronological sequence (especially within a
+        # second). Order the compact evidence rows by their recorded time.
+        events = []
+        Dir.glob(File.join(root, ".master", "receipts", "convergence-*.json")).each do |path|
+          row = JSON.parse(File.read(path, encoding: "UTF-8"))
+          next unless row.is_a?(Hash) && row["command"] == "convergence.prove"
 
           at = safe_time(row["generated_at"])
-          next unless at
+          id = row["id"]
+          raise ArgumentError, "invalid proof receipt identity: #{File.basename(path)}" unless
+            at && at <= now && id.is_a?(String) && !id.empty? &&
+              File.basename(path) == "convergence-#{id}.json"
 
-          Array(row.dig("details", "checks")).each do |check|
-            next unless check.is_a?(Hash)
+          checks = row.dig("details", "checks")
+          raise ArgumentError, "invalid proof checks: #{id}" unless checks.is_a?(Array)
 
-            name = check["name"]
-            case check["state"]
-            when "inconclusive"
-              pending[name] ||= { dated_at: at, receipt_id: row["id"] }
-            when "pass", "fail"
-              pending[name] = nil
+          checks.each do |check|
+            unless check.is_a?(Hash) && check["name"].is_a?(String) && !check["name"].empty? &&
+                   %w[pass fail inconclusive].include?(check["state"])
+              raise ArgumentError, "invalid proof check: #{id}"
             end
+
+            # A same-time verdict cannot prove it followed an inconclusive.
+            state = check["state"]
+            events << [at, state == "inconclusive" ? 1 : 0, id, check["name"]]
+          end
+        end
+        events.sort.each do |at, wait, id, name|
+          if wait == 1
+            pending[name] ||= { dated_at: at, receipt_id: id }
+          else
+            pending.delete(name)
           end
         end
         pending.filter_map do |name, first|
