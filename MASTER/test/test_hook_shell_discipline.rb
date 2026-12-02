@@ -24,9 +24,9 @@ class HookShellDisciplineTest < Minitest::Test
   end
 
   def test_a_piped_banned_tool_is_refused_and_named_with_its_owner
-    verdict, out = decision("git log --oneline | head -5")
+    verdict, out = decision("git log --oneline | cut -c1-9")
     assert_equal "deny", verdict
-    assert_match(/head: /, out)
+    assert_match(/cut: /, out)
     assert_match(/laws.yml zsh\.banned_commands/, out)
   end
 
@@ -37,10 +37,15 @@ class HookShellDisciplineTest < Minitest::Test
   end
 
   def test_nested_shells_wrappers_and_assignments_reach_the_real_command
-    assert_equal "deny", decision('zsh -c "wc -l f"').first
+    assert_equal "deny", decision('zsh -c "tr a b < f"').first
     assert_equal "deny", decision("xargs sed -i s/a/b/ f").first
     assert_equal "deny", decision("FOO=1 awk '{print $1}' f").first
     assert_equal "deny", decision("gsed -i s/a/b/ f").first
+  end
+
+  # zsh.agent_allowed: an agent may page its own output; the repo's scripts may not.
+  def test_read_only_viewers_pass_for_an_agent
+    %w[head tail wc].each { |viewer| assert_nil decision("git log --oneline | #{viewer} -5").first, viewer }
   end
 
   def test_clean_lines_pass_silent

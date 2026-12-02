@@ -49,8 +49,10 @@ module Master
 
       # Parsing all of laws.yml cost the shell hook about 290 ms on every Bash call, for one
       # section; the section is kept as JSON beside the temp dir, keyed by the file's size and mtime.
-      def self.load(laws_path)
-        new(cached_section(laws_path))
+      # agent: true is the shell an agent drives: zsh.agent_allowed lifts the read-only viewers there,
+      # while the repo's own scripts stay held to the whole list.
+      def self.load(laws_path, agent: false)
+        new(cached_section(laws_path), agent:)
       end
 
       def self.cached_section(laws_path)
@@ -80,13 +82,15 @@ module Master
 
       # A banned command without a replacement row is a law that refuses without
       # saying what to write, so it does not load.
-      def initialize(section)
-        @banned = Array(section.fetch("banned_commands")).map(&:to_s).freeze
+      def initialize(section, agent: false)
+        @banned = (Array(section.fetch("banned_commands")).map(&:to_s) - lifted(section, agent)).freeze
         @replacements = Array(section.fetch("forbidden_commands"))
                         .to_h { |row| [row.fetch("command").to_s, row.fetch("replacement").to_s] }.freeze
         missing = @banned - @replacements.keys
         raise ArgumentError, "zsh.forbidden_commands has no replacement for #{missing.join(', ')}" unless missing.empty?
       end
+
+      def lifted(section, agent) = agent ? Array(section["agent_allowed"]).map(&:to_s) : []
 
       def replacement(name) = @replacements.fetch(name)
 

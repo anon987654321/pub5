@@ -24,7 +24,7 @@ end
 require_relative "../lib/io/gnu_text_tools"
 
 begin
-  shell = Master::Io::GnuTextTools.load(File.expand_path("../data/laws.yml", __dir__))
+  shell = Master::Io::GnuTextTools.load(File.expand_path("../data/laws.yml", __dir__), agent: true)
   names = shell.banned_in(command)
 rescue StandardError
   exit 0

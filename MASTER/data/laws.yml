@@ -4244,6 +4244,10 @@ zsh:
   # Read by Master::Io::GnuTextTools for MASTER's own shell (Io::Shell refuses) and
   # the ZSH_NATIVE_PATTERNS Law over the repo's scripts. Every banned command has a row.
   banned_commands: [sed, awk, tr, cut, find, head, tail, wc, perl, python, bash]
+  # Read-only viewers an agent may pipe its own output through (the PreToolUse hook); the
+  # repo's scripts stay held to the whole list. Rewriting `cmd | head` as Ruby one-liners cost
+  # an agent more than it saved, and one such rewrite wiped every blank line in a file.
+  agent_allowed: [head, tail, wc]
   forbidden_commands:
     - command: sed
       replacement: >-
