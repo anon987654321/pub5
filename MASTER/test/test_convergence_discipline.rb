@@ -110,6 +110,46 @@ class TestConvergenceDiscipline < Minitest::Test
     refute @discipline.diminishing_returns?
   end
 
+  def test_equal_file_counts_do_not_make_different_corpora_comparable
+    other = File.join(@root, "other.rb")
+    File.write(other, "puts :other\n")
+    @discipline.begin_run([@path])
+    first = @discipline.observe(pass: 1, findings: [{ law: "A", severity: :error }], files: [@path], progressed: false)
+    second = @discipline.observe(pass: 2, findings: [], files: [other], progressed: true)
+
+    assert_equal first[:captured_files], second[:captured_files]
+    refute_equal first[:scope_digest], second[:scope_digest]
+    refute @discipline.improving?
+    assert_equal 0.0, @discipline.quality_delta
+    assert_equal second[:scope_digest], @discipline.best_state[:scope_digest]
+  end
+
+  def test_unreadable_corpus_cannot_become_a_better_observation
+    missing = File.join(@root, "missing.rb")
+    @discipline.begin_run([@path])
+    first = @discipline.observe(pass: 1, findings: [{ law: "A" }], files: [@path], progressed: false)
+    4.times do |index|
+      observed = @discipline.observe(pass: index + 2, findings: [], files: [@path, missing], progressed: false)
+      refute observed[:coverage_complete]
+    end
+
+    refute @discipline.improving?
+    refute @discipline.diminishing_returns?
+    assert_equal first, @discipline.best_state
+    assert_equal 0.0, @discipline.quality_delta
+  end
+
+  def test_same_corpus_in_different_order_retains_comparability
+    other = File.join(@root, "other.rb")
+    File.write(other, "puts :other\n")
+    @discipline.begin_run([@path, other])
+    @discipline.observe(pass: 1, findings: [{ law: "A" }], files: [@path, other], progressed: false)
+    @discipline.observe(pass: 2, findings: [], files: [other, @path], progressed: true)
+
+    assert @discipline.improving?
+    assert_equal 1.0, @discipline.quality_delta
+  end
+
   def test_adaptive_decision_requires_progress_and_respects_hard_limits
     assert_equal :no_improvement,
                  @discipline.adaptive_decision(deadline_expired: false, pass_limit: 1, absolute_limit: 60).reason
