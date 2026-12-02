@@ -528,12 +528,12 @@ workstreams:
         - MASTER/test/test_constitutional_budget.rb
       done_when: "ruby MASTER/test/test_constitutional_budget.rb"
   - id: documentation_completeness
-    state: partial
+    state: landed
     title: >-
       A public contract is paired with its exact reader-facing document, and
       the delivery gate requires both paths in the same commit
     implementation: MASTER/data/task_contract.yml + MASTER/lib/fix/task_contract.rb + MASTER/lib/fix/fix_plan.rb + MASTER/lib/fix/fix_loop/committer.rb + MASTER/lib/fix/kernel/convergence_adapter.rb + MASTER/AGENTS.md
-    proof: MASTER/test/test_task_contract.rb, MASTER/test/test_fix_plan_evidence.rb and MASTER/test/test_fix_loop_committer.rb cover pair validation, FixPlan persistence/digest, repository-root path mapping, split-delivery refusal and worker-thread enforcement; focused runs remain NOT_RUN
+    proof: MASTER/test/test_task_contract.rb, MASTER/test/test_fix_plan_evidence.rb and MASTER/test/test_fix_loop_committer.rb cover pair validation, FixPlan persistence/digest, repository-root path mapping, split-delivery refusal and worker-thread enforcement; all three focused pinned-bundle suites PASS at a7a688219c55 (135 tests, 463 assertions, zero failures/errors/skips; Ruby 3.3.8, Bundler 4.0.20)
   - id: ops_alert_channel
     state: missing
     title: >-
