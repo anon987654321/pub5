@@ -79,12 +79,18 @@ module Operator
         started = pulse["started_at"]
         updated = pulse["updated_at"]
         return unless started.is_a?(Numeric) && updated.is_a?(Numeric)
-        return unless started >= @started_at.floor && updated >= started && updated <= @wall.call
+        wall_now = @wall.call
+        return unless started >= @started_at.floor && updated >= started && updated <= wall_now
+        return if @pulse_started_at && started != @pulse_started_at
         return if @last_update && updated <= @last_update
 
+        age = wall_now - updated
+        return if age >= @limit
+
+        @pulse_started_at = started
         @last_update = updated
-        @last_seen = @clock.call
-        observe_phase(pulse)
+        @last_seen = @clock.call - age
+        observe_phase(pulse, age)
       rescue JSON::ParserError, SystemCallError, ArgumentError
         nil
       end
@@ -101,13 +107,13 @@ module Operator
 
       private
 
-      def observe_phase(pulse)
+      def observe_phase(pulse, age)
         name = pulse["phase"]
         elapsed = pulse["phase_elapsed_s"]
         return unless name.is_a?(String) && !name.empty? && elapsed.is_a?(Numeric) && elapsed >= 0
 
         key = [pulse["run_id"], name]
-        started = @clock.call - elapsed
+        started = @clock.call - elapsed - age
         # Refreshing the same phase must not restart its allowance. A new
         # phase or journal run receives its own measured deadline.
         @phase_started = key == @phase_key ? [@phase_started, started].min : started
