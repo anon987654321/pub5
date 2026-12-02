@@ -641,14 +641,14 @@ module Master
           old_src = File.read(path, encoding: "UTF-8")
           return :stale unless fingerprint_matches?(violation)
           if (reason = VisualCompletion.change_blocker(root: @root, path:, before: old_src, after: new_src, custody: @visual_custody))
-            return reject_fix(path, old_src, "visual_operator_owned", evidence: reason)
+            return reject_fix(path, old_src, "visual_operator_owned", expected: nil, evidence: reason)
           end
           preservation = assess_artifact_preservation(path, old_src, new_src)
           return false if preservation == :rejected
 
           scope = ChangeScope.between(old_src, new_src)
           if (collapsed = collapsed_reason(scope, proposal: new_src, original: old_src))
-            return reject_fix(path, old_src, "collapsed_content", evidence: collapsed)
+            return reject_fix(path, old_src, "collapsed_content", expected: nil, evidence: collapsed)
           end
           raw_before = scan_all(path)
           log_scan_agreement(path, raw_before)
@@ -663,33 +663,33 @@ module Master
           confirmed = corroborated_semantic_regressions(path, raw_before, raw_after)
           unless confirmed.empty?
             introduced = confirmed.map { |row| "#{row[:law]}: #{row[:message]}" }.join("; ")
-            return reject_fix(path, old_src, "new_violations", before:, after:, introduced:)
+            return reject_fix(path, old_src, "new_violations", expected: new_src, before:, after:, introduced:)
           end
-          return reject_fix(path, old_src, "new_violations", before:, after:, introduced: introduced_summary(before, after, source: new_src)) if after.size > before.size
+          return reject_fix(path, old_src, "new_violations", expected: new_src, before:, after:, introduced: introduced_summary(before, after, source: new_src)) if after.size > before.size
           if (scouts = boyscout_violations(before, after, scope:)).any?
             grown = scouts.first(3).map { |violation| "#{violation[:law]} line #{violation[:line]}" }.join(", ")
-            return reject_fix(path, old_src, "boyscout_violation", introduced: "#{scouts.size} more: #{grown}")
+            return reject_fix(path, old_src, "boyscout_violation", expected: new_src, introduced: "#{scouts.size} more: #{grown}")
           end
           if @conflicts.reject_higher_priority?(original_violation: violation, before:, after:, path:)
             blocker = @conflicts.last_blocker
-            return reject_fix(path, old_src, "higher_priority_violation", introduced: "#{blocker["law"]} line #{blocker["line"]}")
+            return reject_fix(path, old_src, "higher_priority_violation", expected: new_src, introduced: "#{blocker["law"]} line #{blocker["line"]}")
           end
           if (failure = failing_test_for(path, before: old_src))
-            return reject_fix(path, old_src, "test_failed", test: failure)
+            return reject_fix(path, old_src, "test_failed", expected: new_src, test: failure)
           end
           if (broken = SourceCompile.failure(path))
-            return reject_fix(path, old_src, "does_not_compile", evidence: broken)
+            return reject_fix(path, old_src, "does_not_compile", expected: new_src, evidence: broken)
           end
 
           if (why = PrimitiveFirst.check(path, old_src, new_src, root: @root))
-            return reject_fix(path, old_src, "page_scoped_override", evidence: why)
+            return reject_fix(path, old_src, "page_scoped_override", expected: new_src, evidence: why)
           end
 
           if @visual_custody && visual_source?(path)
             custody = @visual_custody.verify!(anchors: [violation[:anchor]].compact, committer: @committer)
             unless custody.ok?
               record_visual_custody(path, old_src, new_src, custody, status: "FAIL")
-              return reject_fix(path, old_src, "visual_regression", evidence: [custody.message, custody.gap&.clause].compact.join(", "))
+              return reject_fix(path, old_src, "visual_regression", expected: new_src, evidence: [custody.message, custody.gap&.clause].compact.join(", "))
             end
             record_visual_custody(path, old_src, new_src, custody, status: "PASS")
           end
@@ -756,8 +756,14 @@ module Master
           "does_not_compile" => :compile, "page_scoped_override" => :primitive, "visual_regression" => :visual
         }.freeze
 
-        def reject_fix(path, original, reason, **details)
-          write_atomic(path, original)
+        def reject_fix(path, original, reason, expected: nil, **details)
+          if expected
+            if File.file?(path) && File.read(path, encoding: "UTF-8") == expected
+              write_atomic(path, original)
+            else
+              details = details.merge(restoration: "refused: source no longer matches attempted write")
+            end
+          end
           # The introduced violations are what the retry acts on, so they get room for quoted lines.
           detail = details.except(:before, :after).map { |key, value| value.to_s[0, key == :introduced ? 400 : 120] }.join(" ")
           RunLedger.reject(reason, file: path, law: @law.id, bus: @bus)
