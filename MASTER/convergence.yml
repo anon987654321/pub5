@@ -496,13 +496,13 @@ workstreams:
   # implementation and the proof still required; static review is not runtime
   # evidence, and live limits must come from current provider measurements.
   - id: inconclusive_aging
-    state: partial
+    state: landed
     title: >-
       An INCONCLUSIVE that outlives its operation's review window reopens as
       FAIL carrying the receipt that first dated it, so tri-state evidence
       cannot settle into permanent amber
     implementation: MASTER/lib/convergence/proof.rb
-    proof: escalation rows in the convergence receipt; test_convergence_proof fails on a dated INCONCLUSIVE whose window closed without a verdict
+    proof: chronological proof receipts, conservative equal-time ordering, atomic publication and malformed/future evidence refusal; ruby MASTER/test/test_convergence_proof.rb PASS at e701ab347b2d (Ruby 3.3.8, pinned Bundler 4.0.20; 15 tests, 25 assertions, no failures/errors/skips)
     agent_task:
       tree: MASTER
       kind: mechanical
