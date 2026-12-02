@@ -347,6 +347,36 @@ end
     assert_equal "final-model", Thread.current[:master_llm_answer_model]
   end
 
+  def test_confirmation_selects_local_model_without_remote_fallback
+    agent = agent_routed_by(LocalRouter.new(%w[ollama:qwen:cloud ollama:qwen:7b]))
+    calls = []
+    dispatcher = Object.new
+    dispatcher.define_singleton_method(:send_with_cache) do |model, *, **|
+      calls << model
+      Master::Result.err("unavailable", category: :provider_error)
+    end
+    agent.instance_variable_set(:@dispatcher, dispatcher)
+    previous = Fiber[:master_fresh_semantic]
+    Fiber[:master_fresh_semantic] = true
+    Master::Io::LaneState.stub(:usable?, true) do
+      Master::Io::LaneSelection.stub(:alive?, true) do
+        assert_raises(StandardError) { agent.ask("review", operation: :scan_semantic_violations) }
+      end
+    end
+    assert_equal ["ollama:qwen:7b"], calls
+  ensure
+    Fiber[:master_fresh_semantic] = previous
+  end
+
+  def test_confirmation_model_refuses_remote_or_unavailable_models
+    agent = agent_routed_by(LocalRouter.new(%w[ollama:qwen:cloud agy:auto ollama:qwen:7b]))
+    Master::Io::LaneState.stub(:usable?, true) do
+      Master::Io::LaneSelection.stub(:alive?, false) do
+        assert_raises(RuntimeError) { agent.send(:confirmation_model) }
+      end
+    end
+  end
+
   def test_master_model_respects_local_only_boundary
     agent = agent_routed_by(LocalRouter.new(%w[ollama:phi4:mini]))
     with_env = lambda do |key, value, &block|
