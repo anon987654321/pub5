@@ -10,6 +10,8 @@ module Master
         # /commit is the consumer: it commits the named paths under a
         # model-written message, so a person confirms before git runs.
         CONFIRM_FLAG = "--confirm"
+        KEYWORD_KINDS = %i[key keyreq].freeze
+        CONTEXT = :ctx
 
         # The dispatcher a built verb reaches, so a test can prove it exists
         # without calling it.
@@ -30,12 +32,10 @@ module Master
           ctx = strip_confirm_flag(ctx) if @review_check
           return @handler.call(ctx) if @handler
 
-          @receiver.public_send(@method_name, *@args, **@kwargs.merge(ctx:))
-        rescue ArgumentError => e
-          return @receiver.public_send(@method_name, *@args, **@kwargs) if e.message.include?("unknown keyword: :ctx")
-          raise unless keyword_dependency_error?(e)
+          return @receiver.public_send(@method_name, **dependency_kwargs(ctx)) unless positional_fit?
 
-          @receiver.public_send(@method_name, **dependency_kwargs(ctx))
+          kwargs = takes_ctx? ? @kwargs.merge(ctx:) : @kwargs
+          @receiver.public_send(@method_name, *@args, **kwargs)
         end
 
         private
@@ -55,9 +55,26 @@ module Master
             "re-run with #{CONFIRM_FLAG} to proceed"
         end
 
-        def keyword_dependency_error?(error)
-          error.message.include?("wrong number of arguments") ||
-            error.message.include?("missing keywords")
+        # The handler's signature decides the call shape. Guessing it from the ArgumentError a
+        # first call raised re-ran a command whose own body raised one, side effects and all.
+        def signature
+          @receiver.method(@method_name).parameters
+        rescue NameError
+          [[:rest], [:keyrest]]
+        end
+
+        def takes_ctx?
+          signature.any? { |kind, name| kind == :keyrest || (KEYWORD_KINDS.include?(kind) && name == CONTEXT) }
+        end
+
+        # The registered positional args satisfy the method, and no keyword other than the context is required.
+        def positional_fit?
+          kinds = signature.map(&:first)
+          count = @args.size
+          return false if count < kinds.count(:req)
+          return false unless kinds.include?(:rest) || count <= kinds.count(:req) + kinds.count(:opt)
+
+          signature.none? { |kind, name| kind == :keyreq && name != CONTEXT && !@kwargs.key?(name) }
         end
 
         def dependency_kwargs(ctx)
