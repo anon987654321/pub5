@@ -222,6 +222,34 @@ module Master
         assert_equal ids.uniq, ids, "one owned item must not appear twice in the union view"
       end
 
+      def test_polish_projection_reads_registry_once_and_preserves_first_critique
+        Dir.mktmpdir do |dir|
+          path = File.join(dir, "polish.yml")
+          File.write(path, "")
+          reads = 0
+          data = {
+            "candidates" => [
+              { "id" => "one", "status" => "open", "spec" => "one" },
+              { "id" => "two", "status" => "open", "spec" => "two" },
+              { "id" => "three", "status" => "implemented", "spec" => "three" }
+            ],
+            "critique" => [
+              { "candidate" => "one", "verdict" => "reject", "attack" => "first" },
+              { "candidate" => "one", "verdict" => "keep", "attack" => "second" }
+            ]
+          }
+          StatusView.stub(:data_path, path) do
+            StatusView.stub(:load_yaml, ->(_) { reads += 1; data }) do
+              rows = StatusView.polish_rows
+              assert_equal 1, reads
+              assert_equal %w[one two], rows.map { |row| row[:id] }
+              assert_equal %w[refused needs-proof], rows.map { |row| row[:bucket] }
+              assert_includes rows.first[:why], "first"
+            end
+          end
+        end
+      end
+
       def test_receipt_with_executable_evidence_validates
         Dir.mktmpdir do |dir|
           subject = File.join(dir, "subject.rb")
