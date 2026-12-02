@@ -807,3 +807,16 @@ git ls-remote confirmed GitHub DNS resolution failure. Signature validation
 is not full image decoding; cache size/eviction, refresh queue fairness
 and rendered privacy acceptance remain unverified. No TODO closed on partial
 evidence, no external model request or production operation.
+
+2026-12-02: Contextual button refinement sweep (shared-010): shared base
+and compact controls retain the minimum tap width as well as height;
+shared ghost-button and Amber retail/card hover fills require hover-capable
+pointers. The source guard now inventories every Rails application root
+with an app directory and shared frontend files, rather than three named
+apps only. Regression contracts and shared design documentation updated.
+Commits `7d03deb`, `59dfe35`, `8066c8d`, `ad5ca4f`, `bcfe6a8`; exact
+committed source read back and seven targeted textual checks passed.
+Full Rails test suite, CSS compilation and rendered acceptance NOT_RUN:
+local git ls-remote failed GitHub DNS resolution; Sass unavailable.
+Historical snapshots preserved; shared-010 remains open for rendered proof.
+No production operation or external model call.
