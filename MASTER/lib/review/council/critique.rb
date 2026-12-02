@@ -99,9 +99,9 @@ module Master
             return "judge did not assess each candidate exactly once"
           end
 
+          supported = CherryPick.supported_candidates(judge.fetch(:comparison_votes, {}))
           unsupported = verdicts.filter_map do |index, verdict|
-            votes = judge.fetch(:comparison_votes, {}).fetch(index, {})
-            index if verdict == "KEEP" && votes.values.count("KEEP") < 2
+            index if verdict == "KEEP" && !supported.include?(index)
           end
           return "judge kept candidates without two supporting specialists: #{unsupported.join(', ')}" if unsupported.any?
 
