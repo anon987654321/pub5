@@ -199,10 +199,10 @@ workstreams:
     implementation: MASTER/lib/ground/memory
     proof: MASTER/test/test_memory_review.rb
   - id: task_scoped_prediction
-    state: partial
+    state: landed
     title: Keep event prediction streams separate across correlated tasks
     implementation: MASTER/lib/cognition/prediction.rb
-    proof: MASTER/test/test_cognition.rb
+    proof: MASTER/test/test_cognition.rb PASS at ca142a8f6370 (27 tests, 74 assertions; includes isolated task streams, eviction and task-context routing)
     agent_task:
       tree: MASTER
       kind: mechanical
@@ -212,20 +212,20 @@ workstreams:
         - MASTER/test/test_cognition.rb
       done_when: "ruby MASTER/test/test_cognition.rb"
   - id: prediction_evaluation
-    state: partial
+    state: landed
     title: Compare contextual event prediction with a shared-stream baseline using walk-forward scoring
     implementation: MASTER/lib/cognition/prediction.rb
-    proof: MASTER/test/test_cognition.rb
+    proof: MASTER/test/test_cognition.rb PASS at ca142a8f6370 (27 tests, 74 assertions; includes shared baseline, walk-forward scoring, abstention and sparse-evidence tests)
   - id: measured_repair_outcomes
     state: landed
     title: Feed terminal /fix outcomes into the evidence-based self-model
     implementation: MASTER/lib/fix/kernel/convergence_adapter.rb
     proof: MASTER/test/test_fix_convergence.rb
   - id: self_model_calibration
-    state: partial
+    state: landed
     title: Measure capability outcomes and confidence calibration from explicit evidence
     implementation: MASTER/lib/cognition/self_model.rb
-    proof: MASTER/test/test_cognition_affect.rb
+    proof: MASTER/test/test_cognition_affect.rb PASS at 67834f7fcece (15 tests, 40 assertions); test_cognition_feedback.rb PASS (14 tests, 27 assertions); raw terminal telemetry is not verified outcome evidence
     agent_task:
       tree: MASTER
       kind: mechanical
@@ -235,10 +235,10 @@ workstreams:
         - MASTER/test/test_cognition_affect.rb
       done_when: "ruby MASTER/test/test_cognition_affect.rb"
   - id: cognition_measurement
-    state: partial
+    state: landed
     title: Report workspace activity and saved-state restoration completeness without consciousness claims
     implementation: MASTER/lib/cognition/mind.rb
-    proof: MASTER/test/test_cognition.rb
+    proof: MASTER/test/test_cognition.rb PASS at ca142a8f6370 (27 tests, 74 assertions; includes workspace proxy, persisted state, migration and restore completeness)
   - id: task_outcome_learning
     state: partial
     title: Per-target /fix outcome prediction from hashed terminal receipts, scored before learning
@@ -252,10 +252,10 @@ workstreams:
       regressions authored (NOT_RUN); live predictive value and replay beyond the
       bounded receipt history remain unmeasured.
   - id: cognition_learning_benchmark
-    state: partial
+    state: landed
     title: Prequential outcome benchmark with a no-learning ablation and a constant baseline
     implementation: MASTER/lib/cognition/benchmark.rb
-    proof: MASTER/test/test_cognition_outcome_model.rb
+    proof: MASTER/test/test_cognition_outcome_model.rb PASS at ca142a8f6370 (19 tests, 45 assertions; includes prequential scoring and ablation; live predictive benefit remains a separate measurement)
     agent_task:
       tree: MASTER
       kind: mechanical
@@ -392,10 +392,10 @@ workstreams:
     implementation: RAILS/brgen/app/jobs/takeaway_cart_expiry_sweep_job.rb
     proof: RAILS/brgen/engines/marketplace/engines/takeaway/test/models/takeaway/cart_expiry_test.rb
   - id: brgen_feed_ranking_deterministic
-    state: partial
+    state: landed
     title: Deterministic recency-plus-engagement feed ranking in the dating ranked_for shape
     implementation: RAILS/brgen
-    proof: Feed surface test on a Ruby host
+    proof: RAILS/test/feed_ranking_contract_test.rb PASS at 67834f7fcece (6 tests, 36 assertions; Ruby 3.3.8 with pinned sqlite3 2.9.4); live Rails journey remains separate
     agent_task:
       tree: RAILS
       kind: mechanical
@@ -439,10 +439,10 @@ workstreams:
     implementation: MASTER/data/voice.yml
     proof: preset filter strings parse in both lanes; values marked author's judgement per file convention
   - id: master_fleet_panel
-    state: partial
+    state: landed
     title: The dashboard renders the fleet - sibling health, load and the resource_guard order
     implementation: MASTER/web/app/views/dashboard
-    proof: dashboard fleet panel on a Ruby host
+    proof: MASTER/test/test_dashboard_fleet_panel.rb PASS at 67834f7fcece (13 tests, 78 assertions; injected probe and source wiring; live browser and host measurements remain separate)
     agent_task:
       tree: MASTER
       kind: mechanical
@@ -467,19 +467,19 @@ workstreams:
     implementation: MASTER/data/music_theory_chords.yml
     proof: MASTER/test/voice/test_voice_support.rb::test_canonical_music_vocabulary_contains_researched_dilla_grammars_and_voicings (added; installed compatible Ruby test NOT_RUN)
   - id: dilla_corpus_measures
-    state: partial
+    state: landed
     title: >-
       Sourced J Dilla microtiming, non-four-bar form, Bach/Satie lineage and Donuts sample-source notes
       are surfaced in the Dilla voice brief without becoming generator settings; exact chord transcription remains a listening gate
     implementation: MASTER/lib/voice/production_dna.rb; MASTER/lib/voice/dilla.rb
-    proof: MASTER/test/voice/test_voice_support.rb::test_dilla_brief_surfaces_sourced_measurements_without_tuning_the_generator (added; installed compatible Ruby test NOT_RUN)
+    proof: MASTER/test/voice/test_voice_support.rb --name test_dilla_brief_surfaces_sourced_measurements_without_tuning_the_generator PASS at 67834f7fcece (1 test, 50 assertions); exact chord transcription and listening acceptance remain separate
   - id: free_compute_design_of_record
-    state: partial
+    state: landed
     title: >-
       Provider and model configuration own the available routing and quota defaults; live
       provider reachability and commercial limits remain measurement-dependent
     implementation: MASTER/data/providers.yml + MASTER/data/models.yml + MASTER/lib/io/model_quota.rb
-    proof: MASTER/test/test_model_quota_forecast.rb; provider reachability is established only by live lane probes
+    proof: MASTER/test/test_model_quota_forecast.rb PASS at 67834f7fcece (18 tests, 48 assertions; deterministic stubbed provider refresh); actual reachability and commercial limits require live lane probes
     agent_task:
       tree: MASTER
       kind: mechanical
