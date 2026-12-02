@@ -465,12 +465,15 @@ class TestRepairLoopPolicy < Minitest::Test
   def test_candidate_council_budget_uses_monotonic_file_deadline
     loop = Master::Fix::RepairLoop.allocate
     now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    loop.instance_variable_set(:@file_deadline, now + 90)
-    assert_in_delta 15, loop.send(:candidate_council_budget), 1
-    loop.instance_variable_set(:@file_deadline, now + 5)
-    assert_equal 0, loop.send(:candidate_council_budget)
+    simulation = Object.new
+    simulation.define_singleton_method(:test_paths_for) { |_| %w[test_a.rb test_b.rb] }
+    loop.define_singleton_method(:user_simulation) { simulation }
+    loop.instance_variable_set(:@file_deadline, now + 95)
+    assert_in_delta 10, loop.send(:candidate_council_budget, "sample.rb"), 1
+    loop.instance_variable_set(:@file_deadline, now + 60)
+    assert_equal 0, loop.send(:candidate_council_budget, "sample.rb")
     loop.instance_variable_set(:@file_deadline, nil)
-    assert_equal 120, loop.send(:candidate_council_budget)
+    assert_equal 120, loop.send(:candidate_council_budget, "sample.rb")
   end
 
   def test_candidate_ranking_prefers_measured_pass_to_unverified_or_failing_proof
