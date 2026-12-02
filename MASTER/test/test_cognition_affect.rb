@@ -81,13 +81,13 @@ class TestCognitionAffect < Minitest::Test
 
   def test_decision_posture_requires_a_minimum_measured_sample
     model = {}
-    self_model.update!(model, event: "fix_loop:terminal", payload: { capability: "code_repair", ok: true }, salience: 0.2)
+    self_model.update!(model, event: "tool:after", payload: { capability: "code_repair", ok: true }, salience: 0.2)
     early = self_model.decision_posture(model, capability: "code_repair")
     assert_equal :insufficient_evidence, early[:posture]
     assert_nil early[:strategy]
 
     5.times do |i|
-      self_model.update!(model, event: "fix_loop:terminal", payload: { capability: "code_repair", ok: i == 0 }, salience: 0.2)
+      self_model.update!(model, event: "tool:after", payload: { capability: "code_repair", ok: i == 0 }, salience: 0.2)
     end
     measured = self_model.decision_posture(model, capability: "code_repair")
     assert_equal :measured, measured[:posture]
@@ -97,12 +97,25 @@ class TestCognitionAffect < Minitest::Test
 
   def test_reflection_reports_observed_capability_outcomes_without_claiming_consciousness
     model = {}
-    self_model.update!(model, event: "fix_loop:terminal", payload: { task_id: "run-1", capability: "code_repair", ok: true }, salience: 0.5)
-    self_model.update!(model, event: "fix_loop:terminal", payload: { task_id: "run-2", capability: "code_repair", ok: false }, salience: 0.5)
+    self_model.update!(model, event: "tool:after", payload: { task_id: "run-1", capability: "code_repair", ok: true }, salience: 0.5)
+    self_model.update!(model, event: "tool:after", payload: { task_id: "run-2", capability: "code_repair", ok: false }, salience: 0.5)
 
     text = self_model.reflection(model, metrics: { "workspace_activity" => 0.2, "prediction_error" => 0.3 }, affect: { "valence" => 0.0 })
     assert_match(/Observed outcomes \(descriptive\): code_repair 1\/2 successes\./, text)
     assert_match(/unknown about phenomenal consciousness/, text)
+  end
+
+  def test_unverified_terminal_events_are_telemetry_not_capability_outcomes
+    model = {}
+    6.times do |i|
+      self_model.update!(model, event: "fix_loop:terminal",
+                        payload: { task_id: "run-#{i}", capability: "code_repair", ok: true }, salience: 0.2)
+    end
+
+    assert_equal 6, model.dig("event/fix_loop:terminal", "count")
+    assert_nil self_model.performance(model, capability: "code_repair")
+    assert_equal :insufficient_evidence, self_model.decision_posture(model, capability: "code_repair")[:posture]
+    refute_includes self_model.reflection(model, metrics: {}, affect: {}), "Observed outcomes"
   end
 
   def test_self_model_prunes_to_the_newest_beliefs
