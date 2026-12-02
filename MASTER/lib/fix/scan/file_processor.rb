@@ -329,7 +329,10 @@ module Master
         # A replay costs nothing and is always taken; a fresh read waits while the pass defers, and is
         # refused once the pass's budget is spent.
         def semantic_findings(found, reading)
-          if Fiber[:master_fresh_semantic] && !reading.laws.empty?
+          if Fiber[:master_fresh_semantic]
+            if reading.laws.empty?
+              raise Review::Scan::Detector::SemanticAssessmentInconclusive, "fresh semantic confirmation has no active semantic detector"
+            end
             return confirmation_findings(reading)
           end
           return skipped(reading, OUTSIDE_SAMPLE) unless semantic_due?(found, reading.path)
