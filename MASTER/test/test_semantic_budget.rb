@@ -302,6 +302,15 @@ class TestSemanticDiskCache < Minitest::Test
     @one_law_id ||= semantic_law_class.new(agent: nil).send(:laws_for, nil).keys.first
   end
 
+  def test_semantic_cache_key_is_compact_and_bound_to_source_and_path
+    semantic = semantic_law_class.new(agent: nil)
+    key = semantic.send(:semantic_cache_key, "one.rb", "x = 1\n")
+    assert_match(/\A[0-9a-f]{64}\z/, key)
+    assert_equal key, semantic.send(:semantic_cache_key, "one.rb", "x = 1\n")
+    refute_equal key, semantic.send(:semantic_cache_key, "one.rb", "x = 2\n")
+    refute_equal key, semantic.send(:semantic_cache_key, "two.rb", "x = 1\n")
+  end
+
   def test_second_instance_serves_cached_verdicts_without_model_calls
     with_cache_file do
       with_source("value = 1\n") do |path|
