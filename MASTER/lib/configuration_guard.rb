@@ -322,7 +322,7 @@ module Master
       # scan stops at the next law_catalogue-level key instead of reading it.
       block_end = text.index(/^\S/, entries_start) || text.length
       declared = text[entries_start...block_end].lines.filter_map do |line|
-        match = line.match(/\A    ([A-Za-z0-9_]+):\s*\z/)
+        match = line.match(/\A    ([A-Za-z0-9_]+):(?:\s*\z|\s+{)/)
         match && match[1].downcase
       end
       expected = ids.map { |id| id.to_s.downcase }.sort

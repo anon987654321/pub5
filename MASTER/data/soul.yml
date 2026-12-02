@@ -33,29 +33,6 @@ authority_order:
     scope: Provenance and historical evidence only; it never overrides live sources.
 
 absolute:
-  # Operator decree 2026-11-09: "you have full authority to touch any sacred
-  # file or folder — I don't think we should have anything sacred as it would
-  # get in our way and prevent improvements." The operator who owns this
-  # boundary retired it: nothing is sacred. Every reader of the manifest
-  # (Master::Soul, Ground::Immutability, Constitution::Paths) treats an empty
-  # declaration as the law of the land instead of failing closed. A future
-  # operator may declare paths here again; a declared list is held to the
-  # same safety rules and the master floor as before.
-  sacred_paths: []
-  # Operator authority 2026-11-25: the operator may open a named radical
-  # session that relaxes selected structural constraints (for example a
-  # small-file preference or a load-boundary parity rule) for the duration
-  # of that session, so aggressive packing, embedding and regeneration can
-  # run without editing the laws themselves. Suspension is explicit, listed
-  # in the radical receipt, and does not delete the underlying Law: it
-  # expires with the session unless the operator renews it. The mutating
-  # /fix authorization rule (operator-requested governed target or admitted
-  # scoped task; inferred and unscoped runs read-only) applies to radical passes.
-  radical_sessions:
-    allowed: true
-    require_named_session: true
-    require_receipt: true
-    default_expiry: session
   anti_simulation:
     forbidden:
       - will
@@ -120,22 +97,9 @@ prompt_ordering:
   - master_lyrical_style
 
 negotiable:
-  style: sentence_case
-  language_detection: true
   conflict_resolution:
     strategy: constitutional_precedence
     prompt_user: false
-  inter_model:
-    enabled: true
-    register: contract
-    require_schema: true
-    ban_social_padding: true
-    ban_mirrored_register: true
-    repair_style: structured
-    disagreement_default: explicit
-    handoff_cleanliness:
-      track: true
-      ceiling: null
 
 hooks:
   - event: on_violation_found

@@ -746,33 +746,11 @@ STRUNK_WHITE_omit_needless_words:
   parent: STRUNK_WHITE
   statement: "A qualifier that does not change the meaning."
   resolution: review
-  english_leeches: [very, rather, really, quite, pretty, somewhat, just, basically, simply]
-  english_keep:
-    - 'rather than'
-    - 'just (?:as|because|before|after|when)'
-    - '(?:not|never)\\s+(?:just|simply|only)'
-    - 'just\\s+(?:\\w+ed|found|said|ran|saw|built)'
-    - '(?:the|this|that|its) very'
-  english_absent_on_purpose:
-    actually: "Contrastive use is this repo's recurring subject; 85 hits, all that use."
-    literally: "Same reason. 4 hits, all that use."
-  norwegian_leeches: [veldig, svært, ganske, nokså, temmelig, virkelig, simpelthen]
-  norwegian_keep: ['heller enn', 'ikke bare']
-  norwegian_absent_on_purpose:
-    bare: >
-      Reads as English just but the restrictive sense is the only one
-      present: all eleven hits were "du kan bare slette", "bare
-      medlemmer poster", "Dating er bare for voksne". Bokmål has no
-      other word for that "only"; deleting it inverts the sentence.
 
 STRUNK_WHITE_active_voice:
   parent: STRUNK_WHITE
   statement: "The actor is not the subject of the sentence."
   resolution: review
-  passive:
-    auxiliary: '(?:was|were|been)'
-    participle: '(?:\\w+ly\\s+)?\\w+ed'
-    agent: 'by'
 
 STRUNK_WHITE_positive_form:
   parent: STRUNK_WHITE
@@ -927,7 +905,6 @@ TRUTHFUL_STATUS_unverified_claim:
     Law ID, URL, quotation or measurement that is absent from the captured
     evidence set or cannot be verified at the cited source.
   resolution: review
-  evidence: { read: sha256, modify: diff, complete: output, source: verified_reference }
 
 TRUTHFUL_STATUS_no_simulated_completion:
   parent: TRUTHFUL_STATUS
@@ -1778,9 +1755,7 @@ INTER_MODEL_CONTRACT_simulated_concurrence:
 
 SACRED_AUTHORSHIP:
   root: least_authority
-  statement: >
-    No autonomous write to a preserved asset (Soul.preserved_asset?). The
-    soul.yml sacred-path list is retired.
+  statement: "No autonomous write to a preserved asset (Soul.preserved_asset?)."
   severity: error
   resolution: never
   mechanical: Soul.refuse_write!
@@ -3158,27 +3133,6 @@ META_VERSION:
   severity: info
   resolution: never
   value: "8.0.0-first"
-
-META_AUTHOR:
-  root: visible_state
-  statement: "The author of record, in whom authority vests."
-  severity: info
-  resolution: never
-  value: operator
-
-META_LANGUAGE:
-  root: visible_state
-  statement: "The language of record."
-  severity: info
-  resolution: never
-  value: english
-
-META_DIALECT:
-  root: visible_state
-  statement: "The dialect of the operator's secondary language."
-  severity: info
-  resolution: never
-  value: american
 
 SEVERITY_VOCABULARY:
   root: visible_state
