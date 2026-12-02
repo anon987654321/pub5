@@ -72,7 +72,7 @@ class TestFixLoopFileCollector < Minitest::Test
       collected = collector(dir).collect(dir)
 
       assert_includes collected, authored
-      assert_equal [authored], collected
+      assert_equal [File.join(dir, "data", "soul.yml"), authored], collected.sort
     end
   end
 
@@ -85,16 +85,17 @@ class TestFixLoopFileCollector < Minitest::Test
 
       collected = collector(dir, bus:).collect(dir)
 
-      assert_equal 1, collected.size
+      # The fixture's soul.yml is collected like any file since the sacred-path list retired
+      # (2026-11-09); only the generated bundle is skipped.
+      assert_equal 2, collected.size
       counted = collector(dir, bus:)
-      assert_equal 1, counted.collect(dir).size
+      assert_equal 2, counted.collect(dir).size
       skipped = bus.events.select { |name, _| name == "fix_loop:skipped" }
       refute_empty skipped, "narrowing the fix input must be announced"
-      # The fixture's sacred soul.yml is the second skip beside the generated bundle.
-      assert_equal 2, skipped.first.last[:count]
+      assert_equal 1, skipped.first.last[:count]
       assert_includes skipped.first.last[:sample], "MASTER/web/public/face.runtime.js"
       assert_equal 3, counted.candidate_count
-      assert_equal({ "immutable" => 1, "scanner_path_filter" => 1 }, counted.skip_reasons)
+      assert_equal({ "scanner_path_filter" => 1 }, counted.skip_reasons)
     end
   end
 

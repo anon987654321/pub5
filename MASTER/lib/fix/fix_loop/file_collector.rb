@@ -239,10 +239,23 @@ module Master
         # "MASTER") passes File.exist? while this prefix test is
         # case-sensitive: the collection came back empty and the run reported
         # "tree has no tracked files" (Johann's log 2026-11-08). realpath
-        # answers the directory's own spelling.
+        # answers the directory's own spelling. It also resolves symlinks, though, while
+        # every file is joined from the root as the caller spelled it (lookup_git_root): a
+        # root reached as /var/... for /private/var/... matched nothing. So the real path's
+        # own spelling is kept, re-expressed under the root's spelling.
         def canonical_target(target)
           path = File.expand_path(target, @root)
-          File.exist?(path) ? File.realpath(path) : path
+          return path unless File.exist?(path)
+
+          real = File.realpath(path)
+          base = git_root
+          return real unless base
+
+          real_base = File.realpath(base)
+          return base if real == real_base
+
+          inside = "#{real_base}#{File::SEPARATOR}"
+          real.start_with?(inside) ? File.join(base, real.delete_prefix(inside)) : real
         rescue StandardError
           File.expand_path(target, @root)
         end

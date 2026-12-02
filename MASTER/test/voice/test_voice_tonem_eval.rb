@@ -183,8 +183,15 @@ class TestVoiceTonemEval < Minitest::Test
 
   private
 
+  # Minitest#stub needs a block; these tests stub for their whole body, so the override
+  # lives until teardown removes it.
   def stub_executable(ok)
-    Benchmark.stub(:executable?, ok)
+    @original_executable ||= Benchmark.method(:executable?)
+    Benchmark.define_singleton_method(:executable?) { |_name| ok }
+  end
+
+  def teardown
+    Benchmark.define_singleton_method(:executable?, @original_executable) if @original_executable
   end
 
   # A synthetic voiced span from t=0 to t=1 on a 0.05 grid whose peak sits
