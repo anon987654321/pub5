@@ -58,7 +58,12 @@ module Shared
         stamp = fetched_at.to_s
         stamp = "#{stamp}T00:00:00Z" if stamp.match?(/\A\d{4}-\d{2}-\d{2}\z/)
         fetched = Time.iso8601(stamp)
-        fetched > now || now - fetched > (ok? ? Record::REFRESH_OK_AFTER : Record::RETRY_FAILED_AFTER)
+        age = now - fetched
+        return true if age.negative? || age > (ok? ? Record::REFRESH_OK_AFTER : Record::RETRY_FAILED_AFTER)
+
+        return false unless ok? && thumbnail_url && age > Record::RETRY_FAILED_AFTER
+
+        !LinkEmbed.thumbnail_cached?(thumbnail_url)
       rescue ArgumentError
         true
       end
