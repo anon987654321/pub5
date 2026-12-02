@@ -693,3 +693,21 @@ failures/errors. Full suite NOT_RUN: GitHub DNS resolution failed. Actual
 model-backed deliberation, semantic coverage, measured candidate quality and
 visual implementation acceptance remain open. No TODO checkbox closed on
 partial evidence; no external model request or production operation.
+
+2026-12-02: Semantic verdict sweep: adversarial and comment-drift detectors
+now reject empty/malformed/mixed replies, unknown pair indices, out-of-source
+line anchors, and unavailable model capability as INCONCLUSIVE instead of
+false clean readings. Canonical semantic streams validate actual source line
+bounds before caching; expected non-results avoid repeated fault logs.
+Comment-drift model calls withhold tools. Semantic cache keys are versioned
+SHA-256 digests, disk reads stream lines and appends use a file lock with
+private permissions for newly created files. Existing old-format entries
+remain on disk but cannot match the new keys. Regression fixtures updated
+and added in four test files. Commits `9eca9c3`, `9714e49`, `2db9792`, `6a635e2`,
+`80af5fc`, `cbbaefd`, `5f56288`, `b6e7888`; all five affected files read back.
+Local Ruby 3.3.8 isolated transcribed parser smoke with stubbed finding builder:
+3 tests, 26 assertions, zero failures/errors. Full repository suite NOT_RUN:
+`git ls-remote` failed DNS resolution. Real model assessment, whole-file
+comment coverage beyond the existing bounded sample, and end-to-end cache
+performance remain unverified. No TODO checkbox closed on partial evidence;
+no external model calls or production operations.
