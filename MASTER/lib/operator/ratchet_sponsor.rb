@@ -6,10 +6,8 @@ require "yaml"
 require_relative "../boot/paths"
 
 module Operator
-  # A commit that changes a measured source population must carry the ceiling
-  # that prices that population in the same commit. This is deliberately a
-  # narrow, cheap pre-delivery guard: it catches source-file growth/deletion and
-  # real MASTER/lib body-line growth without rerunning the full ratchet census.
+  # Report the shape cost of a commit without requiring a bookkeeping edit
+  # to land a working repair. Strict historical sponsorship is opt-in.
   module RatchetSponsor
     TREE_CEILING = "MASTER/data/spine.yml"
     SOURCE_EXTENSIONS = %w[.rb .rake .erb .scss .css .js .mjs .yml .yaml .md .sh .ksh .exp .html .json].freeze
@@ -18,7 +16,7 @@ module Operator
 
     module_function
 
-    def validate!(root:, changed_paths:)
+    def validate!(root:, changed_paths:, strict: ENV["MASTER_STRICT_RATCHETS"] == "1")
       paths = Array(changed_paths).map { |path| path.to_s.sub(%r{\A\./}, "") }.reject(&:empty?).uniq
       return true if paths.empty?
       return true unless git_checkout?(root)
@@ -29,8 +27,12 @@ module Operator
       return true if additions.zero? && deletions.zero? && body_delta.zero?
       return true if sponsored_ceiling?(root, tree_deltas, body_delta)
 
-      raise "ratchet sponsorship required: #{TREE_CEILING} must change with source growth/deletion " \
-            "(files +#{additions}/-#{deletions}, MASTER/lib body #{format("%+d", body_delta)} lines)"
+      message = "ratchet sponsorship required: #{TREE_CEILING} must change with source growth/deletion " \
+                "(files +#{additions}/-#{deletions}, MASTER/lib body #{format("%+d", body_delta)} lines)"
+      raise message if strict
+
+      warn "ratchet advisory: #{message}"
+      true
     end
 
     def source_population_delta(root, paths)

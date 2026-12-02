@@ -277,11 +277,11 @@ module Master
         # accounting, load is what we demand (average CPUs used over the
         # window since the last measurement, the same scale a load average
         # reports, so the configured ceilings keep their meaning); a first
-        # reading has no window to difference against and falls back to
-        # /proc/loadavg once. Hosts without cgroup accounting — macOS,
+        # reading is unmeasured until a second sample. Never substitute another
+        # tenant's load for that missing interval. Hosts without cgroup accounting — macOS,
         # OpenBSD, a VM with no controllers mounted — keep loadavg everywhere.
         if (usage_ns = own_cpu_usage_ns)
-          load_from_cpu_usage(usage_ns) || File.read("/proc/loadavg").to_f
+          load_from_cpu_usage(usage_ns)
         else
           File.read("/proc/loadavg").to_f if File.file?("/proc/loadavg")
         end

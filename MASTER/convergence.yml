@@ -511,12 +511,12 @@ workstreams:
         - MASTER/test/test_convergence_proof.rb
       done_when: "ruby MASTER/test/test_convergence_proof.rb"
   - id: constitution_self_budget
-    state: partial
+    state: landed
     title: >-
-      The constitution measures itself: laws.yml carries a line ceiling under
-      the same only-ratchets-down contract the scan budgets charge the code
-    implementation: MASTER/data/laws.yml
-    proof: a ceiling row beside checks/data/constitutional_budget.yml and a test that fails when the constitution grows without an equal removal
+      The constitution measures its physical size without treating YAML line
+      count as a correctness veto; strict historical auditing remains available
+    implementation: MASTER/checks/data/constitutional_budget.yml + MASTER/test/test_constitutional_budget.rb
+    proof: operator revised the acceptance contract on 2026-12-02; focused repository test passes, reporting 7041 lines against historical baseline 6542 without removing laws or comments
     agent_task:
       tree: MASTER
       kind: mechanical

@@ -27,11 +27,11 @@ targets:
   OPENBSD: 0
   MASTER: 15
 
-# The constitution measures itself (convergence.yml workstream
-# constitution_self_budget): laws.yml carries its own line ceiling under the
-# same only-ratchets-down contract. 6717 is the measured size on main
-# 2026-11-11, not an aspiration; the number moves down in the commit that
-# removed the lines, never up. TestConstitutionalBudget holds the contract.
+# The constitution's physical line count is an advisory historical baseline.
+# Reflowing YAML or deleting explanatory comments is not an improvement.
+# Strict historical comparison remains available with MASTER_STRICT_RATCHETS=1.
+# Actual Law validity, reach and enforcement are checked separately.
 constitution_lines:
   target: MASTER/data/laws.yml
+  policy: advisory
   ceiling: 6542

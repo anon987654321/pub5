@@ -350,6 +350,34 @@ The serial diagnostic test run is:
 
 A scan-only run does not authorize edits. Source checks do not prove rendered behavior, accessibility, runtime health or deployment; run the evidence required by the changed surface. Report skipped and unmeasured work as such. Never turn a missing instrument, unrun test or unavailable host into a PASS.
 
+## Limits and simplification
+
+Constraints have three roles: invariants protect security, privacy, spending,
+production, data integrity and transactional proof; budgets bound actual time,
+resource and provider use; heuristics describe quality and structure. Do not
+use a heuristic as a veto merely because its count changed.
+
+Normal `bin/operator measure` reports shape counts and favorable baseline
+movement as advice; required regressions and unreadable instruments still block.
+`bin/operator measure --strict` or `MASTER_STRICT_RATCHETS=1` enables the historical
+exact-baseline audit. Physical constitution length, source growth, spine size,
+and Rails file length do not by themselves prevent repair. A fall in measured
+coverage still fails. Do not reflow or delete useful material to satisfy a count.
+The default per-Law share is the full run envelope; named shares can restrict
+it explicitly. Global cost/time limits and provider quotas remain in force.
+Container load accounting does not substitute node load for an unmeasured first
+sample. The default autofix scan has no per-file sleep. Production limits and
+host isolation remain unchanged.
+
+Simplification proceeds in independently verified slices: one command lifecycle,
+one configuration owner per concern, lazy command-specific startup, useful work
+before expensive audits, resumable scoped transactions, evidence-aware caching,
+semantic and rendered alternatives with reciprocal council critique, and one
+backlog index with authoritative owner records. Measure startup, time to first
+verified improvement, useful changes per hour, intervention count and recovery.
+These are objectives, not claims of completed capabilities. See TODO.md at the
+repository root for outstanding acceptance work.
+
 ### Measure before making /fix faster
 
 `MASTER_BOOT_TIMING=1` records the existing startup stages. The `review:complete` event includes `phase_elapsed_s` for the measured Pass boundaries (`observe`, `critique`, `converge`, `style` and `map`). These are accumulated durations, not a decomposition of every operation: `observe` includes its current observation work, and `converge` includes the FixLoop lifecycle. Do not rename either as a separate scan, model, verification or delivery measurement. Missing stage timings mean unmeasured, not zero.

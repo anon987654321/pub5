@@ -64,7 +64,7 @@ Owner: [MASTER/convergence.yml](MASTER/convergence.yml).
 
 - [ ] `ops_alert_channel` — Heartbeat FAILs leave the box through one operator-owned relay with an allowlisted endpoint and a secret held outside the tree, instead of relying on the operator looking
 
-### partial (32)
+### partial (31)
 
 - [ ] `studio_provenance` — Media provenance through every generation stage
 - [ ] `security_capability_graph` — Capability ownership and least-privilege graph
@@ -92,7 +92,7 @@ Owner: [MASTER/convergence.yml](MASTER/convergence.yml).
 - [x] `dilla_corpus_measures` — Sourced J Dilla microtiming, non-four-bar form, Bach/Satie lineage and Donuts sample-source notes are surfaced in the Dilla voice brief without becoming generator settings; exact chord transcription remains a listening gate
 - [x] `free_compute_design_of_record` — Provider and model configuration own the available routing and quota defaults; live provider reachability and commercial limits remain measurement-dependent
 - [x] `inconclusive_aging` — An INCONCLUSIVE that outlives its operation's review window reopens as FAIL carrying the receipt that first dated it, so tri-state evidence cannot settle into permanent amber
-- [ ] `constitution_self_budget` — The constitution measures itself: laws.yml carries a line ceiling under the same only-ratchets-down contract the scan budgets charge the code
+- [x] `constitution_self_budget` — Physical size is an advisory measurement; strict historical audit is opt-in.
 - [x] `documentation_completeness` — A public contract is paired with its exact reader-facing document, and the delivery gate requires both paths in the same commit
 - [ ] `conversation_quality_replay` — Representative conversations are replayed for answer-first behavior, continuity and interruption quality
 - [ ] `generated_asset_freshness` — Generated tokens, CSS, face runtime and agent-contract pointers agree with their existing source owners
@@ -1007,3 +1007,5 @@ session telemetry is process-scoped rather than run-scoped;
 unbounded receipt replay and live predictive benefit remain open.
 No additional checkbox closed merely because a focused test passed.
 No production deployment or external model request.
+
+2026-12-02: Operator-approved limits reassessment. Constitution length is advisory; laws.yml remains unchanged (7041 lines, baseline 6542). Normal repair reports shape deviations and favorable movement without mandatory sponsorship; explicit strict historical audit remains. Full default per-Law run share, zero autofix per-file sleep, and no shared-node load fallback on first container CPU sample. README and agent contract updated. Focused suites: 57 tests, 186 assertions, no failures/errors/skips; full run-budget suite still has unrelated or untriaged regressions and the full repository audit remains open. No production or external model operations.

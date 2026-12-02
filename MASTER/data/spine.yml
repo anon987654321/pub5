@@ -1,3 +1,7 @@
+# Current policy: shape counts are advisory during normal repair. Strict
+# historical sponsorship and exact ratcheting remain available with
+# MASTER_STRICT_RATCHETS=1; this does not relax actual architecture tests.
+# The following history records why the original measurements exist.
 # The spine ratchet. `rake lint:spine` fails when lib/ grows past the ceiling,
 # and equally when lib/ falls below it and the ceiling was not lowered to match:
 # slack the next change grows into is the same defect as debt. This file is the

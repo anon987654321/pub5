@@ -702,15 +702,15 @@ when "affiliate"
     die("affiliate", e.message)
   end
 when "measure"
-  # Every ratchet in the repo, current beside recorded. Non-zero when any is over
-  # its ceiling OR slack beneath it, because a ceiling above the real number is
-  # room the next change grows into without failing anything.
+  # Required regressions block; shape metrics are advisory. --strict audits
+  # every historical baseline, including favorable movement.
   #
   # --why names the files behind a number and --since names the ceilings that
   # moved, because neither question can be answered from the table: "OVER +826"
   # is not something a session can act on or disclaim.
   require_relative "../lib/operator/ratchets"
   deep = !ARGV.delete("--deep").nil?
+  strict = !!ARGV.delete("--strict") || ENV["MASTER_STRICT_RATCHETS"] == "1"
   # --stale-ok lets a cached group answer from a receipt whose trees have since
   # changed, tagged stale in every row note. /fix's pre-repair measure asks for
   # this: its answer is a starting baseline, and the closing measure after the
@@ -739,11 +739,11 @@ when "measure"
     exit 0
   end
   if ARGV.include?("--json")
-    puts Operator::Ratchets.json(rows)
+    puts Operator::Ratchets.json(rows, strict:)
   else
-    Master::Trace::Dmesg::Report.print("measure", Operator::Ratchets.render(rows))
+    Master::Trace::Dmesg::Report.print("measure", Operator::Ratchets.render(rows, strict:))
   end
-  exit(Operator::Ratchets.ok?(rows) ? 0 : 1)
+  exit(Operator::Ratchets.ok?(rows, strict:) ? 0 : 1)
 when "lint"
   # Inheritance made mechanical. The same deterministic rules MASTER runs on
   # itself — every lexical and AST rule plus law/, no model, no autofix — judge

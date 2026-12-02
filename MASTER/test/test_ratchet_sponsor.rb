@@ -23,11 +23,20 @@ class TestRatchetSponsor < Minitest::Test
     FileUtils.remove_entry(@dir) if @dir && Dir.exist?(@dir)
   end
 
+  def test_normal_repairs_report_shape_cost_without_requiring_a_ceiling_edit
+    write("MASTER/lib/a.rb", "A = 1\nB = 2\n")
+    _, err = capture_io do
+      assert Operator::RatchetSponsor.validate!(root: @dir, changed_paths: ["MASTER/lib/a.rb"], strict: false)
+    end
+    assert_includes err, "ratchet advisory"
+    assert_includes err, "MASTER/lib body +1 lines"
+  end
+
   def test_source_file_addition_requires_the_ceiling_file_in_the_same_change
     write("MASTER/lib/b.rb", "B = 1\n")
 
     error = assert_raises(RuntimeError) do
-      Operator::RatchetSponsor.validate!(root: @dir, changed_paths: ["MASTER/lib/b.rb"])
+      Operator::RatchetSponsor.validate!(root: @dir, changed_paths: ["MASTER/lib/b.rb"], strict: true)
     end
     assert_match(/MASTER\/data\/spine\.yml must change/, error.message)
   end
@@ -38,7 +47,7 @@ class TestRatchetSponsor < Minitest::Test
 
     assert Operator::RatchetSponsor.validate!(
       root: @dir,
-      changed_paths: ["MASTER/lib/b.rb", "MASTER/data/spine.yml"],
+      changed_paths: ["MASTER/lib/b.rb", "MASTER/data/spine.yml"], strict: true,
     )
   end
 
@@ -46,7 +55,7 @@ class TestRatchetSponsor < Minitest::Test
     write("MASTER/lib/a.rb", "A = 1\nB = 2\n")
 
     error = assert_raises(RuntimeError) do
-      Operator::RatchetSponsor.validate!(root: @dir, changed_paths: ["MASTER/lib/a.rb"])
+      Operator::RatchetSponsor.validate!(root: @dir, changed_paths: ["MASTER/lib/a.rb"], strict: true)
     end
     assert_match(/MASTER\/lib body \+1 lines/, error.message)
   end
@@ -56,7 +65,7 @@ class TestRatchetSponsor < Minitest::Test
     write("MASTER/data/spine.yml", "spine:\n  lib_body_ceiling: 100\npub5_source_ceilings:\n  MASTER: 1\n")
 
     error = assert_raises(RuntimeError) do
-      Operator::RatchetSponsor.validate!(root: @dir, changed_paths: ["MASTER/lib/a.rb", "MASTER/data/spine.yml"])
+      Operator::RatchetSponsor.validate!(root: @dir, changed_paths: ["MASTER/lib/a.rb", "MASTER/data/spine.yml"], strict: true)
     end
     assert_match(/ratchet sponsorship required/, error.message)
   end
@@ -67,7 +76,7 @@ class TestRatchetSponsor < Minitest::Test
 
     assert Operator::RatchetSponsor.validate!(
       root: @dir,
-      changed_paths: ["MASTER/lib/new.rb", "MASTER/data/spine.yml"],
+      changed_paths: ["MASTER/lib/new.rb", "MASTER/data/spine.yml"], strict: true,
     )
   end
 

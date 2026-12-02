@@ -615,6 +615,14 @@ class TestFixRunBudget < Minitest::Test
     end
   end
 
+  def test_default_law_budget_can_use_idle_run_capacity
+    run = budget
+    run.note_law_cost("HARD", 4.0, 1_100_000)
+    refute run.law_limit_exceeded?("HARD")
+    run.note_law_cost("HARD", 0.0, 9_000_000)
+    assert run.law_limit_exceeded?("HARD")
+  end
+
   def test_a_law_over_its_share_is_skipped_once_and_counted
     run = budget({}, max_passes: 3)
     run.instance_variable_set(:@fix_budget, { "law_share" => 0.1, "run_tokens" => 2000, "law_shares" => { "BIG" => 0.5 } })
@@ -636,13 +644,14 @@ class TestFixRunBudget < Minitest::Test
     assert_equal 3, big.asked, "the override gives BIG half the run's 2000 tokens"
 
     run.pass_end(1)
-    assert_includes @said, "fix0: pass 1 1 laws over budget"
+    assert_includes @said, "fix0: pass 1 2 laws over budget"
   ensure
     Budget.instance_variable_set(:@current, nil)
   end
 
   def test_dollars_trip_the_share_too
     run = budget({ "MASTER_FIX_MAX_COST" => "10" })
+    run.instance_variable_set(:@fix_budget, { "law_share" => 1.0, "law_shares" => { "PRICEY" => 0.1 } })
     run.note_law_cost("PRICEY", 0.5)
     refute run.law_limit_exceeded?("PRICEY")
     run.note_law_cost("PRICEY", 0.6)

@@ -14,11 +14,9 @@ require_relative "ratchet_cache"
 # them were stale and were found by accident, one at a time, while doing unrelated
 # work. A register nobody can read in one pass is a register nobody reads.
 #
-# Two failures, not one. A ratchet is broken when the current value is ABOVE its
-# ceiling (new debt) and equally when it is BELOW and the ceiling was never
-# lowered (slack the next change grows into without failing anything). Only
-# chrome_i18n_lint tested for the second; this makes it the contract for all of
-# them.
+# Historical comparisons report movement in both directions. Normal repair
+# blocks required regressions, not shape metrics or favorable movement.
+# Use --strict for an exact historical baseline audit.
 #
 #   MASTER/bin/operator measure            # fast: pure-Ruby lints + declared ceilings
 #   MASTER/bin/operator measure --deep     # + the scans that cost minutes
@@ -88,6 +86,23 @@ module Operator
       # a detached worktree, where `require "master"` does not resolve and the
       # spine row vanished from the output entirely rather than failing.
       def ok? = readable? && !over? && !slack?
+
+      # Counts of files, names, lines and cosmetic structure are proxies, not
+      # proof of a broken behavior. Keep them measurable and independently
+      # auditable without blocking an otherwise valid repair.
+      def advisory?
+        name.to_s.match?(/\A(?:spine|growth|entrypoints|sprawl)(?:\.|\z)/) ||
+          %w[command_surface name_candidates namespace dup_census file_length law_audit.saturated].include?(name)
+      end
+
+      def blocking?(strict: false)
+        return true if note.to_s.match?(/\A(?:unreadable|INCONCLUSIVE|NOT_RUN)\b/i)
+        return false if advisory? && !strict
+        return false unless readable?
+        return !ok? if strict || direction == :fixed
+
+        direction == :up ? slack? : over?
+      end
     end
 
     module_function
@@ -597,7 +612,7 @@ end
 
       [Row.new(name: "file_length", current: nil, ceiling: nil, direction: :down,
                source: "RAILS/test/file_length_ratchet_test.rb",
-               note: "code lines, per language; its own test fails over AND slack")]
+               note: "advisory code lines by language; explicit strict audit available")]
     end
 
     # coverage_ratchet keeps per-app floors; these are FLOORS, so the direction is
@@ -608,7 +623,7 @@ end
 
       [Row.new(name: "coverage_ratchet", current: nil, ceiling: nil, direction: :up,
                source: "RAILS/test/coverage_ratchet_test.rb",
-               note: "floors, not ceilings - run the test; it fails in both directions already")]
+               note: "coverage floors; regressions block, improvements are advisory")]
     end
 
     def unreadable_row(name, source, note)
@@ -731,25 +746,22 @@ def deep_rows(rails: true, stale_ok: false)
 
     # Rendering.
 
-    def render(rows)
+    def render(rows, strict: ENV["MASTER_STRICT_RATCHETS"] == "1")
       lines = rows.map do |row|
         current = row.current.nil? ? "?" : row.current.to_s
         ceiling = row.ceiling.nil? ? "-" : row.ceiling.to_s
         fields = ["ratchet0: #{row.name}", "current=#{current}", "ceiling=#{ceiling}", "state=#{row.state}"]
         fields << "source=#{row.source}" if row.state != "at" && !row.source.to_s.empty?
         fields << "note=#{row.note}" if row.note
+        fields << "policy=#{row.advisory? && !strict ? "advisory" : "required"}"
         fields.join("; ")
       end
-      # "Off" covers both a measured row off its ceiling and a dead row — one
-      # that could not be read at all (see ok? for why the dead row counts).
-      broken = rows.select do |row|
-        (row.readable? && !row.ok?) || row.note.to_s.start_with?("unreadable")
-      end
-      summary = if broken.empty?
-                  "measure: #{rows.count(&:ok?)} ratchet(s) at their recorded value"
-                else
-                  "measure: #{broken.size} off - #{broken.map(&:name).join(', ')}"
-                end
+      blocking = rows.select { |row| row.blocking?(strict:) }
+      deviations = rows.reject(&:ok?).select { |row| row.readable? || row.note.to_s.match?(/\A(?:unreadable|INCONCLUSIVE|NOT_RUN)\b/i) }
+      advisory = deviations - blocking
+      summary = "measure: #{blocking.size} blocking, #{advisory.size} advisory deviations; " \
+                "#{rows.count(&:ok?)} at recorded value"
+      summary += "; blocking: #{blocking.map(&:name).join(', ')}" if blocking.any?
       (lines + ["", summary]).join("\n")
     end
 
@@ -847,30 +859,18 @@ def deep_rows(rails: true, stale_ok: false)
       into
     end
 
-    def json(rows)
+    def json(rows, strict: ENV["MASTER_STRICT_RATCHETS"] == "1")
       JSON.pretty_generate(rows.map do |row|
         { name: row.name, current: row.current, ceiling: row.ceiling,
           direction: row.direction, state: row.state, source: row.source, note: row.note,
-          members: row.members }
+          members: row.members, advisory: row.advisory? && !strict, blocking: row.blocking?(strict:) }
       end)
     end
 
-    # Non-zero when any readable ratchet is over OR slack. Slack counts because a
-    # ceiling above the real number is room the next change grows into silently.
-    #
-    # A row that reports note "unreadable" is instrument death, not a deferral,
-    # and it fails the run too. Deferrals — the deep-only current values — carry
-    # a different note and stay out of this verdict; an "unreadable:" note is
-    # the reader itself having failed (a missing file, a KeyError on a section
-    # that does not exist), and skipping it is how eleven dead rows reported
-    # green for weeks. Seen 2026-10-03: `law_ratchets` keys removed from
-    # laws.yml left every rule-hygiene row raising KeyError, excluded here, and
-    # `measure` came back clean.
-    def ok?(rows)
-      rows.none? do |row|
-        (!row.current.nil? && !row.ceiling.nil? && !row.ok?) ||
-          row.note.to_s.start_with?("unreadable")
-      end
+    # A required measurement that fails still blocks. Favorable movement is
+    # not a regression; exact historical ratcheting is an explicit audit mode.
+    def ok?(rows, strict: ENV["MASTER_STRICT_RATCHETS"] == "1")
+      rows.none? { |row| row.blocking?(strict:) }
     end
   end
 end

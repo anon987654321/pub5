@@ -504,6 +504,12 @@ reading. An env var set by nobody in `MASTER/` may be set in `RAILS/` or
 `OPENBSD/`. And before recording an orphan, ask what it is a second copy of —
 that question, not "who calls it", is what has actually paid for deletions.
 
+**Treat shape metrics as advice, not repair vetoes.** Normal repair reports
+source size, structural counts and favorable movement without mandatory baseline
+edits. Required regressions and missing required evidence still block. Use
+`MASTER_STRICT_RATCHETS=1` for an explicit historical ratchet audit. Preserve
+security, privacy, spending, production and transaction boundaries.
+
 **Read a ratchet once, after the tree stops moving.**
 `bin/operator measure` in the shared checkout counts other sessions'
 uncommitted edits, `test_no_ratchet_is_slack` skips whenever a measured tree is

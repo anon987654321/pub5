@@ -90,7 +90,7 @@ class TestFixResourceBudgetRss < Minitest::Test
     resource.stub(:own_cpu_usage_ns, -> { usages.shift }) do
       resource.stub(:clock_now, -> { ticks.shift }) do
         File.stub(:read, ->(_path) { "44.00 43.00 42.00 1/2 1\n" }) do
-          assert_in_delta 44.0, resource.send(:load_average), 0.01 # priming read falls back
+          assert_nil resource.send(:load_average), "priming read must not borrow the node's pressure"
           assert_in_delta 1.4, resource.send(:load_average), 0.01  # ours, not the node's 44
         end
       end

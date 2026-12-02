@@ -28,7 +28,7 @@ module Master
       RESOURCE_CHECK_SECONDS = 15
       WARN_SHARE = 0.7
       UNIT = "budget0"
-      DEFAULT_LAW_SHARE = 0.10
+      DEFAULT_LAW_SHARE = 1.0
       DEFAULT_RUN_TOKENS = 10_000_000
       COSTS = File.join(".master", "costs.jsonl")
       # A stalled run is asked to stop and prove what it did; killed only if it has not wound
