@@ -96,8 +96,9 @@ class TestCouncilDeliberation < Minitest::Test
       { persona: "Judge", position_evidence: [vote.call("KEEP: approved")] }
     ]
 
-    coverage = deliberation.send(:candidate_comparison_coverage, [Object.new], feedback)
-    assert_equal({ 1 => ["Designer"] }, coverage)
+    votes = deliberation.send(:candidate_comparison_votes, [Object.new], feedback)
+    assert_equal({ 1 => { "Designer" => "KEEP" } }, votes)
+    assert_equal({ 1 => ["Designer"] }, votes.transform_values(&:keys))
   end
 
   def test_peer_exchange_requires_two_distinct_structured_responses
