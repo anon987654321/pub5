@@ -103,10 +103,6 @@ module Master
           [task, "Challenge specific candidate IDs with evidence and a falsifier.", candidate_list(candidates)].join("\n\n")
         end
 
-        def candidate_comparison_coverage(candidates, feedback)
-          candidate_comparison_votes(candidates, feedback).transform_values(&:keys)
-        end
-
         # Preserve the direction of each unambiguous specialist vote for
         # arbitration; headcount alone cannot distinguish support from rejection.
         def candidate_comparison_votes(candidates, feedback)
