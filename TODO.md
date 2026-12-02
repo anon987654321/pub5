@@ -884,3 +884,20 @@ git ls-remote returned exit 128 (GitHub DNS resolution failure).
 The affordable prefix is not a complete tournament, and council and
 verification wall times remain unmeasured. No TODO checkbox closed,
 external model request or production operation.
+
+2026-12-02: Convergence and repeat-failure sweep: ToolBreaker distinguishes
+source locations and fingerprints even when diagnostics repeat the same text.
+Convergence observations bind a canonical corpus digest and complete-read
+flag; different or incomplete corpora cannot extend the pass budget or
+report resolved findings, and cannot replace a measured best state when
+incomplete. Checkpoint schema 2 retains corpus identity; old checkpoints
+require fresh observation. Oscillation fingerprints include severity, and
+source progress clears consecutive count and recurrence windows without
+disabling exact recurrence detection. Regression cases authored.
+Commits `2bc8ef0`, `9f1637a`, `2acdc64`, `45aad50`, `2f3a9ba`,
+`dd7f807`, `813d562`; all six changed source/test files read back and
+15 targeted textual checks passed. Runtime tests NOT_RUN: local Ruby
+3.3.8 available but git ls-remote returned 128, GitHub DNS resolution
+failed. Corpus read completeness is not full assessment proof; cross-generation
+adaptive convergence and outcome learning remain unverified. No TODO closed,
+external model request or production operation.
