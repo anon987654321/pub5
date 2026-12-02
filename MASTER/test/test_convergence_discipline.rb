@@ -44,12 +44,27 @@ class TestConvergenceDiscipline < Minitest::Test
     assert_equal :consensus, @discipline.strategy_for(files: [@path], findings: [])
   end
 
-  def test_historical_repair_outcomes_increase_review_depth_only_with_enough_evidence
+  def test_raw_repair_event_history_cannot_increase_review_depth
     write_repair_history(successes: 1, failures: 5)
+    assert_equal :consensus, @discipline.strategy_for(files: [@path], findings: [])
+  end
+
+  def test_target_outcome_prior_increases_review_depth_only_with_enough_evidence
+    @discipline.outcome_prior = { status: :learned, successes: 1, failures: 5, samples: 6 }
     assert_equal :adversarial, @discipline.strategy_for(files: [@path], findings: [])
 
-    write_repair_history(successes: 4, failures: 2)
+    @discipline.outcome_prior = { status: :learned, successes: 4, failures: 2, samples: 6 }
     assert_equal :ensemble, @discipline.strategy_for(files: [@path], findings: [])
+
+    @discipline.outcome_prior = { status: :learned, successes: 0, failures: 1, samples: 1 }
+    assert_equal :consensus, @discipline.strategy_for(files: [@path], findings: [])
+
+    @discipline.outcome_prior = { status: :learned, successes: 0, failures: 5, samples: 6 }
+    assert_equal :consensus, @discipline.strategy_for(files: [@path], findings: [])
+
+    @discipline.outcome_prior = { status: :learned, successes: 0, failures: 6, samples: 6 }
+    @discipline.outcome_prior = nil
+    assert_equal :consensus, @discipline.strategy_for(files: [@path], findings: [])
   end
 
   def test_begin_run_records_read_evidence_and_observe_tracks_best_state
