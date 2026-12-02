@@ -15,7 +15,7 @@ module Master
     # document.
     class ConvergenceDiscipline
       UNMEASURED_SCORE = 1_000_000_000
-      CHECKPOINT_VERSION = 1
+      CHECKPOINT_VERSION = 2
       CHECKPOINT_HISTORY = 6
 
       DEFAULT_HYGIENE_PROMPT = <<~TEXT.strip
@@ -56,6 +56,7 @@ module Master
         @baseline = nil
         @critical_baseline = nil
         @initial_score = nil
+        @initial_scope_digest = nil
         @observation_count = 0
         @reasoning_memory = nil
       end
@@ -71,6 +72,7 @@ module Master
         @best_state = state_for(0, UNMEASURED_SCORE, @baseline)
         @history.clear
         @initial_score = nil
+        @initial_scope_digest = nil
         @observation_count = 0
         emit("fix_loop:convergence_baseline", files: @baseline.size, digest: digest(@baseline),
                                                   authority_digest: digest_authorities(@authority_baseline),
@@ -82,18 +84,25 @@ module Master
 
       def observe(pass:, findings:, files:, progressed:)
         findings = Array(findings)
-        current = snapshot(files)
+        requested = Array(files).map { |path| File.expand_path(path) }.uniq.sort
+        current = snapshot(requested)
+        scope_digest = Digest::SHA256.hexdigest(JSON.generate(requested.map { |path| relative(path) }))
         identities = findings.map { |finding| finding_identity(finding) }.uniq.sort
         state = state_for(pass, findings.size, current).merge(
           finding_ids: identities,
           finding_digest: Digest::SHA256.hexdigest(identities.join("\0")),
           risk_vector: risk_vector(findings),
+          scope_digest:,
+          coverage_complete: current.size == requested.size,
         )
         previous = @history.last
-        @initial_score = state[:score] if @observation_count.zero?
+        if state[:coverage_complete] && @initial_scope_digest != scope_digest
+          @initial_score = state[:score]
+          @initial_scope_digest = scope_digest
+        end
         @observation_count += 1
         @history << state.merge(progressed:)
-        if @best_state.nil? || @best_state[:score] == UNMEASURED_SCORE || state_better?(state, @best_state)
+        if state[:coverage_complete] && (@best_state.nil? || !comparable_observations?(state, @best_state) || state_better?(state, @best_state))
           @best_state = state
         end
         previous_ids = Array(previous && previous[:finding_ids])
@@ -155,8 +164,11 @@ module Master
       def quality_delta
         return 0.0 if @history.empty? || @baseline.nil?
 
-        initial = @initial_score || @history.first[:score]
-        current = @history.last[:score]
+        latest = @history.last
+        return 0.0 unless latest[:coverage_complete] && latest[:scope_digest] == @initial_scope_digest
+
+        initial = @initial_score
+        current = latest[:score]
         return 0.0 unless finite_score?(initial) && finite_score?(current)
         return 0.0 if initial.to_f.zero?
 
@@ -171,7 +183,7 @@ module Master
 
         current = @history[-1]
         before = @history[-2]
-        return false unless current[:captured_files] == before[:captured_files]
+        return false unless comparable_observations?(current, before)
 
         comparison = current[:risk_vector] <=> before[:risk_vector]
         comparison&.negative? == true
@@ -232,6 +244,7 @@ module Master
           "history" => rows,
           "best_state" => best,
           "initial_score" => @initial_score,
+          "initial_scope_digest" => @initial_scope_digest,
           "observation_count" => @observation_count,
         }
       end
@@ -265,7 +278,9 @@ module Master
         return false if count.positive? && (history.empty? || best.nil?)
         initial_score = checkpoint["initial_score"]
         return false unless initial_score.nil? || initial_score.is_a?(Numeric)
-        return false if count.positive? && initial_score.nil?
+        initial_scope = checkpoint["initial_scope_digest"]
+        return false unless initial_scope.nil? || initial_scope.to_s.match?(/\A[0-9a-f]{64}\z/)
+        return false unless initial_score.nil? == initial_scope.nil?
 
         @baseline = []
         @authority_baseline = authorities.dup
@@ -273,6 +288,7 @@ module Master
         @history = normalized_history
         @best_state = best
         @initial_score = initial_score
+        @initial_scope_digest = initial_scope
         @observation_count = count
         true
       rescue ArgumentError, TypeError
@@ -284,7 +300,7 @@ module Master
       def normalize_checkpoint_observation(row)
         raise TypeError, "checkpoint observation must be a hash" unless row.is_a?(Hash)
 
-        allowed = %w[pass score snapshot_digest captured_files finding_ids finding_digest risk_vector progressed]
+        allowed = %w[pass score snapshot_digest captured_files finding_ids finding_digest risk_vector progressed scope_digest coverage_complete]
         row.each_with_object({}) do |(key, value), out|
           name = key.to_s
           next unless allowed.include?(name)
@@ -307,6 +323,8 @@ module Master
           row[:score].is_a?(Numeric) &&
           row[:snapshot_digest].is_a?(String) &&
           row[:captured_files].is_a?(Integer) &&
+          row[:scope_digest].to_s.match?(/\A[0-9a-f]{64}\z/) &&
+          [true, false].include?(row[:coverage_complete]) &&
           row[:risk_vector].is_a?(Array) &&
           row[:risk_vector].size == 4 &&
           row[:risk_vector].all? { |value| value.is_a?(Numeric) } &&
@@ -329,7 +347,7 @@ module Master
 
         deltas = @history.last(cycles + 1).each_cons(2).map do |a, b|
           # A severity change is progress even when the total count is flat.
-          a[:risk_vector] == b[:risk_vector] ? (a[:score] - b[:score]).abs.to_f : Float::INFINITY
+          comparable_observations?(a, b) && a[:risk_vector] == b[:risk_vector] ? (a[:score] - b[:score]).abs.to_f : Float::INFINITY
         end
         deltas.all? { |delta| delta <= limits["diminishing_delta"].to_f }
       end
@@ -490,6 +508,11 @@ module Master
           counts[index] += 1
         end
         counts
+      end
+
+      def comparable_observations?(one, other)
+        one[:coverage_complete] == true && other[:coverage_complete] == true &&
+          one[:scope_digest] == other[:scope_digest]
       end
 
       def state_better?(candidate, known)
