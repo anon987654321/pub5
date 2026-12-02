@@ -25,18 +25,18 @@ class HomeInfiniteScrollReflex < Shared::InfiniteScrollReflex
   def after_row(record, slot)
     return unless element.dataset["q"].to_s.blank?
     return if record == @records.last && !@pagy&.next
-    return unless (slot % Brgen::HomeFeed::AFFILIATE_EVERY).zero?
-
     if Brgen::HomeFeed.promotion_slot?(slot)
       render(
         partial: "home/vertical_promo_unit",
         locals: { promotion: Brgen::HomeFeed.promotion_for(slot), position: slot }
       )
-    else
+    elsif (slot % Brgen::HomeFeed::AFFILIATE_EVERY).zero?
       render(
         partial: "shared/affiliate_feed_unit",
         locals: { surface: "brgen", post_feed: true, position: slot }
       )
+    elsif (track = Brgen::HomeFeed.radio_track_for(slot))
+      render(partial: "home/radio_unit", locals: { track:, position: slot })
     end
   end
 end
