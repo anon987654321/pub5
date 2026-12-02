@@ -115,7 +115,7 @@ class TestToolsHierarchy < Minitest::Test
     ownership = YAML.safe_load_file(File.join(MASTER_ROOT, "PATH_OWNERSHIP.yml")).fetch("ownership")
     row = ownership.fetch("tools/audit/")
 
-    assert_includes row.fetch("purpose"), "repository audits for capability inventory"
+    assert_includes row.fetch("purpose"), "repository and artifact audits, including capability"
     assert_equal "medium", row.fetch("risk")
     assert_includes row.fetch("check"), "test_capability_inventory.rb"
   end
@@ -158,7 +158,7 @@ class TestToolsHierarchy < Minitest::Test
     ownership = YAML.safe_load_file(File.join(MASTER_ROOT, "PATH_OWNERSHIP.yml")).fetch("ownership")
     row = ownership.fetch("tools/audit/")
 
-    assert_includes row.fetch("purpose"), "design baseline measurements"
+    assert_includes row.fetch("purpose"), "design baselines"
     assert_equal "medium", row.fetch("risk")
     assert_includes row.fetch("check"), "test_capability_inventory.rb"
   end

@@ -194,7 +194,10 @@ class TestQuotaCheck < Minitest::Test
     assert_equal 1, asked.size, "with credit, the rule asks"
 
     Check.trip!(source: "council", message: CREDITS)
-    assert_empty rule.check("def b = 2\n", path: "y.rb")
+    # No answer is inconclusive, never clean: the rule raises rather than return [].
+    assert_raises(Master::Review::Scan::Detector::SemanticAssessmentInconclusive) do
+      rule.check("def b = 2\n", path: "y.rb")
+    end
 
     assert_equal 1, asked.size, "the second call was guaranteed to fail; it must not be spent"
     assert_includes Check.skipped_tiers, "semantic Laws",

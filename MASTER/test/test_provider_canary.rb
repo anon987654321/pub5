@@ -90,7 +90,7 @@ class ProviderCanaryTest < Minitest::Test
       )
 
       assert_equal "0/1 canaries passed", canary.run
-      assert_equal :canary_validation_failure, health.latest_event("grok-cli:opus")["status"].to_sym
+      assert_equal :canary_validation_failure, health.send(:latest_event, "grok-cli:opus")["status"].to_sym
     end
   end
 
@@ -124,7 +124,7 @@ class ProviderCanaryTest < Minitest::Test
       assert_equal [["grok-cli:opus", false, false], ["ollama:qwen3", false, false]], agent.models
       assert bus.events.any? { |name, payload| name == "provider:canary" && payload[:status] == :success }
       assert bus.events.any? { |name, _| name == "provider:canary_summary" }
-      assert_equal :success, health.latest_event("grok-cli:opus")["status"].to_sym
+      assert_equal :success, health.send(:latest_event, "grok-cli:opus")["status"].to_sym
       assert_operator health.score("grok-cli:opus"), :>, 1.0
     end
   end
@@ -164,7 +164,7 @@ class ProviderCanaryTest < Minitest::Test
       )
 
       assert_equal "0/1 canaries passed", canary.run
-      assert_equal :canary_failure, health.latest_event("grok-cli:opus")["status"].to_sym
+      assert_equal :canary_failure, health.send(:latest_event, "grok-cli:opus")["status"].to_sym
       assert_operator health.score("grok-cli:opus"), :<, 1.0
     end
   end
@@ -187,7 +187,7 @@ class ProviderCanaryTest < Minitest::Test
       assert_equal "grok-cli:opus", outcome.fetch(:model)
       assert_equal :canary_failure, outcome.fetch(:status)
       assert_equal "provider unavailable", outcome.fetch(:error)
-      assert_nil health.latest_event("grok-cli:opus"),
+      assert_nil health.send(:latest_event, "grok-cli:opus"),
                  "router-owned health should not be double-recorded by the canary adapter"
     end
   end

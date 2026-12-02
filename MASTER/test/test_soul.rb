@@ -21,7 +21,7 @@ class TestSoul < Minitest::Test
     refute_empty laws, "the executable Law registry must load"
     missing = laws.keys.reject { |id| prompt.include?(id) }
     assert_empty missing, "laws absent from the prompt: #{missing.first(5).join(', ')}"
-    assert_match(/DO_THE_WORK_NOW: treat a clear user request/, prompt)
+    assert_match(/DO_THE_WORK_NOW: Treat a clear authorized request/, prompt)
   end
 
   def test_the_conduct_rules_reach_the_agent_context
@@ -30,9 +30,9 @@ class TestSoul < Minitest::Test
 
     assert_operator conduct.size, :>, 40
     assert_includes conduct.keys, "PRESERVE_FIRST"
-    assert_includes rendered, "PRESERVE_FIRST: never rewrite working code"
+    assert_includes rendered, "PRESERVE_FIRST: Preserve working behavior"
     assert_includes conduct.keys, "DO_THE_WORK_NOW"
-    assert_match(/DO_THE_WORK_NOW: treat a clear user request/, rendered)
+    assert_match(/DO_THE_WORK_NOW: Treat a clear authorized request/, rendered)
   end
 
   def test_immediate_execution_reaches_the_lightweight_session_start_brief
@@ -56,7 +56,7 @@ class TestSoul < Minitest::Test
     practice = File.read(File.join(Master::ROOT, "law", "practice.rb"))
     brief = unwrapped_brief
 
-    assert_includes practice.squeeze(" "), "A commit is a checkpoint, not a conversational stop"
+    assert_includes practice.squeeze(" "), "commit or push is a delivery checkpoint, not the end of the task"
     assert_includes brief, "continue the same objective"
     assert_includes brief, "without asking for another go-ahead"
   end
