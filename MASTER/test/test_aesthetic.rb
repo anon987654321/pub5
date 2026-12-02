@@ -34,14 +34,4 @@ class TestAesthetic < Minitest::Test
 
   private
 
-  def with_env(overrides)
-    saved = {}
-    overrides.each_key { |key| saved[key] = ENV.key?(key) ? ENV[key] : :__unset__ }
-    overrides.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-    yield
-  ensure
-    saved&.each do |key, value|
-      value == :__unset__ ? ENV.delete(key) : ENV[key] = value
-    end
-  end
 end

@@ -207,14 +207,6 @@ class PastePublisherTest < Minitest::Test
     assert opted.instance_variable_get(:@enabled)
   end
 
-  def with_env(values)
-    saved = values.keys.to_h { |key| [key, ENV[key]] }
-    values.each { |key, value| ENV[key] = value }
-    yield
-  ensure
-    saved.each { |key, value| ENV[key] = value }
-  end
-
   def test_content_bearing_commands_publish_receipts_without_their_output
     %w[/documents /memory /read /write /ask /chat /email /message /forget /pair].each do |command|
       assert Master::Ground::PastePublisher.operation_request?(command), command

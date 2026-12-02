@@ -302,11 +302,4 @@ class TestIoMcpAndWebChat < Minitest::Test
     assert_nil chat.send(:find_element, page, ".none")
   end
 
-  def with_env(values)
-    previous = values.keys.to_h { |key| [key, ENV[key]] }
-    values.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-    yield
-  ensure
-    previous.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-  end
 end

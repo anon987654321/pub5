@@ -15,22 +15,6 @@ class TestResearchSourceTools < Minitest::Test
 
   def allow = Governor.new(Master::Result.ok(true))
 
-  def with_env(key, value)
-    previous = ENV[key]
-    if value.nil?
-      ENV.delete(key)
-    else
-      ENV[key] = value
-    end
-    yield
-  ensure
-    if previous.nil?
-      ENV.delete(key)
-    else
-      ENV[key] = previous
-    end
-  end
-
   def with_stubbed_search(tool, value)
     fake = Object.new
     fake.define_singleton_method(:call) { |query:| value }

@@ -47,11 +47,4 @@ class TestModelQuotaSharedState < Minitest::Test
 
   private
 
-  def with_env(pairs)
-    saved = pairs.keys.to_h { |key| [key, ENV[key]] }
-    pairs.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-    yield
-  ensure
-    saved.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-  end
 end

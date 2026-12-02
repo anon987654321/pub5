@@ -1119,14 +1119,6 @@ class TestSpeech < Minitest::Test
     assert_equal "First line no period. Second line no period", result
   end
 
-  def with_env(vars)
-    saved = vars.keys.to_h { |key| [key, ENV[key]] }
-    vars.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-    yield
-  ensure
-    saved.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-  end
-
   def with_profile(name)
     saved = ENV.fetch("MASTER_TTS_PROFILE", nil)
     name ? ENV["MASTER_TTS_PROFILE"] = name : ENV.delete("MASTER_TTS_PROFILE")

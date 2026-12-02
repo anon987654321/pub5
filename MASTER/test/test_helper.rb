@@ -278,3 +278,20 @@ Minitest::Test.class_eval do
       "expected #{law.id} finding containing #{message.inspect}, got #{findings.inspect}"
   end
 end
+
+# Sets environment variables for the block and restores them after; a nil value unsets one.
+# Takes a hash, keywords, or one key and value: eighteen test files each kept their own copy.
+module TestEnv
+  NO_VALUE = Object.new.freeze
+
+  def with_env(pairs = {}, value = NO_VALUE, **keywords)
+    pairs = { pairs => value } unless value.equal?(NO_VALUE)
+    pairs = pairs.merge(keywords).transform_keys(&:to_s)
+    saved = pairs.keys.to_h { |key| [key, ENV.fetch(key, nil)] }
+    pairs.each { |key, setting| ENV[key] = setting }
+    yield
+  ensure
+    saved&.each { |key, setting| ENV[key] = setting }
+  end
+end
+Minitest::Test.include(TestEnv)

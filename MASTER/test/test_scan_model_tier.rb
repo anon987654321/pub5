@@ -86,14 +86,6 @@ class ScanModelTierTest < Minitest::Test
     assert_equal 0, model.calls
   end
 
-  def with_env(pairs)
-    saved = pairs.keys.to_h { |key| [key, ENV.fetch(key, nil)] }
-    pairs.each { |key, value| ENV[key] = value }
-    yield
-  ensure
-    saved.each { |key, value| ENV[key] = value }
-  end
-
   # Scan-only callers build the scanner with no agent. The model laws are then
   # not asked at all: no swallow row per file, one tier-level note per run, and
   # each file keeps a gap so the reading is inconclusive rather than clean.

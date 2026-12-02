@@ -13,14 +13,6 @@ class TestDillaFx < Minitest::Test
   Policy = Master::Voice::Policy
   FFMPEG = system("ffmpeg", "-version", out: File::NULL, err: File::NULL)
 
-  def with_env(pairs)
-    saved = pairs.keys.to_h { |key| [key, ENV.fetch(key, nil)] }
-    pairs.each { |key, value| ENV[key] = value }
-    yield
-  ensure
-    saved.each { |key, value| ENV[key] = value }
-  end
-
   def with_profile(name)
     saved = ENV.fetch("MASTER_TTS_PROFILE", nil)
     name ? ENV["MASTER_TTS_PROFILE"] = name : ENV.delete("MASTER_TTS_PROFILE")

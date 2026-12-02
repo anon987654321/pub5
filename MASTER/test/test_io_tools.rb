@@ -677,14 +677,6 @@ class TestIoTools < Minitest::Test
     assert_equal [{ event_type: "tool_failure", dimension: "shell", value: 2.0, metadata: nil }], learnings.events
   end
 
-  def with_env(key, value)
-    saved = ENV[key]
-    value.nil? ? ENV.delete(key) : ENV[key] = value
-    yield
-  ensure
-    saved.nil? ? ENV.delete(key) : ENV[key] = saved
-  end
-
   # WebChat
 
   class FakeNode

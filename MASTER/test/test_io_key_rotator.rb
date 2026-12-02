@@ -11,14 +11,6 @@ class KeyRotatorTest < Minitest::Test
   TWO_VARS = %w[TEST_ROTATOR_KEY_A TEST_ROTATOR_KEY_B].freeze
   OPENROUTER_VARS = %w[OPENROUTER_API_KEY OPENROUTER_API_KEY_2 OPENROUTER_API_KEY_3].freeze
 
-  def with_env(pairs)
-    saved = pairs.keys.to_h { |key| [key, ENV.fetch(key, nil)] }
-    pairs.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-    yield
-  ensure
-    saved.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-  end
-
   def long(seed) = seed * Master::MIN_API_KEY_LENGTH_HEURISTIC
 
   def openrouter_env_vars

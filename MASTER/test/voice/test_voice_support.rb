@@ -35,14 +35,6 @@ class TestVoiceSupport < Minitest::Test
     refute_includes result, "["
   end
 
-  def with_env(values)
-    previous = values.keys.to_h { |key| [key, ENV[key]] }
-    values.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-    yield
-  ensure
-    previous.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-  end
-
   # Playback.which prefers the Homebrew directories, so a test that builds a
   # PATH of fake players looks only in that PATH.
   def path_only_which = ->(cmd) { Master::Io::Exec.which(cmd) }

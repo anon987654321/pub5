@@ -28,14 +28,6 @@ class TestCliAsciiFace < Minitest::Test
     Face::Ascii.new(Face::Head.for(rows, cols), rows, cols, chars: Face::Glyphs::DEFAULT_CHARS, mode: "dark").render(look, state:)
   end
 
-  def with_env(**vars)
-    old = vars.keys.to_h { |k| [k, ENV.fetch(k.to_s, nil)] }
-    vars.each { |k, v| ENV[k.to_s] = v }
-    yield
-  ensure
-    old.each { |k, v| ENV[k.to_s] = v }
-  end
-
   def test_mesh_parser_and_face_helpers_are_not_public_api
     mesh = Face::Mesh.parse("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
 

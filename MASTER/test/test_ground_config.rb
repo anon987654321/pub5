@@ -74,13 +74,6 @@ class TestGroundConfig < Minitest::Test
     end
   end
 
-  def with_env(pairs)
-    saved = pairs.keys.to_h { |key| [key, ENV[key]] }
-    pairs.each { |key, value| ENV[key] = value }
-    yield
-  ensure
-    saved.each { |key, value| ENV[key] = value }
-  end
 end
 
 require_relative "test_helper"

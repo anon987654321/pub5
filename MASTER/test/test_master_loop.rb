@@ -212,14 +212,6 @@ class TestMasterLoop < Minitest::Test
     assert_equal [:self_test], ran, "strict boot must not be bypassed by the ordinary opt-out"
   end
 
-  def with_env(pairs)
-    saved = pairs.keys.to_h { |key| [key, ENV[key]] }
-    pairs.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-    yield
-  ensure
-    saved.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-  end
-
   # The early-boot mode map and data/budgets.yml#process are the same fact in two
   # places; this pins them so heartbeat->env and the "fix"/"autofix" alias cannot
   # drift apart.

@@ -218,14 +218,6 @@ class WorkflowInferenceTest < Minitest::Test
     refute pass.send(:pass_ok?, [["critique", output]])
   end
 
-  def with_env(key, value)
-    previous = ENV[key]
-    value.nil? ? ENV.delete(key) : ENV[key] = value
-    yield
-  ensure
-    previous.nil? ? ENV.delete(key) : ENV[key] = previous
-  end
-
   def read_only_fix(deliberation:, args:)
     Master::CLI::CommandRegistry.stub(:steady_trace, CLEAN_TRACE) do
       Master::CLI::CommandRegistry.dispatch_fix(

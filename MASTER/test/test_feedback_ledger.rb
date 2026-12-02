@@ -34,16 +34,6 @@ class TestFeedbackLedger < Minitest::Test
     end
   end
 
-  # Phoenix journals a commit under the boundary its paths fall in, found from
-  # the checkout's .git, so the fixture is a checkout with a MASTER tree.
-  def with_env(key, value)
-    old = ENV[key]
-    ENV[key] = value
-    yield
-  ensure
-    ENV[key] = old
-  end
-
   def test_attach_records_tool_success_provider_error_and_improvement
     checkout = Dir.mktmpdir("feedback_ledger")
     FileUtils.mkdir_p(File.join(checkout, ".git"))

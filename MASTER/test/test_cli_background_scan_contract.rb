@@ -58,16 +58,4 @@ class TestCliBackgroundScanContract < Minitest::Test
 
   private
 
-  def with_env(values)
-    previous = values.to_h { |key, _value| [key, ENV.key?(key) ? ENV.fetch(key) : nil] }
-    present = values.keys.to_h { |key| [key, ENV.key?(key)] }
-    values.each do |key, value|
-      value.nil? ? ENV.delete(key) : ENV[key] = value
-    end
-    yield
-  ensure
-    previous.each do |key, value|
-      present.fetch(key) ? ENV[key] = value : ENV.delete(key)
-    end
-  end
 end
