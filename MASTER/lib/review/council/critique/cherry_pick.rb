@@ -19,7 +19,7 @@ module Master
           SIMILARITY_THRESHOLD = 0.85
           ISSUE_RE = /\b(?:issue|critique|finding)\s*(\d+)\b/i.freeze
           HEADING_RE = /\A(?:solution|idea|proposal)s?\s*:?\s*\z/i.freeze
-          PATH_RE = %r{\b(?:MASTER|RAILS|OPENBSD|STUDIO)/[A-Za-z0-9_./-]+}.freeze
+          PATH_RE = %r{\b(?:MASTER|RAILS|OPENBSD|STUDIO|BIZ)/[A-Za-z0-9_./-]+}.freeze
           LINE_RE = /\b(?:line|ln)\s*#?\s*(\d+)\b/i.freeze
           SYMBOL_RE = /\b(?:class|module|def)\s+([A-Za-z_]\w*[!?=]?)/i.freeze
 
@@ -93,13 +93,15 @@ module Master
           end
 
           def proposal_group(line)
-            issue = line[ISSUE_RE, 1]
-            return "issue:#{issue}" if issue
-
-            path = line[PATH_RE]
+            # Structured picks begin with the exact location, before claim and repair prose.
+            location, claim = line.split(" — ", 2)
+            scope = claim ? location : line
+            path = scope[PATH_RE]
+            issue = scope[ISSUE_RE, 1]
+            return "issue:#{issue}" if issue && !path
             return "unlabelled" unless path
 
-            anchor = line[LINE_RE, 1] || line[SYMBOL_RE, 1]
+            anchor = scope[/#{Regexp.escape(path)}:(\d+)\b/, 1] || scope[LINE_RE, 1] || scope[SYMBOL_RE, 1]
             anchor ? "anchor:#{path}:#{anchor}" : "path:#{path}"
           end
 
