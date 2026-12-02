@@ -116,6 +116,19 @@ class TestFindingCache < Minitest::Test
     assert cache.cacheable?(PureLaw.new)
   end
 
+  def test_matching_cache_key_with_invalid_payload_is_a_miss
+    calls = []
+    fetch("x = 1\n", calls:)
+    path = Dir.glob(File.join(@dir, ".master", "scan_findings", "*.json")).fetch(0)
+    [false, "CLEAN", [false]].each do |payload|
+      entry = JSON.parse(File.read(path))
+      entry["findings"] = payload
+      File.write(path, JSON.generate(entry))
+      assert_kind_of Finding, fetch("x = 1\n", calls:).first
+    end
+    assert_equal 4, calls.size
+  end
+
   def test_switched_off_it_always_runs
     ENV["MASTER_SCAN_CACHE"] = "0"
     calls = []
