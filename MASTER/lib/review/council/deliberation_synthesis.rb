@@ -103,24 +103,8 @@ module Master
           [task, "Challenge specific candidate IDs with evidence and a falsifier.", candidate_list(candidates)].join("\n\n")
         end
 
-        # Preserve the direction of each unambiguous specialist vote for
-        # arbitration; headcount alone cannot distinguish support from rejection.
         def candidate_comparison_votes(candidates, feedback)
-          coverage = (1..candidates.size).to_h { |id| [id, {}] }
-          votes = Hash.new { |rows, key| rows[key] = [] }
-          feedback.each do |entry|
-            persona = entry[:persona].to_s
-            next if persona.empty? || persona == "Judge"
-
-            Critique::CherryPick.candidate_verdicts(entry[:position_evidence]).each do |id, verdict|
-              votes[[id, persona]] << verdict if coverage.key?(id)
-            end
-          end
-
-          votes.each do |(id, persona), positions|
-            coverage.fetch(id)[persona] = positions.first if positions.uniq.size == 1
-          end
-          coverage
+          Critique::CherryPick.candidate_votes(candidates.size, feedback)
         end
 
         def candidate_judge_brief(candidates, votes: {})
