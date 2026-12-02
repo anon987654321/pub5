@@ -792,3 +792,18 @@ GitHub DNS resolution fails and local Rails dependencies are absent.
 Other feed surfaces, offline card parity, actual browser insertion and
 full search quality remain unverified. No TODO closed on partial evidence,
 no production operation or external model call.
+
+2026-12-02: Shared thumbnail/privacy and transport sweep: the total outbound
+HTTP deadline now includes DNS resolution, and its DeadlineExceeded escapes
+the resolver's ordinary timeout rescue. Cache lookups refuse symlinks,
+oversized files and invalid image signatures; existing missing/corrupt
+thumbnail records become due for the bounded refresh job after one day,
+without provider contact on normal page views. Regression fixtures authored
+and outbound contract documented. Commits `9ae39c4`, `944bb90`, `2b448b4`,
+`ad59e06`, `cc06bd4`, `b7e40cf`, `57bf0ec`; seven affected files read
+back. Local Ruby 3.3.8 isolated transcribed timeout and file-validation
+smoke: 2 tests, 6 assertions, zero failures/errors. Repository suites NOT_RUN:
+git ls-remote confirmed GitHub DNS resolution failure. Signature validation
+is not full image decoding; cache size/eviction, refresh queue fairness
+and rendered privacy acceptance remain unverified. No TODO closed on partial
+evidence, no external model request or production operation.
