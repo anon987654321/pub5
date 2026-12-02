@@ -268,7 +268,7 @@ class TestCognition < Minitest::Test
     assert_nil report[:top1_accuracy]
   end
 
-  def test_fix_loop_events_train_the_same_stream_and_record_observed_outcome
+  def test_fix_loop_events_train_the_same_stream_without_unverified_outcome_labels
     Dir.mktmpdir("cognition-fix-outcome") do |root|
       bus = Bus.new
       mind = Cognition::Mind.new(root:, bus:)
@@ -283,8 +283,7 @@ class TestCognition < Minitest::Test
         snapshot.fetch("predictions"), event: "fix_loop:pass_start", context: "work:run-1"
       )
       stats = Cognition::SelfModel.new.performance(snapshot.fetch("self_model"), capability: "code_repair")
-      assert_equal 1, stats[:attempts]
-      assert_equal 1, stats[:successes]
+      assert_nil stats, "terminal telemetry without a receipt must not train repair capability"
     end
   end
 
