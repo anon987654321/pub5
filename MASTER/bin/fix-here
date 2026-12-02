@@ -243,6 +243,9 @@ live = (tree == "RAILS" || tree.start_with?("RAILS/")) && !["", "code"].include?
        (check_stages.empty? || check_stages.split(/[,\s]+/).include?("source"))
 operator = File.join(MASTER, "bin", "operator")
 triangle_log = File.join(File.dirname(log), "triangle-#{File.basename(tree)}.log")
+KILL_AFTER_S = Integer(ENV.fetch("FIX_HERE_KILL_AFTER_S", "20"), exception: false)
+abort "fix-here: FIX_HERE_KILL_AFTER_S must be a positive integer" unless KILL_AFTER_S&.positive?
+
 if live
   # Booting takes minutes and the run's own handler is installed after it, so a TERM
   # in this window used to kill the wrapper and leave every server it had started
@@ -258,8 +261,6 @@ if live
   puts "fix0 at fix-here: #{up ? 'apps are up' : 'the apps did not all boot; layout evidence will be partial (see the triangle log)'}"
 end
 
-KILL_AFTER_S = Integer(ENV.fetch("FIX_HERE_KILL_AFTER_S", "20"), exception: false)
-abort "fix-here: FIX_HERE_KILL_AFTER_S must be a positive integer" unless KILL_AFTER_S&.positive?
 status = nil
 begin
   # The run has its own process group, so the terminal is not its to use: a read of an
