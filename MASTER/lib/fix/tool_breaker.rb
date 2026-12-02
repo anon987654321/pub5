@@ -76,7 +76,12 @@ module Master
 
       private
 
-      def key(tool, finding) = [tool.to_s, finding[:file].to_s, finding[:message].to_s]
+      # A repeated diagnostic at a different line is a separate repair. The
+      # bytes already scope this identity to one source revision.
+      def key(tool, finding)
+        [tool.to_s, finding[:file].to_s, finding[:line].to_s,
+         finding[:fingerprint].to_s, finding[:message].to_s]
+      end
 
       def announce(tool, finding)
         Master::Trace::Dmesg.status("fix0", "#{tool} fused on #{File.basename(finding[:file].to_s)}, " \
