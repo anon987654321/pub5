@@ -642,3 +642,23 @@ Integrated repository tests NOT_RUN (`git ls-remote`: DNS resolution failed).
 Journal run resumption and transaction rollback remain the next owner's
 responsibility; exit reconciliation does not claim either completed. No TODO
 checkbox closed without full acceptance; no production or external model work.
+
+2026-12-02: External phase deadline is independent of heartbeat freshness;
+`MASTER_FIX_PHASE_MAX_S` defaults to 5400 seconds (90 minutes), a deliberately
+conservative cap above the previously observed 56-minute RAILS preflight.
+Repeated receipts for the same phase cannot extend it; corpus collection and
+individual repair passes now have explicit phase labels. Deadline exhaustion
+is reported as a timeout, not proof of inactivity. Forced abort reaches the
+killer even when reporting, rollback or unproven-write cleanup raises;
+watchdog failure is infrastructure, not timeout. Invalid wrapper termination
+grace is rejected before rendered checks or child spawn. Source/test commits
+`85dbe2a`, `3a184e5`, `73a90f7`, `455ce44`, `044aed8`, `3070dfd`, `a47be50`,
+`5d09cd7`, `abecc6a`; eight affected source/test files read back.
+Local Ruby 3.3.8 isolated transcribed Heartbeat/abort smoke with temp JSON
+receipts and stubbed rollback/killer: 3 tests, 16 assertions, zero failures,
+zero errors. Actual repository regression suite NOT_RUN: git ls-remote
+confirmed DNS resolution failure. Phase deadline currently applies in the
+external fix-here supervisor, not every direct invocation; command-wide wall
+budget remains in RunBudget. Real process termination, startup latency,
+integrated recovery and product acceptance remain outstanding. No TODO
+checkbox closed on partial evidence. No production or external model work.
