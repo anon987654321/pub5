@@ -677,3 +677,19 @@ regressions NOT_RUN (git ls-remote DNS failure confirmed). End-to-end boot and
 baseline latency not measured; additional fingerprint checks trade a bounded
 amount of work for correct cache admission. No TODO checkbox closed on partial
 evidence, no production operation or external model call.
+
+2026-12-02: Council evidence sweep: candidate exploration stops before
+unreachable comparison rounds when the distinct-candidate quota remains
+underfilled; expired PassClock prevents starting another round. Contradictory
+KEEP/REJECT responses from a single specialist do not count toward candidate
+comparison coverage. Structured judge picks use their location field rather
+than references in the claim or repair prose; exact repository-relative
+anchors are required, with BIZ and colon-line locations included in grouping.
+Regression fixtures added for budget, comparison and repair anchors. Commits
+`bbb2b82`, `2254362`, `4b325ab`, `31d7db5`, `c200dba`, `6873560`, `c621f65`,
+`4b71866` read back across six files. Isolated Ruby 3.3.8 smoke of transcribed
+coverage, grouping and file-anchor methods: 3 tests, 16 assertions, zero
+failures/errors. Full suite NOT_RUN: GitHub DNS resolution failed. Actual
+model-backed deliberation, semantic coverage, measured candidate quality and
+visual implementation acceptance remain open. No TODO checkbox closed on
+partial evidence; no external model request or production operation.
