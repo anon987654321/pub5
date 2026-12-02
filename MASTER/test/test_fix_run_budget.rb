@@ -663,7 +663,7 @@ class TestFixRunBudget < Minitest::Test
     capture_io { 3.times { |n| tiny.send(:fix_batch, [violation.call(n)]) } }
     assert_equal 1, tiny.asked, "400 tokens against a 200-token share: one attempt, then skipped"
     assert_equal [{ skip_law_budget: 1 }], [tiny.instance_variable_get(:@batch_breakdown)]
-    assert_equal 1, @lines.grep(/TINY not configured, law budget spent: \$0.00 and 400 tokens past 10%/).size
+    assert_equal 1, @lines.grep(/TINY law budget spent: \$0\.00 and 400 tokens past 10%/).size
 
     big = make.call("BIG")
     capture_io { 3.times { |n| big.send(:fix_batch, [violation.call(n)]) } }
@@ -673,6 +673,24 @@ class TestFixRunBudget < Minitest::Test
     assert_includes @said, "fix0: pass 1 2 laws over budget"
   ensure
     Budget.instance_variable_set(:@current, nil)
+  end
+
+  def test_concurrent_workers_report_one_overrun_for_the_same_law
+    run = budget({ "MASTER_FIX_MAX_COST" => "10" })
+    run.note_law_cost("TINY", 11)
+    start = Queue.new
+    workers = ["TINY", :TINY, "TINY", :TINY].map do |law|
+      Thread.new do
+        start.pop
+        run.law_limit_exceeded?(law)
+      end
+    end
+    workers.each { start << true }
+
+    assert workers.map(&:value).all?
+    assert_equal 1, @lines.grep(/\ATINY law budget spent:/).size
+    run.pass_end(1)
+    assert_includes @said, "fix0: pass 1 1 laws over budget"
   end
 
   def test_dollars_trip_the_share_too

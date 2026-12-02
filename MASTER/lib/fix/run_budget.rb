@@ -455,7 +455,9 @@ module Master
         lines.concat(RunLedger.summary_lines)
         lines << Refusals.pass_summary_line
         lines << "fix0: pass #{pass} #{fused} tuples fused" if fused.positive?
-        lines << "fix0: pass #{pass} #{@laws_over.size} laws over budget" if @laws_over.any?
+
+        laws_over = @lock.synchronize { @laws_over.size }
+        lines << "fix0: pass #{pass} #{laws_over} laws over budget" if laws_over.positive?
         lines.each { |text| @say.call(text) }
       end
 
@@ -673,10 +675,13 @@ module Master
       def run_tokens = Integer(@fix_budget["run_tokens"] || DEFAULT_RUN_TOKENS)
 
       def announce_law_over(law_id, usd, tokens, share)
-        return if @laws_over.key?(law_id.to_s)
+        key = law_id.to_s
+        first = @lock.synchronize do
+          @laws_over[key] = true unless @laws_over.key?(key)
+        end
+        return unless first
 
-        @laws_over[law_id.to_s] = true
-        @out.call("#{law_id} not configured, law budget spent: $#{format("%.2f", usd)} and #{tokens} tokens " \
+        @out.call("#{key} law budget spent: $#{format("%.2f", usd)} and #{tokens} tokens " \
                   "past #{(share * 100).round}% of the run; skipped until the run ends")
       end
 
