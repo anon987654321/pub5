@@ -11,8 +11,10 @@ module Shared
     # A stored row is read back through the same matcher that wrote it, so a
     # hand-edited or corrupted row cannot aim the player past the allowlist, and
     # an ok record without a title is not an ok record.
-    Record = Data.define(:match, :status, :title, :author_name, :thumbnail_url, :fetched_at) do
-      def self.pending(match) = new(match:, status: "pending")
+    Record = Data.define(:match, :status, :title, :author_name, :thumbnail_url, :fetched_at, :pending_since) do
+      def self.pending(match, at: Time.now)
+        new(match:, status: "pending", pending_since: at.utc.iso8601)
+      end
 
       def self.from_oembed(match, oembed, at:)
         oembed = {} unless oembed.is_a?(Hash)
@@ -28,14 +30,16 @@ module Shared
         return unless Record::STATUSES.include?(stored["status"])
 
         new(match:, status: stored["status"], title: stored["title"], author_name: stored["author_name"],
-            thumbnail_url: stored["thumbnail_url"], fetched_at: stored["fetched_at"])
+            thumbnail_url: stored["thumbnail_url"], fetched_at: stored["fetched_at"],
+            pending_since: stored["pending_since"])
       end
 
-      def initialize(match:, status:, title: nil, author_name: nil, thumbnail_url: nil, fetched_at: nil)
+      def initialize(match:, status:, title: nil, author_name: nil, thumbnail_url: nil, fetched_at: nil, pending_since: nil)
         title = Record.text(title, Record::TITLE_MAX)
         author_name = Record.text(author_name, Record::AUTHOR_MAX)
         thumbnail_url = nil unless match.provider.thumbnail?(thumbnail_url)
         status = "failed" if status == "ok" && title.nil?
+        pending_since = nil unless status == "pending"
         super
       end
 
@@ -51,11 +55,10 @@ module Shared
 
       # Due to be asked again: a failed answer after a day, a resolved one after
       # a month, so a provider that was down once, or a title that changed, is
-      # caught up rather than kept for good. A pending record is already asked.
+      # caught up rather than kept for good. Pending records become due after a
+      # day in case the original enqueue or worker was lost.
       def stale?(now = Time.current)
-        return false if pending?
-
-        stamp = fetched_at.to_s
+        stamp = (pending? ? pending_since : fetched_at).to_s
         stamp = "#{stamp}T00:00:00Z" if stamp.match?(/\A\d{4}-\d{2}-\d{2}\z/)
         fetched = Time.iso8601(stamp)
         age = now - fetched
@@ -81,6 +84,7 @@ module Shared
           "source_url" => match.source_url, "canonical_url" => match.canonical_url,
           "status" => status, "title" => title, "author_name" => author_name,
           "thumbnail_url" => thumbnail_url, "fetched_at" => fetched_at,
+          "pending_since" => pending_since,
         }.compact
       end
     end
