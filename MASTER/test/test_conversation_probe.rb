@@ -247,9 +247,9 @@ class TestConversationProbe < Minitest::Test
   def write_rubric_variant(master_root)
     require "fileutils"
     FileUtils.mkdir_p(File.join(master_root, "data"))
-    payload = YAML.safe_load_file(File.join(Master::ROOT, "data", "dialogue_rubric.yml"), aliases: true)
-    payload = yield payload
-    File.write(File.join(master_root, "data", "dialogue_rubric.yml"), YAML.dump(payload))
+    # The rubric is laws.yml#dialogue_rubric now, read through Master.law; the copy carries that section.
+    payload = yield Marshal.load(Marshal.dump(Master.law("dialogue_rubric")))
+    File.write(File.join(master_root, "data", "laws.yml"), YAML.dump("dialogue_rubric" => payload))
     master_root
   end
 end

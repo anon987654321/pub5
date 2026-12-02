@@ -9,9 +9,9 @@ class TestOperatorTestScope < Minitest::Test
   end
 
   def test_suite_scope_tracks_registered_rails_apps_and_shared_engine_gemfiles
-    inventory = Master::Fix::RailsApp.app_paths(repo_root: Master::ROOT)
+    inventory = Master::Fix::RailsApp.app_paths(repo_root: Master::REPO_ROOT)
     registered_rails_apps = inventory.select { |_name, directory| directory.start_with?("RAILS/") }.keys
-    shared_consumers = Master::Fix::RailsApp.engine_apps(repo_root: Master::ROOT)
+    shared_consumers = Master::Fix::RailsApp.engine_apps(repo_root: Master::REPO_ROOT)
 
     assert_equal registered_rails_apps.sort, Operator::TestScope.rails_apps(%w[RAILS]).sort
     assert_equal shared_consumers.sort, Operator::TestScope.rails_apps(%w[__shared]).sort
@@ -43,7 +43,7 @@ class TestOperatorTestScope < Minitest::Test
       "RUBYOPT" => "-rbundler/setup",
     }
 
-    root = Master::ROOT
+    root = Master::REPO_ROOT
     env = Operator::TestScope.app_environment(root:, app: "brgen", inherited_env: parent)
     expected = File.join(Master::Fix::RailsApp.app_dir("brgen", repo_root: root), "Gemfile")
 

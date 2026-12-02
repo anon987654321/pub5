@@ -207,7 +207,7 @@ class TestLawContract < Minitest::Test
     assert_match(/loopback service checks/, law.ask)
     assert_match(/public canary/, law.ask)
 
-    repo = File.expand_path("../..", Master::ROOT)
+    repo = File.expand_path("..", Master::ROOT)
     deployer = File.read(File.join(repo, "OPENBSD", "bin", "vps-deploy"))
     operator = File.read(File.join(repo, "MASTER", "bin", "operator"))
     assert_includes deployer, 'wait_up "$port"'
