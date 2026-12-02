@@ -79,7 +79,7 @@ module Master
 
       private
 
-      def council_enabled? = Master::Review::LLMDispatcher::PassClock.council_enabled?
+      def council_enabled? = Master::Review::PassClock.council_enabled?
 
       def resolve_name
         env = ENV["MASTER_MODE"].to_s.strip.downcase

@@ -9,7 +9,7 @@ require_relative "support_council_answer"
 # wall-clock deadline that really interrupts it, the whole council has a budget,
 # a lane that blows its deadline stays quiet, and a stalled advisory phase is cut.
 class TestCouncilDeadline < Minitest::Test
-  Clock = Master::Review::LLMDispatcher::PassClock
+  Clock = Master::Review::PassClock
   Silence = Master::Io::LaneSilence
 
   def setup

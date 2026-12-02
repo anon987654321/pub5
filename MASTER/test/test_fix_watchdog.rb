@@ -269,10 +269,10 @@ class TestFixWatchdog < Minitest::Test
     run.send(:watch_for_stall)
 
     assert_empty @killed
-    assert Master::Review::LLMDispatcher::PassClock.cancelled?
+    assert Master::Review::PassClock.cancelled?
     assert(@said.any? { |line| line.include?("STALLED pass 1 phase council") })
   ensure
-    Master::Review::LLMDispatcher::PassClock.reset_cancel!
+    Master::Review::PassClock.reset_cancel!
   end
 
   def test_stop_does_not_kill_the_current_watchdog_before_a_safety_abort_finishes

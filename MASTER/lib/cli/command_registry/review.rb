@@ -1010,7 +1010,7 @@ module Master
       end
 
       # The repair loop owns the default council; a separate critique is opt-in.
-      def council_default = Master::Review::LLMDispatcher::PassClock.standalone_critique_requested?
+      def council_default = Master::Review::PassClock.standalone_critique_requested?
 
       def execution_trace_scopes(target)
         raw = target.to_s.strip

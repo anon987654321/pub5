@@ -142,7 +142,7 @@ module Master
           prior_findings = feedback.flat_map { |entry| Array(entry[:structured_findings]) }.uniq
           InterModelContract.exchange(
             prompt: request_prompt, role: "judge", bus: @bus, prior_findings:,
-            spent: -> { Master::Review::LLMDispatcher::PassClock.expired? },
+            spent: -> { Master::Review::PassClock.expired? },
           ) do |outbound, _retrying|
             if @local_only
               model = Io::LaneSelection.spread(["Judge"], local_candidates(image:))["Judge"]

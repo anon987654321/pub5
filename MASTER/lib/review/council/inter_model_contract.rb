@@ -239,7 +239,7 @@ module Master
         end
 
         def spent_by_pass_budget?
-          Master::Review::LLMDispatcher::PassClock.expired?
+          Master::Review::PassClock.expired?
         rescue StandardError
           false
         end

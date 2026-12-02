@@ -28,7 +28,7 @@ module Master
 
         # One council is one wall-clock budget (PassClock): a panel that has not
         # finished by then has said what it will say.
-        def run = Master::Review::LLMDispatcher::PassClock.within(@budget) { run_panel }
+        def run = Master::Review::PassClock.within(@budget) { run_panel }
 
         def run_panel
           preset = load_preset

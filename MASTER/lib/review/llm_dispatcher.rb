@@ -7,7 +7,7 @@ require "timeout"
 require_relative "../execution"
 require_relative "llm_dispatcher/cli_sender"
 require_relative "llm_dispatcher/model_pin"
-require_relative "llm_dispatcher/pass_clock"
+require_relative "pass_clock"
 require_relative "llm_dispatcher/react_loop"
 require_relative "llm_dispatcher/ollama_sender"
 require_relative "llm_dispatcher/ruby_llm_sender"
@@ -20,6 +20,8 @@ require_relative "../cli/routing/availability_policy"
 module Master
   module Review
     class LLMDispatcher
+      PassClock = Master::Review::PassClock
+
       COST_PER_TOKEN = 0.000_015
       CACHE_READ_RATIO = 0.10
       CACHE_WRITE_RATIO = 1.25

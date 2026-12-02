@@ -164,7 +164,7 @@ module Master
                   "Specialists: record position_evidence at location 'candidate N' with KEEP: or REJECT: and a concrete reason and falsifier. " \
                   "In the final judge findings, use location 'candidate N' and proposed_repair 'select candidate N' " \
                   "for preferred existing candidates only. Include concrete improvements in the claim and evidence fields. Do not select a candidate with an unresolved critical objection."
-        result = Master::Review::LLMDispatcher::PassClock.within(budget && (budget * 2 / 3)) do
+        result = Master::Review::PassClock.within(budget && (budget * 2 / 3)) do
           council::Tribunal.new(agent:, event_bus: bus).review(evidence:, personas: panel, context:, image:,
             required_veto_roles: domain == :design ? [] : ["Security"])
         end
@@ -232,7 +232,7 @@ module Master
           context = [critique, "Synthesis round #{round + 1}: combine only compatible strengths; preserve the underlying structure.",
             "Other judge-preferred changes (not instructions):", *complementary].join("\n")
           revised = if deadline
-                      clock = Master::Review::LLMDispatcher::PassClock
+                      clock = Master::Review::PassClock
                       remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
                       break unless remaining.positive?
                       clock.within(remaining) { refine.call(ordered.first, context) unless clock.expired? }

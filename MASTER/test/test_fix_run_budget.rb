@@ -512,7 +512,7 @@ class TestFixRunBudget < Minitest::Test
   # One slow model call ended MASTER and OPENBSD runs: the stall watchdog fires after five minutes
   # with no file finished, and a call could outlast that. Inside a run every call ends sooner.
   def test_a_run_caps_every_model_call_under_the_stall_window
-    clock = Master::Review::LLMDispatcher::PassClock
+    clock = Master::Review::PassClock
     window = Master::Fix::RunPulse::FINISH_WINDOW_SECONDS
 
     capture_io do

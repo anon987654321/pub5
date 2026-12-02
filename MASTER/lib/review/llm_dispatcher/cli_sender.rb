@@ -4,15 +4,13 @@ require "json"
 require "tempfile"
 require "timeout"
 require_relative "../../io/exec"
-require_relative "cli_usage"
+require_relative "../../ground/swallow"
 
 module Master
   module Review
     class LLMDispatcher
       # Signed-in command-line clients declared by MASTER's CLI lane catalogue.
       module CliSender
-        include CliUsage
-
         CLI_LANE_TIMEOUT_S = 60
         CliRequest = Data.define(:name, :model, :prompt, :reply_path, :timeout_s, :stream, :on_text)
         CliInput = Data.define(:selected_model, :messages, :sys, :stream, :on_text)
@@ -50,6 +48,23 @@ module Master
         end
 
         private
+
+        # A lane that reports no usage is billed an estimate from the characters it was sent and gave back,
+        # marked approximate in the ledger, so its calls still count against the run's budgets.
+        def record_estimated_cli_usage(model:, prompt:, reply:)
+          return unless @session
+
+          tokens_in = Master::Trace::Session.estimate_tokens(prompt)
+          tokens_out = Master::Trace::Session.estimate_tokens(reply)
+          tokens = tokens_in + tokens_out
+          return if tokens.zero?
+
+          @session.record_cost(0.0, model:, tokens:, approximate: true)
+          publish_llm_cost(model:, cost: 0.0, tokens:, tokens_in:, tokens_out:,
+                           estimated: true, approximate: true)
+        rescue StandardError => e
+          Master::Ground::Swallow.log(e, context: "CliSender.record_estimated_cli_usage", model:)
+        end
 
         def cli_lane_model?(model_id) = cli_lanes.key?(model_id.to_s.split(":", 2).first)
 

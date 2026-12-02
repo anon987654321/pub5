@@ -27,7 +27,7 @@ module Master
 
         # A separate critique is opt-in; the write loop has its own council.
         def self.critique_by_default?(apply: nil)
-          apply != false && Master::Review::LLMDispatcher::PassClock.standalone_critique_requested? &&
+          apply != false && Master::Review::PassClock.standalone_critique_requested? &&
             ENV["MASTER_SCAN_DETERMINISTIC"] != "1"
         end
 

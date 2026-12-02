@@ -226,7 +226,7 @@ Minitest::Test.class_eval do
     Master::Fix::RunBudget.instance_variable_set(:@starting, false)
     Thread.current[:master_fix_shared_depth] = 0
     Thread.current[:master_fix_shared_run] = nil
-    Master::Review::LLMDispatcher::PassClock.cap_calls!(nil) if defined?(Master::Review::LLMDispatcher::PassClock)
+    Master::Review::PassClock.cap_calls!(nil) if defined?(Master::Review::PassClock)
   end
 
   # A timeout that cannot land (an ensure joining worker threads) let TestRatchets run thirty

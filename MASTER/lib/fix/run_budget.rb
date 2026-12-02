@@ -12,7 +12,7 @@ require_relative "refusals"
 require_relative "tool_breaker"
 require_relative "resource_budget"
 require_relative "mission"
-require_relative "../review/llm_dispatcher/pass_clock"
+require_relative "../review/pass_clock"
 
 module Master
   module Fix
@@ -83,7 +83,7 @@ module Master
             ToolBreaker.reset!
             RunLedger.begin_run!
             Refusals.begin_run!
-            Master::Review::LLMDispatcher::PassClock.cap_calls!(call_cap_s)
+            Master::Review::PassClock.cap_calls!(call_cap_s)
             run = new(root:, max_passes:).start!
             run.announce(target:, bus:)
             RUN_LOCK.synchronize do
@@ -179,7 +179,7 @@ module Master
                 @run_owner = nil
               end
             end
-            Master::Review::LLMDispatcher::PassClock.cap_calls!(nil) unless @current
+            Master::Review::PassClock.cap_calls!(nil) unless @current
           end
         end
 
@@ -481,7 +481,7 @@ module Master
         return unless stalled
 
         @say.call(stalled[:line])
-        Master::Review::LLMDispatcher::PassClock.cancel!("stalled") if stalled[:skippable]
+        Master::Review::PassClock.cancel!("stalled") if stalled[:skippable]
         return unless stalled[:abort]
 
         reason = stalled[:line].sub(/\Afix0: STALLED /, "stalled, ")

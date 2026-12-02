@@ -314,7 +314,7 @@ module Master
         end
 
         def enter_phase(stage, pass = nil)
-          Master::Review::LLMDispatcher::PassClock.reset_cancel!
+          Master::Review::PassClock.reset_cancel!
           @bus&.publish("fix_loop:phase", stage:, pass:)
         end
 

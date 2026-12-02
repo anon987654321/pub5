@@ -24,7 +24,7 @@ require "cli/pipeline/pass"
 # an ordinary /scan is unchanged; these tests hold both halves and the default.
 class TestScanDeterministicMode < Minitest::Test
   ENV_KEY = "MASTER_SCAN_DETERMINISTIC"
-  Clock = Master::Review::LLMDispatcher::PassClock
+  Clock = Master::Review::PassClock
   Pass = Master::CLI::Pipeline::Pass
 
   def setup

@@ -5,7 +5,7 @@ require "tmpdir"
 
 # Repair councils are default-on; a separate critique and deterministic mode stay explicit.
 class TestFixCouncilPause < Minitest::Test
-  Clock = Master::Review::LLMDispatcher::PassClock
+  Clock = Master::Review::PassClock
 
   def test_the_council_is_on_without_a_request
     assert Clock.council_enabled?(env: {})

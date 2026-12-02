@@ -211,12 +211,13 @@ module Master
           Findings that harden no boundary, or argue taste, are refused.
         TEXT
 
-        def council_enabled? = Master::Review::LLMDispatcher::PassClock.council_enabled?
+        def council_enabled? = Master::Review::PassClock.council_enabled?
 
         # The council ahead of the fixes is advisory: the fix stream starts within
         # this many seconds whatever the panel has said.
         def before_fixes_budget
-          [Master::Review::LLMDispatcher::PassClock.pass_budget_s, Integer(ENV.fetch("MASTER_COUNCIL_BEFORE_FIXES_S", "120"), exception: false) || 120].min
+          limit = Integer(ENV.fetch("MASTER_COUNCIL_BEFORE_FIXES_S", "120"), exception: false) || 120
+          [Master::Review::PassClock.pass_budget_s, limit].min
         end
 
         # The configured cap is not the pass deadline. Clamp every hard and
