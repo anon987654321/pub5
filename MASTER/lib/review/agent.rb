@@ -68,13 +68,22 @@ module Master
       def ask(prompt, context: nil, operation: nil, image: nil, temperature: nil)
         Thread.current[:master_llm_answer_model] = nil
         messages = Array(context) + [{ role: "user", content: apply_reasoning_mode(prompt) }]
-        selected_model = operation ? model_for(operation:) : routed_models.first
+        confirmation = Fiber[:master_fresh_semantic] == true
+        selected_model = if confirmation
+                           confirmation_model
+                         else
+                           operation ? model_for(operation:) : routed_models.first
+                         end
         result = Master::Trace::Telemetry.span(
           "master.llm.ask",
           { model: selected_model, operation: operation || "unspecified" },
         ) do
           response = @dispatcher.send_with_cache(selected_model, copy_message_context(messages), stream: false, image:, temperature:)
-          retry_on_broke_lane(response, selected_model, messages, image:, temperature:, promote: true)
+          if confirmation
+            response
+          else
+            retry_on_broke_lane(response, selected_model, messages, image:, temperature:, promote: true)
+          end
         end
         record_capability_outcome(operation:, selected_model:, result:)
         remember_answer_model(result, selected_model)
@@ -141,6 +150,18 @@ module Master
               .reject(&:empty?)
               .reject { |id| id.end_with?(":cloud", "-cloud") }
               .uniq
+      end
+
+      # Select from discovered local models before dispatch, not by rejecting
+      # a remote route and walking its fallback chain.
+      def confirmation_model
+        candidates = local_consensus_models.select { |id| Io::LaneHealth.local_model?(id) }
+        chosen = candidates.find do |id|
+          Io::LaneState.usable?(id) && Io::LaneSelection.alive?(id)
+        end
+        return chosen if chosen
+
+        raise "semantic confirmation unavailable: no local model available"
       end
 
       # /fix traces model turns by identity and outcome only. Prompts and
