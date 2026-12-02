@@ -187,55 +187,35 @@ class TestRenderer < Minitest::Test
     ], calls
   end
 
-  def test_status_colours_stay_plain_when_no_color_is_present
-    previous = ENV["NO_COLOR"]
-    previous_term = ENV["TERM"]
-    ENV["NO_COLOR"] = ""
-    ENV["TERM"] = "xterm-256color"
+  # These judge colour alone; the output guard (TRUTHFUL_STATUS) would ask "Ready" for evidence.
+  def plain_guard(renderer)
+    guard = Object.new
+    guard.define_singleton_method(:sanitize) { |text, context:| text }
+    renderer.define_singleton_method(:output_guard) { guard }
+    renderer
+  end
 
-    $stdout.stub(:tty?, true) do
-      renderer = FakeRenderer.new(config: {})
-      assert_equal "ok: Ready", renderer.render("Ready", mode: :success)
-      assert_equal "warn: Slow", renderer.render("Slow", mode: :warning)
-      assert_equal "err: Failed", renderer.render("Failed", mode: :error)
+  def assert_plain(env, tty:)
+    with_env(env) do
+      $stdout.stub(:tty?, tty) do
+        renderer = plain_guard(FakeRenderer.new(config: {}))
+        assert_equal "ok: Ready", renderer.render("Ready", mode: :success)
+        assert_equal "warn: Slow", renderer.render("Slow", mode: :warning)
+        assert_equal "err: Failed", renderer.render("Failed", mode: :error)
+      end
     end
-  ensure
-    previous.nil? ? ENV.delete("NO_COLOR") : ENV["NO_COLOR"] = previous
-    previous_term.nil? ? ENV.delete("TERM") : ENV["TERM"] = previous_term
+  end
+
+  def test_status_colours_stay_plain_when_no_color_is_present
+    assert_plain({ "NO_COLOR" => "", "TERM" => "xterm-256color" }, tty: true)
   end
 
   def test_status_colours_stay_plain_for_a_dumb_terminal
-    previous = ENV["NO_COLOR"]
-    previous_term = ENV["TERM"]
-    ENV.delete("NO_COLOR")
-    ENV["TERM"] = "dumb"
-
-    $stdout.stub(:tty?, true) do
-      renderer = FakeRenderer.new(config: {})
-      assert_equal "ok: Ready", renderer.render("Ready", mode: :success)
-      assert_equal "warn: Slow", renderer.render("Slow", mode: :warning)
-      assert_equal "err: Failed", renderer.render("Failed", mode: :error)
-    end
-  ensure
-    previous.nil? ? ENV.delete("NO_COLOR") : ENV["NO_COLOR"] = previous
-    previous_term.nil? ? ENV.delete("TERM") : ENV["TERM"] = previous_term
+    assert_plain({ "NO_COLOR" => nil, "TERM" => "dumb" }, tty: true)
   end
 
   def test_status_colours_stay_plain_when_stdout_is_redirected
-    previous = ENV["NO_COLOR"]
-    previous_term = ENV["TERM"]
-    ENV.delete("NO_COLOR")
-    ENV["TERM"] = "xterm-256color"
-
-    $stdout.stub(:tty?, false) do
-      renderer = FakeRenderer.new(config: {})
-      assert_equal "ok: Ready", renderer.render("Ready", mode: :success)
-      assert_equal "warn: Slow", renderer.render("Slow", mode: :warning)
-      assert_equal "err: Failed", renderer.render("Failed", mode: :error)
-    end
-  ensure
-    previous.nil? ? ENV.delete("NO_COLOR") : ENV["NO_COLOR"] = previous
-    previous_term.nil? ? ENV.delete("TERM") : ENV["TERM"] = previous_term
+    assert_plain({ "NO_COLOR" => nil, "TERM" => "xterm-256color" }, tty: false)
   end
 
   def test_session_line_is_dmesg_shaped
@@ -543,7 +523,8 @@ class TestRenderer < Minitest::Test
       clean = strip_ansi(prompt)
       refute_match(/\n|\r/, clean)
       assert_operator clean.length, :<=, Master::Voice::Renderer::PromptComponents::PROMPT_MAX_CHARS
-      assert_includes strip_ansi(state), "feature"
+      # The git segment is part of the prompt itself (git:(feature/with...)).
+      assert_includes clean, "feature"
     end
   end
 

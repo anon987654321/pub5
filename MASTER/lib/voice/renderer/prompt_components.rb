@@ -363,8 +363,9 @@ module Master
           branch = state[:branch].to_s.scrub.gsub(ANSI_ESCAPE, "")
           branch = branch.gsub(/[^A-Za-z0-9_.\/-]/, "-")[0, 12]
           branch = "detached" if branch.empty?
+          # The dirty mark sits on the branch (main*), as the prompt contract in test_renderer reads.
+          branch = "#{branch}*" if state[:dirty]
           marks = []
-          marks << "*" if state[:dirty]
           marks << "+#{state[:ahead].to_i}" if state[:ahead].to_i.positive?
           marks << "-#{state[:behind].to_i}" if state[:behind].to_i.positive?
           detail = marks.empty? ? "" : " #{marks.join(" ")}"
