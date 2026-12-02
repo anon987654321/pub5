@@ -43,17 +43,7 @@ module Master
 
       # The lane a model id travels: the text before ":" for CLI lanes, else the
       # vendor slug of an API id.
-      def provider(model)
-        id = model.to_s
-        return id.split(":", 2).first(2).join(":") if id.start_with?("web-chat:")
-
-        colon = id.index(":")
-        slash = id.index("/")
-        return id[0...colon].to_s if colon && (!slash || colon < slash)
-        return id.split("/", 2).first.to_s if slash
-
-        id.split(/[:-]/).first.to_s
-      end
+      def provider(model) = LaneQuota.provider_of(model)
 
       def kind(model, cfg: config)
         id = model.to_s

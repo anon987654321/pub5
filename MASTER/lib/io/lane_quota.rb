@@ -91,6 +91,14 @@ module Master
       def lane_of(model)
         id = model.to_s
         return "ollama" if id.start_with?("ollama:", "ollama/", "local_uncensored:")
+
+        provider_of(id)
+      end
+
+      # The text before ":" for a CLI or gateway id, else the vendor slug of an API id. Every local
+      # model keeps its own prefix here; lane_of folds them into one ollama quota lane.
+      def provider_of(model)
+        id = model.to_s
         # Each website has separate login, quota and failure state. A shared
         # "web-chat" lane would let one broken site silence every browser fallback.
         return id.split(":", 2).first(2).join(":") if id.start_with?("web-chat:")
