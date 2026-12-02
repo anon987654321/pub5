@@ -2412,6 +2412,26 @@ end
     end
   end
 
+  def test_structured_council_pick_uses_location_not_claim_references
+    file = File.join(@root, "dummy.yml")
+    other = File.join(@root, "other.yml")
+    File.write(other, "other: true\n")
+    round = Master::Fix::FixLoop::CouncilRound.new(agent: nil, root: @root, bus: @bus)
+    pick = "dummy.yml:1 — other.yml line 23 duplicates this — reuse the existing declaration"
+
+    assert_equal [file, 1], round.send(:anchor_for, pick, [file, other])
+  end
+
+  def test_structured_council_picks_preserve_distinct_biz_line_anchors
+    picks = [
+      "BIZ/plan.rb:4 — issue 1 duplicate authority — reuse the owner",
+      "BIZ/plan.rb:4 — alternate — remove duplicate branch",
+      "BIZ/plan.rb:9 — issue 1 missing validation — validate input"
+    ]
+    cherry = Master::Review::Council::Critique::CherryPick
+    assert_equal [picks[0], picks[2]], cherry.one_per_issue(picks)
+  end
+
   def test_council_improvements_require_a_file_and_line_or_symbol_anchor
     file = File.join(@root, "dummy.yml")
     round = Master::Fix::FixLoop::CouncilRound.new(agent: nil, root: @root, bus: @bus)
