@@ -864,3 +864,23 @@ git ls-remote still fails GitHub DNS resolution. Text heuristics do not
 establish mechanism diversity, persona votes do not establish model-family
 independence, and actual synthesis quality remains unverified. No TODO
 checkbox closed, external model request or production operation.
+
+2026-12-02: Candidate ranking and budget sweep: fixed the monotonic versus
+wall-clock deadline mismatch that could suppress council review and prevent
+synthesis. Council allocation reserves the final-verification window plus a
+complete baseline and one candidate test set using the actual focused-test
+count. Focused trials admit the affordable prefix in ranked order, keeping
+deferred slots explicitly blocked; unavailable baselines never authorize
+candidate writes. Measured proof ranks ahead of finding count; unknown
+verdicts and noncanonical unavailable evidence cannot qualify. Corrected
+the trial-error result keyword. Regression cases authored.
+Commits `33ea98b`, `fe58de5`, `5ca4b59`, `cad332e`, `d5ba5d0`,
+`473be15`, `86f9525`, `f1692f1`; all five changed files read back,
+eleven targeted source checks passed before the final reserve refinement,
+and the final refinement read back. Local Ruby 3.3.8 isolated transcribed
+budget-helper smoke: 2 tests, 8 assertions, zero failures/errors.
+Full council, repair, and candidate simulation tests NOT_RUN:
+git ls-remote returned exit 128 (GitHub DNS resolution failure).
+The affordable prefix is not a complete tournament, and council and
+verification wall times remain unmeasured. No TODO checkbox closed,
+external model request or production operation.
