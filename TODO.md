@@ -988,3 +988,22 @@ recovery and terminal handling. Canonical restart workstream accepted
 in `1100297`. Full convergence rerun and live stalled preflight remain
 outstanding; HTTP host egress and STUDIO transport proof remain open.
 No production deployment or external model request.
+
+2026-12-02: Fourth acceptance batch. The full /fix convergence suite
+at `d157101` passed 158 tests / 643 assertions with no failures/errors/skips,
+following the fixture repairs for named repair, explicit trace verbosity,
+current corpus, and explicit complete quality evidence. STUDIO Replicate
+transport passed 50 tests / 273 assertions at that same revision. Voice
+support passed 36 / 163 after diagnostic fixture repair; event census
+12 / 70 at `0e9deb6`; event runtime 19 / 76, cognition feedback 14 / 27,
+and convergence discipline 23 / 84 at `e343cf3`. Session receipt now
+reads a locked snapshot through a public API rather than calling a private
+method, does not create missing conversations, and labels telemetry scope.
+Replay reader passed 12 / 65 at `7f16cc6`. All listed passing suites
+had no failures/errors/skips. Concurrent changes to main were preserved;
+each proof is tied to its own tested revision. Canonical proof updated
+in `a5e9b36`. Strict event census still has unmatched topics;
+session telemetry is process-scoped rather than run-scoped;
+unbounded receipt replay and live predictive benefit remain open.
+No additional checkbox closed merely because a focused test passed.
+No production deployment or external model request.
