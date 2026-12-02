@@ -47,7 +47,10 @@ end
 # commit stays "unknown" — a missing ledger must never read as "foreign", or the
 # first push from a shell without one becomes a wall of false accusations.
 def session_commits
+  # The key post-commit wrote under: PUB5_SESSION, else Claude Code's session id, else the parent pid.
   id = ENV["PUB5_SESSION"].to_s.strip
+  claude = ENV["CLAUDE_CODE_SESSION_ID"].to_s.strip
+  id = "claude-#{claude}" if id.empty? && !claude.empty?
   id = "ppid-#{Process.ppid}" if id.empty?
   git_dir = IO.popen(%w[git rev-parse --git-dir], &:read).strip
   return [] if git_dir.empty?

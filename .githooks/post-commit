@@ -32,6 +32,11 @@ def session_id
   explicit = ENV["PUB5_SESSION"].to_s.strip
   return explicit unless explicit.empty?
 
+  # Claude Code names its session; every shell it runs carries the same id, where the
+  # parent pid below changed with every command and left its own commits unrecognised.
+  claude = ENV["CLAUDE_CODE_SESSION_ID"].to_s.strip
+  return "claude-#{claude}" unless claude.empty?
+
   # The parent pid, which is stable for SOME agents and not others — and the
   # difference is worth stating, because this comment used to claim it was
   # stable full stop.

@@ -78,7 +78,7 @@ class TestGitHooks < Minitest::Test
   # --- the hooks are actually installed ------------------------------------
 
   def test_every_hook_is_executable_and_runnable
-    %w[pre-commit commit-msg pre-push post-commit].each do |hook|
+    %w[pre-commit commit-msg pre-push post-commit post-rewrite].each do |hook|
       path = File.join(HOOKS, hook)
 
       assert File.file?(path), "#{hook} is missing"
@@ -351,5 +351,22 @@ class TestGitHooks < Minitest::Test
 
     assert File.file?(ledger), "post-commit wrote no ledger, so pre-push can never mark anything"
     assert_match(/\Asession-a [0-9a-f]+/, File.read(ledger).lines.last.to_s)
+  end
+
+  # An amend or rebase gives a session's commits new ids; post-rewrite records them under the
+  # same session, or every pull --rebase turned the session's own commits into unknowns.
+  def test_a_rewritten_commit_stays_this_sessions
+    write("MASTER/a.rb", "# a\n")
+    git!("add", "MASTER/a.rb")
+    commit("recorded", env: { "PUB5_SESSION" => "session-a" })
+    old = git!("rev-parse", "HEAD").strip
+    write("MASTER/a.rb", "# a, amended\n")
+    git!("add", "MASTER/a.rb")
+    git!("commit", "--amend", "--no-edit", env: { "PUB5_SESSION" => "session-a" })
+    new = git!("rev-parse", "HEAD").strip
+
+    ledger = File.read(File.join(@dir, ".git", "pub5-session-commits")).lines.map(&:strip)
+    refute_equal old, new
+    assert_includes ledger, "session-a #{new}"
   end
 end
