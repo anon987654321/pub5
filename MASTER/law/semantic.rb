@@ -217,7 +217,8 @@ module Master
             # combined CLEAN reply previously hid whether both questions ran.
             %i[violation opportunity].flat_map do |stream|
               cache_key = "#{base_key}:#{stream}"
-              next @cache[cache_key] if @cache.key?(cache_key)
+              fresh = Fiber[:master_fresh_semantic]
+              next @cache[cache_key] if !fresh && @cache.key?(cache_key)
 
               # The in-process cache dies with the process, and an unattended
               # run is chunked: every restart re-paid every model call for a
@@ -225,7 +226,7 @@ module Master
               # ~3 min per file per chunk, passes never converging). The disk
               # layer is keyed by the same stamp (path, file stamp, code
               # digest, laws mtime), so changed sources or changed laws miss.
-              if (cached = disk_cached_findings(cache_key))
+              if !fresh && (cached = disk_cached_findings(cache_key))
                 next @cache[cache_key] = cached
               end
 
@@ -234,8 +235,10 @@ module Master
               response = ask_without_tools(prompt, operation:)
 
               parsed = parse_findings(response, scoped, mode: stream, line_count: code.lines.size)
-              @cache[cache_key] = parsed
-              write_disk_cache(cache_key, parsed)
+              unless fresh
+                @cache[cache_key] = parsed
+                write_disk_cache(cache_key, parsed)
+              end
               parsed
             end
           rescue Detector::SemanticAssessmentInconclusive
