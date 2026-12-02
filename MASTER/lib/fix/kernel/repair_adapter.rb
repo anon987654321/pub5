@@ -653,6 +653,9 @@ module Master
           raw_before = scan_all(path)
           log_scan_agreement(path, raw_before)
           before = check_findings(raw_before)
+          return :stale unless File.read(path, encoding: "UTF-8") == old_src
+
+          write_attempted = true
           write_atomic(path, new_src)
           raw_after = scan_all(path)
           after = check_findings(raw_after)
@@ -702,21 +705,25 @@ module Master
           true
         rescue StandardError => e
           @bus&.publish("repair_loop:write_error", law: @law.id, file: path, error: e.message)
-          restore_after_error(path, old_src, e)
-          refuse(:exception, path, reason: "a check after the write raised, original restored", error: e)
+          restored = write_attempted && restore_after_error(path, old_src, e, expected: new_src)
+          reason = restored ? "check raised; original restored" : "check raised; no restoration confirmed"
+          refuse(:exception, path, reason:, error: e)
           false
         end
 
         # Any exception after the write leaves the model-written file on disk;
         # the original goes back and the fix counts as a rejection.
-        def restore_after_error(path, old_src, error)
-          return unless old_src
+        def restore_after_error(path, old_src, error, expected:)
+          return false unless old_src && File.file?(path)
+          return false unless File.read(path, encoding: "UTF-8") == expected
 
           write_atomic(path, old_src)
           @bus&.publish("repair_loop:fix_rejected", law: @law.id, file: path, reason: "exception", error: error.message[0, 160])
           FixTrace.rejected(@law.id, path, "exception #{error.class}, restored: #{error.message[0, 120]}")
+          true
         rescue StandardError => restore_error
           Master::Ground::Swallow.log(restore_error, context: "RepairLoop.restore_after_error", event_bus: @bus, law: @law.id)
+          false
         end
 
         # Boyscout, line-scoped. The golden rule this loop runs under demands the
