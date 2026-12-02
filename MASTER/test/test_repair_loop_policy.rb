@@ -616,6 +616,47 @@ class TestRepairLoopPolicy < Minitest::Test
     assert_empty loop.send(:changed_signatures, before, "\n" + before)
   end
 
+  def test_moving_a_method_to_another_owner_changes_its_signature_context
+    loop = Master::Fix::RepairLoop.allocate
+    original = "class A\n  def ready?(value:) = value\nend\n"
+    assert_equal ["ready?"], loop.send(:changed_signatures, original, original.sub("class A", "class B"))
+    assert_empty loop.send(:changed_signatures, original, "\n" + original)
+  end
+
+  def test_caller_lookup_uses_target_checkout_and_literal_method_punctuation
+    Dir.mktmpdir do |root|
+      _output, status = Master::Io::Exec.capture2e("git", "init", "-q", root)
+      assert status.success?
+      FileUtils.mkdir_p(File.join(root, "lib"))
+      File.write(File.join(root, "calls.rb"), "def ready? = true\nobj.ready?\nobj.ready?extra\nobj.already?\n")
+      _output, status = Master::Io::Exec.capture2e("git", "-C", root, "add", "calls.rb")
+      assert status.success?
+
+      loop = Master::Fix::RepairLoop.allocate
+      loop.instance_variable_set(:@root, File.join(root, "lib"))
+      assert_equal ["calls.rb:2:obj.ready?"], loop.send(:call_sites, "ready?")
+      assert_empty loop.send(:call_sites, "missing_name")
+    end
+  end
+
+  def test_caller_lookup_failure_is_not_an_empty_graph
+    Dir.mktmpdir do |root|
+      loop = Master::Fix::RepairLoop.allocate
+      loop.instance_variable_set(:@root, File.join(root, "missing"))
+      assert_raises(IOError) { loop.send(:call_sites, "ready?") }
+    end
+  end
+
+  def test_reflexion_refuses_diff_larger_than_complete_review_budget
+    loop = Master::Fix::RepairLoop.allocate
+    original = (1..250).map { |n| "old_#{n}\n" }.join
+    proposed = (1..250).map { |n| "new_#{n}\n" }.join
+
+    error = assert_raises(IOError) { loop.send(:change_under_review, original, proposed) }
+    assert_match(/complete review diff budget/, error.message)
+    assert_includes loop.send(:change_under_review, "x = 1\n", "x = 2\n"), "+x = 2"
+  end
+
   def test_reflexion_sees_the_callers_of_a_changed_signature
     original = "def zz_reflexion_probe(lines, path)\n  lines\nend\n"
     proposed = "def zz_reflexion_probe(lines, path:)\n  lines\nend\n"
