@@ -37,6 +37,7 @@ $compact-contexts: () !default;
      scale is rem and brgen roots at 18px. */
   gap: var(--control-gap);
   min-height: var(--tap-min);
+  min-width: var(--tap-min);
   padding: 0 var(--control-pad-inline);
   border-radius: var(--radius-pill);
   border: 1px solid transparent;
@@ -95,8 +96,10 @@ $compact-contexts: () !default;
   color: inherit;
 }
 
-.button.button-ghost:hover {
-  background: var(--hover);
+@media (hover: hover) {
+  .button.button-ghost:hover {
+    background: var(--hover);
+  }
 }
 
 .button.button-danger {
@@ -112,6 +115,7 @@ $compact-list: ".sortable-keyboard-controls > .button";
 
 #{$compact-list} {
   min-height: var(--tap-min);
+  min-width: var(--tap-min);
   padding: var(--space-1) var(--space-3);
   font-size: var(--text-small);
 }
