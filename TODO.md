@@ -64,7 +64,7 @@ Owner: [MASTER/convergence.yml](MASTER/convergence.yml).
 
 - [ ] `ops_alert_channel` — Heartbeat FAILs leave the box through one operator-owned relay with an allowlisted endpoint and a secret held outside the tree, instead of relying on the operator looking
 
-### partial (33)
+### partial (32)
 
 - [ ] `studio_provenance` — Media provenance through every generation stage
 - [ ] `security_capability_graph` — Capability ownership and least-privilege graph
@@ -96,7 +96,7 @@ Owner: [MASTER/convergence.yml](MASTER/convergence.yml).
 - [x] `documentation_completeness` — A public contract is paired with its exact reader-facing document, and the delivery gate requires both paths in the same commit
 - [ ] `conversation_quality_replay` — Representative conversations are replayed for answer-first behavior, continuity and interruption quality
 - [ ] `generated_asset_freshness` — Generated tokens, CSS, face runtime and agent-contract pointers agree with their existing source owners
-- [ ] `fix_interruption_restart` — Interruption, rollback, durable Mission resumption and orphan receipt recovery survive process restart
+- [x] `fix_interruption_restart` — Interruption, rollback, durable Mission resumption and orphan receipt recovery survive process restart
 - [ ] `council_readiness_admission` — Candidate-level consensus protects high-risk repairs without gating deterministic work
 - [ ] `law_reload_diagnosis` — Law reload records its reason, resolved root and changed paths before reload semantics are altered
 - [ ] `external_git_root_boundary` — An authorised external Git root may be observed read-only without local effects crossing into it
@@ -973,3 +973,18 @@ asynchronous quota refresh in `edb1fff`, `35f8d9f`, `67834f7`.
 Initial failing runs were retained as diagnostics. The whole voice suite
 still fails its playback diagnostic test; live provider, browser, musical
 listening and full-suite proof remain distinct open gates.
+
+2026-12-02: Third acceptance batch. Actual repository checkout at
+`03cb437`: interruption/restart (5 tests, 34 assertions), convergence
+discipline (23 tests, 84 assertions), MASTER SSRF guard (35 tests,
+130 assertions), dynamic HTTP (11 tests, 48 assertions), RAILS
+outbound HTTP (42 tests, 130 assertions) all PASS, no failures/errors/skips.
+The full fix convergence suite initially reported 10 failures and 3 errors.
+Nonfinite/nonreal outcome probability rejection and correct polish lens
+namespace fixed in `7b8c32e` and `aa98f5e`; fixture interfaces updated
+in `443efbf`. Seven targeted convergence cases rerun at `aa98f5e`
+(53 assertions, zero failures/errors/skips), including expired-run
+recovery and terminal handling. Canonical restart workstream accepted
+in `1100297`. Full convergence rerun and live stalled preflight remain
+outstanding; HTTP host egress and STUDIO transport proof remain open.
+No production deployment or external model request.
