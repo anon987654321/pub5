@@ -4,6 +4,8 @@ require "digest"
 require "fileutils"
 require "json"
 require "securerandom"
+require "tempfile"
+require "time"
 require_relative "measure"
 
 module Master
@@ -19,7 +21,7 @@ module Master
           id:,
           command: command.to_s,
           state: state.to_s,
-          generated_at: Time.now.utc.iso8601,
+          generated_at: Time.now.utc.iso8601(6),
           git: git_identity(root),
           inventory: Measure.inventory(root:),
           details: json_safe(details),
@@ -27,7 +29,13 @@ module Master
         path = File.join(root, ".master", "receipts", "convergence-#{id}.json")
         FileUtils.mkdir_p(File.dirname(path))
         body = JSON.pretty_generate(payload) << "\n"
-        File.write(path, body, mode: "w:UTF-8")
+        # Publish only complete receipts; readers must never see partial JSON.
+        Tempfile.create(["convergence-", ".tmp"], File.dirname(path)) do |file|
+          file.write(body)
+          file.flush
+          file.fsync
+          File.rename(file.path, path)
+        end
         { id:, path:, sha256: Digest::SHA256.hexdigest(body), payload: }
       end
 
