@@ -172,6 +172,12 @@ def test_the_first_recognised_link_in_prose_or_editor_html_is_found
         File.write(File.join(dir, "#{digest}.tmp"), "partial")
         File.write(File.join(dir, "#{digest}.html"), "not an image")
         File.symlink(File.join(dir, "#{digest}.html"), File.join(dir, "#{digest}.png"))
+        File.binwrite(File.join(dir, "#{digest}.jpg"), "corrupt jpeg")
+        assert_nil embed.cached_thumbnail(digest)
+        File.open(File.join(dir, "#{digest}.gif"), "wb") do |file|
+          file.write("GIF89a")
+          file.truncate(embed::THUMBNAIL_MAX_BODY + 1)
+        end
         assert_nil embed.cached_thumbnail(digest)
         refute embed.cache_thumbnail!(url, fetch: ->(_) { ["bad", "text/html"] })
         refute embed.cache_thumbnail!(url, fetch: ->(_) { ["", "image/jpeg"] })
@@ -225,6 +231,22 @@ def test_the_first_recognised_link_in_prose_or_editor_html_is_found
     }.each do |(status, stamp), stale|
       record = Shared::LinkEmbed::Record.new(match: media, status:, title: "Example", fetched_at: stamp)
       assert_equal stale, record.stale?(now), [status, stamp].inspect
+    end
+  end
+
+  def test_missing_thumbnail_is_due_for_daily_refresh
+    embed = Shared::LinkEmbed
+    now = Time.utc(2026, 11, 26, 12)
+    record = embed.resolve(match("https://youtu.be/d_HlPboLRL8"),
+                           fetch: ->(_) { recorded("youtube") }, at: now - 86_401)
+
+    embed.stub(:thumbnail_cached?, false) do
+      assert record.stale?(now)
+      refute record.with(fetched_at: (now - 86_399).iso8601).stale?(now)
+      refute record.with(thumbnail_url: nil).stale?(now)
+    end
+    embed.stub(:thumbnail_cached?, true) do
+      refute record.stale?(now)
     end
   end
 
