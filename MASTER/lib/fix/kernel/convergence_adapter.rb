@@ -288,6 +288,7 @@ module Master
         @outcome_prior = guidance[:prediction]
         Master::Io::LaneSelection.announce
         current_phase = :corpus
+        RunBudget.current&.phase!("corpus collection", target:)
         files = incremental ? @file_collector.collect_changed(target) : @file_collector.collect(target)
         files = blocker_files(files) if CheckFocus.blockers?
         coverage = {
