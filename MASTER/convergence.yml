@@ -192,7 +192,8 @@ workstreams:
     state: partial
     title: Canonical event vocabulary, provenance and replay
     implementation: MASTER/lib/trace
-    proof: MASTER/tools/event_bus_reach.rb
+    proof: MASTER/tools/event_bus_reach.rb --json PASS at 0e9deb610169; census (12 tests, 70 assertions) and runtime event bus (19 tests, 76 assertions) PASS; zero missing contracted publishers, retired topics or reference anchors. Strict census still reports 162 unpublished and 429 unconsumed topics; provenance/replay coverage remains open.
+
   - id: memory_governance
     state: landed
     title: Durable memory provenance, review history, contradiction and forgetting
@@ -246,11 +247,8 @@ workstreams:
       MASTER/lib/cognition/outcome_model.rb; MASTER/lib/cognition/fix_outcome.rb;
       MASTER/lib/cognition/mind.rb; MASTER/lib/fix/outcome_learning.rb;
       MASTER/lib/fix/convergence_discipline.rb
-    proof: >-
-      MASTER/test/test_cognition_feedback.rb; MASTER/test/test_convergence_discipline.rb;
-      MASTER/test/test_fix_convergence.rb. Receipt-backed strategy and duplicate-terminal
-      regressions authored (NOT_RUN); live predictive value and replay beyond the
-      bounded receipt history remain unmeasured.
+    proof: MASTER/test/test_cognition_feedback.rb and test_convergence_discipline.rb PASS at e343cf3ebd7d (37 tests, 111 assertions); test_fix_convergence.rb PASS at d15710155474 (158 tests, 643 assertions); invalid nonfinite/nonreal probability rejected. Live predictive value and replay beyond bounded receipt history remain unmeasured.
+
   - id: cognition_learning_benchmark
     state: landed
     title: Prequential outcome benchmark with a no-learning ablation and a constant baseline
@@ -351,7 +349,8 @@ workstreams:
       Shared outbound HTTP transport pins DNS resolution, bounds response bytes and time,
       rejects private destinations and never follows redirects with inherited authority
     implementation: MASTER/lib/io/ssrf_guard.rb; RAILS/__shared/app/services/shared/outbound_http.rb
-    proof: MASTER/test/test_io_ssrf_guard.rb; MASTER/test/test_io_dynamic_http.rb; RAILS/test/outbound_http_test.rb; STUDIO/replicate/test/replicate_client_test.rb; OPENBSD host egress seam; DNS-inclusive deadline regression PASS at 03cb4371d527; MASTER SSRF guard (35 tests, 130 assertions), dynamic HTTP (11 tests, 48 assertions), and RAILS outbound HTTP (42 tests, 130 assertions) all pass; STUDIO and OPENBSD host egress remain separate proof
+    proof: MASTER SSRF guard (35 tests, 130 assertions), dynamic HTTP (11 tests, 48 assertions), and RAILS outbound HTTP (42 tests, 130 assertions) PASS at 03cb4371d527; STUDIO replicate_client_test.rb PASS at d15710155474 (50 tests, 273 assertions); native OPENBSD host egress proof remains open.
+
   - id: data_minimization
     state: landed
     title: Heavy artifacts and source ownership remain measurable rather than invisible
@@ -662,7 +661,8 @@ workstreams:
     state: partial
     title: A redacted run-specific receipt exposes the event ledger result without prompt text, tool arguments or raw stdout
     implementation: MASTER/lib/trace; MASTER/lib/cli
-    proof: Session-scoped receipt tests for ordering, redaction, bounded output, interruption and final terminal state
+    proof: MASTER/test/test_replay_reader.rb PASS at 7f16cc6a5711 (12 tests, 65 assertions, zero failures/errors/skips); locked read-only snapshot, fiber scope, redaction and corrupt telemetry tested. Telemetry is a bounded process-session sample, not yet a run-specific terminal-state receipt.
+
   - id: interaction_campaign_400
     state: partial
     title: Exact interaction and fault coverage for the 400-case campaign without mapping unrelated tests
