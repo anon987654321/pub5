@@ -391,7 +391,7 @@ module Master
           return if viable.empty?
 
           viable.sort_by! { |row| [row.fetch(:findings), row.fetch(:diff_bytes)] }
-          budget = candidate_council_budget
+          budget = candidate_council_budget(path)
           refine = lambda do |row, critique|
             next if @file_deadline && Process.clock_gettime(Process::CLOCK_MONOTONIC) >= @file_deadline
 
@@ -481,12 +481,13 @@ module Master
         end
 
         # The file deadline is monotonic. Reserve time for focused and final proof.
-        def candidate_council_budget
+        def candidate_council_budget(path)
           return 120 unless @file_deadline
 
+          test_count = user_simulation.test_paths_for(path).length
           remaining = @file_deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          available = remaining - UserSimulation::POST_SIMULATION_RESERVE_S
-          [available / 3, 120].min.clamp(0, 120)
+          reserve = UserSimulation::POST_SIMULATION_RESERVE_S + 2 * test_count * UserSimulation::MIN_TEST_TIMEOUT_S
+          [(remaining - reserve) / 3, 120].min.clamp(0, 120)
         end
 
         def rescan_candidate(candidate, path)
