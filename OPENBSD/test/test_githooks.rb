@@ -43,7 +43,9 @@ class TestGitHooks < Minitest::Test
   # The boot smoke has its own test (MASTER/test/test_boot_smoke.rb); here it would
   # boot the real container on every push.
   def git(*args, env: {})
-    out, status = Open3.capture2e({ "PUB5_SKIP_BOOT_SMOKE" => "1" }.merge(env), "git", *args, chdir: @dir)
+    # The agent running these tests has its own session id; the fixture commits must not inherit it.
+    isolated = { "PUB5_SKIP_BOOT_SMOKE" => "1", "CLAUDE_CODE_SESSION_ID" => nil, "PUB5_SESSION" => nil }
+    out, status = Open3.capture2e(isolated.merge(env), "git", *args, chdir: @dir)
     [out, status]
   end
 
@@ -272,11 +274,15 @@ class TestGitHooks < Minitest::Test
     remote
   end
 
-  def add_commits(count)
+  def remove_remote(remote)
+    FileUtils.remove_entry(remote) if remote && File.directory?(remote)
+  end
+
+  def add_commits(count, session: nil)
     count.times do |i|
       write("MASTER/c#{i}.rb", "# #{i}\n")
       git!("add", "MASTER/c#{i}.rb")
-      out, status = commit("commit #{i}", env: { "PUB5_UNTRACKED" => "1" })
+      out, status = commit("commit #{i}", env: { "PUB5_UNTRACKED" => "1", "PUB5_SESSION" => session })
       raise "setup commit failed: #{out}" unless status.success?
     end
   end
@@ -289,7 +295,7 @@ class TestGitHooks < Minitest::Test
     assert status.success?, "a single-commit push was refused:\n#{out}"
     assert_match(/pre-push: publishing/, out, "the one commit being published should still be named")
   ensure
-    FileUtils.remove_entry(remote) if remote && File.directory?(remote)
+    remove_remote(remote)
   end
 
   def test_a_push_of_more_than_one_commit_is_refused
@@ -302,7 +308,19 @@ class TestGitHooks < Minitest::Test
     assert_match(/PUB5_PUSH_ALL=1/, out)
     assert_match(/git log -p origin\/main\.\.HEAD(?m:.*)bin\/operator worktree/, out, "read, or stop sharing")
   ensure
-    FileUtils.remove_entry(remote) if remote && File.directory?(remote)
+    remove_remote(remote)
+  end
+
+  # Every commit is this session's by the ledger: nothing foreign rides along, so it goes.
+  def test_a_push_of_only_this_sessions_commits_is_allowed
+    remote = push_setup
+    add_commits(3, session: "session-a")
+    out, status = git("push", "origin", "main", env: { "PUB5_SESSION" => "session-a" })
+
+    assert status.success?, "a push of the session's own three commits was refused:\n#{out}"
+    assert_equal 3, out.scan(/this session's/).size
+  ensure
+    remove_remote(remote)
   end
 
   def test_the_refusal_lists_every_commit_it_is_holding_back
@@ -313,7 +331,7 @@ class TestGitHooks < Minitest::Test
     3.times { |i| assert_match(/Commit #{i}/, out, "commit #{i} was held back without being named") }
     assert_match(/Hook Test/, out, "each held commit should carry its author")
   ensure
-    FileUtils.remove_entry(remote) if remote && File.directory?(remote)
+    remove_remote(remote)
   end
 
   def test_the_push_override_is_honoured
@@ -323,7 +341,7 @@ class TestGitHooks < Minitest::Test
 
     assert status.success?, "PUB5_PUSH_ALL=1 did not let the push through:\n#{out}"
   ensure
-    FileUtils.remove_entry(remote) if remote && File.directory?(remote)
+    remove_remote(remote)
   end
 
   # A missing ledger must read as "unknown", never as "foreign", or the first
@@ -337,7 +355,7 @@ class TestGitHooks < Minitest::Test
     refute_match(/FOREIGN/, out, "with no ledger the hook accused commits of being foreign")
     assert_match(/yours\?/, out)
   ensure
-    FileUtils.remove_entry(remote) if remote && File.directory?(remote)
+    remove_remote(remote)
   end
 
   # --- 6. post-commit keeps the ledger the push guard reads ----------------

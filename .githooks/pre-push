@@ -101,6 +101,15 @@ end
 exit 0 if pushing.empty?
 exit 0 if ENV["PUB5_PUSH_ALL"] == "1"
 
+# Every commit is this session's by the ledger: nothing of anyone else's rides along, so the
+# refusal below would only ask the session to override a check about its own work.
+if !MINE.empty? && pushing.all? { |(sha, *)| mine?(sha) }
+  pushing.each do |sha, author, age, subject|
+    warn "pre-push: publishing #{sha} (#{author}, #{age}) - this session's #{subject[0, 62]}"
+  end
+  exit 0
+end
+
 warn ""
 warn "pre-push: REFUSED - #{pushing.size} commits would be published, not 1:"
 warn ""
