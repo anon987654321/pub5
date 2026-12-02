@@ -255,6 +255,20 @@ class TestFixHere < Minitest::Test
     end
   end
 
+  def test_invalid_termination_grace_refuses_before_child_spawn
+    with_worktree do |_main, worker, tools_bin|
+      pidfile = File.join(worker, "child.pid")
+      output, status = run_fix_here(
+        worker, tools_bin, "MASTER", "--model", "none", "--no-probe",
+        env: { "FAKE_PIDFILE" => pidfile, "FIX_HERE_KILL_AFTER_S" => "invalid" }
+      )
+
+      refute status.success?
+      assert_includes output, "FIX_HERE_KILL_AFTER_S must be a positive integer"
+      refute File.exist?(pidfile)
+    end
+  end
+
   def test_write_run_without_a_startup_heartbeat_is_stopped
     with_worktree do |_main, worker, tools_bin|
       pidfile = File.join(worker, "child.pid")
