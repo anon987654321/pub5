@@ -263,6 +263,8 @@ module Master
       def run_unlocked(target, max_passes:, budget_seconds:, incremental:, requested:)
         mission = nil
         @last_terminal_state = nil
+        @outcome_prior = nil
+        @convergence_discipline.outcome_prior = nil if @convergence_discipline.respond_to?(:outcome_prior=)
         current_phase = :preflight
         return cancellation_terminal if cancellation_requested?
         return halted_result if halted? && !requested
