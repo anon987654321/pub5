@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
 class PostsInfiniteScrollReflex < Shared::InfiniteScrollReflex
-  renders "posts/post", as: :post
+  renders "posts/post", as: :post, wrap_in: :li
+
+  def append_selector = "#posts-feed"
+  def position = "beforeend"
 
   private
 
