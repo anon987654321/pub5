@@ -901,3 +901,21 @@ Commits `2bc8ef0`, `9f1637a`, `2acdc64`, `45aad50`, `2f3a9ba`,
 failed. Corpus read completeness is not full assessment proof; cross-generation
 adaptive convergence and outcome learning remain unverified. No TODO closed,
 external model request or production operation.
+
+2026-12-02: Historical outcome-learning sweep: bind adaptive review depth
+to the current target's receipt-backed prior instead of raw self-model
+event counts. Reject sparse or inconsistent counts; clear prior state before
+each attempt and early preflight exit. Raw terminal events remain prediction
+telemetry, but verified matching receipts alone update terminal capability
+statistics; duplicate and inconclusive receipts do not increment labelled
+attempts. Require canonical receipt paths and nonempty run identity. Refuse
+missing or malformed prior probabilities rather than coercing them to zero.
+Regression cases authored. Commits `3a5635f`, `3bd2107`, `a8627e9`,
+`36f8cc2`, `8339904`, `dbfe3da`, `0bad69b`, `ee93d44`, `63246cb`,
+`86c58f8`, `07308d2`; ten changed source/test files read back and 14
+targeted textual checks passed. Registry evidence updated in `72ab437`.
+Runtime suites NOT_RUN: local Ruby 3.3.8 available; git ls-remote returned
+128 (GitHub DNS resolution failure). Legacy capability counters were not
+migrated and receipt deduplication remains bounded; actual predictive
+benefit and cross-generation convergence remain unverified. No TODO closed,
+external model request or production operation.
