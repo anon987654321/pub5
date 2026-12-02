@@ -50,7 +50,16 @@ _ruby_suffix=${_ruby_suffix#ruby}
 _bundle="/usr/local/bin/bundle${_ruby_suffix}"
 [ -x "$_bundle" ] || { echo "master: Bundler for Ruby ${_ruby_suffix:-default} is unavailable" >&2; exit 1; }
 
-daemon_flags="-c 'cd /home/dev/pub5/MASTER/web && set -a && . /etc/master.env && set +a && export PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 LC_ALL=C.UTF-8 RAILS_ENV=production CACHE_VERSION=${CACHE_VERSION} SECRET_KEY_BASE_DUMMY=1 BUNDLE_FROZEN=true BUNDLE_PATH=/home/dev/.bundle/master BUNDLE_WITHOUT=development:test && export BUNDLE_VERSION=system && exec ${_bundle} exec falcon serve -n ${FALCON_WORKERS:-1} --health-check-timeout 300 --bind http://127.0.0.1:${PORT}'"
+_gc="RUBY_GC_HEAP_GROWTH_FACTOR=1.1 RUBY_GC_HEAP_FREE_SLOTS_MAX_RATIO=0.20"
+# One TTS daemon on the 1 GB VM, not the default two; /etc/master.env may still set more.
+_tts="MASTER_TTS_POOL_SIZE=\${MASTER_TTS_POOL_SIZE:-1}"
+_load="cd /home/dev/pub5/MASTER/web && set -a && . /etc/master.env && set +a"
+_locale="PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 LC_ALL=C.UTF-8"
+_rails="RAILS_ENV=production CACHE_VERSION=${CACHE_VERSION} SECRET_KEY_BASE_DUMMY=1"
+_bundler="BUNDLE_FROZEN=true BUNDLE_PATH=/home/dev/.bundle/master BUNDLE_WITHOUT=development:test"
+_serve="falcon serve -n ${FALCON_WORKERS:-1} --health-check-timeout 300 --bind http://127.0.0.1:${PORT}"
+_vars="${_gc} ${_tts} ${_locale} ${_rails} ${_bundler}"
+daemon_flags="-c '${_load} && export ${_vars} BUNDLE_VERSION=system && exec ${_bundle} exec ${_serve}'"
 # Prod safety flags (MASTER_SAFE_MODE etc.) live in /etc/master.env (see master.env.sample).
 # rc.d sets a minimal set; env can override for the face runtime. See DeployPaths and
 # MASTER/data/budgets.yml for resource budgets on 1GB VPS.

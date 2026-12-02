@@ -17,6 +17,20 @@ require "minitest/autorun"
 # which is what a fix applied to one file of a family looks like a month later.
 #
 # Text, not execution: these run as root on OpenBSD and this asserts their shape.
+
+# The line with the script's own `_name="..."` pieces expanded: the app scripts build
+# daemon_flags from ${_load}, ${_env} and friends, which a literal read never saw into.
+module RcFlags
+  def self.expand(source)
+    flags = source[/^daemon_flags=.*/]
+    return unless flags
+
+    parts = source.scan(/^(_\w+)="(.*)"$/).to_h
+    4.times { flags = flags.gsub(/\$\{(_\w+)\}/) { parts.fetch(Regexp.last_match(1), Regexp.last_match(0)) } }
+    flags
+  end
+end
+
 class RcEnvExportTest < Minitest::Test
   RC_D = File.expand_path("../mirror/etc/rc.d", __dir__)
 
@@ -26,9 +40,7 @@ class RcEnvExportTest < Minitest::Test
     Dir.glob(File.join(RC_D, "*")).select { |path| File.file?(path) }.sort
   end
 
-  def daemon_flags(source)
-    source[/^daemon_flags=.*/]
-  end
+  def daemon_flags(source) = RcFlags.expand(source)
 
   def test_every_script_that_sources_an_env_file_in_daemon_flags_exports_it
     offenders = scripts.filter_map do |path|
@@ -113,7 +125,7 @@ class RcLoginClassTest < Minitest::Test
   # One supervisor process per app instead of four: see the note in each script.
   def test_each_job_worker_runs_solid_queue_in_one_process
     %w[brgen amber bsdports].each do |app|
-      flags = File.read(File.expand_path("../mirror/etc/rc.d/#{app}_jobs", __dir__))[/^daemon_flags=.*/]
+      flags = RcFlags.expand(File.read(File.expand_path("../mirror/etc/rc.d/#{app}_jobs", __dir__)))
 
       assert_includes flags, "SOLID_QUEUE_SUPERVISOR_MODE=async", "#{app}_jobs forks a process per worker"
     end

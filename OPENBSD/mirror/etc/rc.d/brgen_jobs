@@ -31,7 +31,12 @@ done
 # in one process, not four forked ones. vm23 has 1 GB: with the five web apps up,
 # the three forked supervisors took swap to zero on 2026-11-05. Solid Queue
 # 1.4.0 reads the variable; 1.2.4 ignores it and forks as before.
-daemon_flags="-c 'cd ${APP_DIR} && set -a && . /etc/brgen.env && set +a && export RAILS_ENV=production SOLID_QUEUE_SUPERVISOR_MODE=async HOME=/home/brgen PUB5_ROOT=/home/dev/pub5 PUB5_RAILS_ROOT=/home/dev/pub5/RAILS && export BUNDLE_VERSION=system && exec ${_bundle} exec rake solid_queue:start'"
+_gc="RUBY_GC_HEAP_GROWTH_FACTOR=1.1 RUBY_GC_HEAP_FREE_SLOTS_MAX_RATIO=0.20"
+_load="cd ${APP_DIR} && set -a && . /etc/brgen.env && set +a"
+_env="${_gc} RAILS_ENV=production SOLID_QUEUE_SUPERVISOR_MODE=async HOME=/home/brgen"
+_roots="PUB5_ROOT=/home/dev/pub5 PUB5_RAILS_ROOT=/home/dev/pub5/RAILS"
+_run="exec ${_bundle} exec rake solid_queue:start"
+daemon_flags="-c '${_load} && export ${_env} ${_roots} BUNDLE_VERSION=system && ${_run}'"
 daemon_user="brgen"
 daemon_execdir="/home/brgen/app"
 daemon_logger="daemon.notice"

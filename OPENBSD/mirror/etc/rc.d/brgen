@@ -41,6 +41,10 @@ daemon="/bin/ksh"
 # generates sets RUBY_YJIT_ENABLE=1, and a future Ruby may turn it on at build
 # time. Without this line the box would quietly start paying for it, and the
 # symptom would be swap rather than anything that names YJIT.
+#
+# RUBY_GC_HEAP_GROWTH_FACTOR=1.1 and RUBY_GC_HEAP_FREE_SLOTS_MAX_RATIO=0.20 trade a
+# little CPU for a smaller heap: Ruby grows its heap 80% at a time by default and keeps
+# 65% of slots free, which on a 1 GB box is memory the other apps swap for.
 # Select the generic compatible Ruby first; otherwise discover an installed
 # versioned package and require its matching Bundler executable.
 _ruby=/usr/local/bin/ruby
@@ -59,7 +63,8 @@ _ruby_suffix=${_ruby##*/}
 _ruby_suffix=${_ruby_suffix#ruby}
 _bundle="/usr/local/bin/bundle${_ruby_suffix}"
 [ -x "$_bundle" ] || { echo "brgen: matching Bundler is unavailable" >&2; exit 1; }
-_env="RUBY_YJIT_ENABLE=0 RAILS_ENV=production BUNDLE_WITHOUT=development:test HOME=/home/brgen"
+_gc="RUBY_GC_HEAP_GROWTH_FACTOR=1.1 RUBY_GC_HEAP_FREE_SLOTS_MAX_RATIO=0.20"
+_env="RUBY_YJIT_ENABLE=0 ${_gc} RAILS_ENV=production BUNDLE_WITHOUT=development:test HOME=/home/brgen"
 _roots="PUB5_ROOT=/home/dev/pub5 PUB5_RAILS_ROOT=/home/dev/pub5/RAILS"
 _serve="falcon serve -n ${FALCON_WORKERS:-1} --health-check-timeout 300"
 _exec="exec ${_bundle} exec ${_serve} --bind http://127.0.0.1:${PORT}"
