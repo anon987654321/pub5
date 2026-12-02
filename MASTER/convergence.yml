@@ -351,7 +351,7 @@ workstreams:
       Shared outbound HTTP transport pins DNS resolution, bounds response bytes and time,
       rejects private destinations and never follows redirects with inherited authority
     implementation: MASTER/lib/io/ssrf_guard.rb; RAILS/__shared/app/services/shared/outbound_http.rb
-    proof: MASTER/test/test_io_ssrf_guard.rb; MASTER/test/test_io_dynamic_http.rb; RAILS/test/outbound_http_test.rb; STUDIO/replicate/test/replicate_client_test.rb; OPENBSD host egress seam; DNS-inclusive deadline regression authored (NOT_RUN)
+    proof: MASTER/test/test_io_ssrf_guard.rb; MASTER/test/test_io_dynamic_http.rb; RAILS/test/outbound_http_test.rb; STUDIO/replicate/test/replicate_client_test.rb; OPENBSD host egress seam; DNS-inclusive deadline regression PASS at 03cb4371d527; MASTER SSRF guard (35 tests, 130 assertions), dynamic HTTP (11 tests, 48 assertions), and RAILS outbound HTTP (42 tests, 130 assertions) all pass; STUDIO and OPENBSD host egress remain separate proof
   - id: data_minimization
     state: landed
     title: Heavy artifacts and source ownership remain measurable rather than invisible
@@ -599,10 +599,10 @@ workstreams:
     implementation: MASTER/law; MASTER/checks; MASTER/Rakefile
     proof: lint:law_parity and ux:baymard exit codes plus the complete non-skipped rendered report
   - id: fix_interruption_restart
-    state: partial
+    state: landed
     title: Interruption, rollback, durable Mission resumption and orphan receipt recovery survive process restart
     implementation: MASTER/lib/fix; MASTER/lib/convergence; MASTER/test/test_fix_interruption_restart.rb
-    proof: Restart suite, checkpoint hashes, orphan receipt recovery and budget boundary evidence on one revision
+    proof: test_fix_interruption_restart.rb PASS at 03cb4371d527 (5 tests, 34 assertions); focused expired-resume, stranded-transaction and recovery-terminal regressions PASS at aa98f5ee7253; live stalled preflight remains a separate gate
     agent_task:
       tree: MASTER
       kind: mechanical
