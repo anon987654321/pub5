@@ -124,7 +124,8 @@ module Master
         events = []
         Dir.glob(File.join(root, ".master", "receipts", "convergence-*.json")).each do |path|
           row = JSON.parse(File.read(path, encoding: "UTF-8"))
-          next unless row.is_a?(Hash) && row["command"] == "convergence.prove"
+          raise ArgumentError, "invalid convergence receipt: #{File.basename(path)}" unless row.is_a?(Hash) && row["command"].is_a?(String)
+          next unless row["command"] == "convergence.prove"
 
           at = safe_time(row["generated_at"])
           id = row["id"]
