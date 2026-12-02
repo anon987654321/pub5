@@ -510,7 +510,7 @@ module Master
       end
 
       # Distinguish an infrastructure abort from a graceful/progress timeout.
-      def stop_category = @exit_reason.to_s.match?(/disk (?:pressure|space|measurement unavailable)|protected path changed/) ? :infrastructure : :timeout
+      def stop_category = @exit_reason.to_s.match?(/disk (?:pressure|space|measurement unavailable)|protected path changed|watchdog failed/) ? :infrastructure : :timeout
 
       # One machine-readable heartbeat a minute in redirected logs. A normal
       # interactive terminal shows the human RunPulse line instead.
@@ -592,23 +592,27 @@ module Master
       # Says why, prints the summary, then ends the process. MASTER_FIX_ABORT_ON_STALL=0
       # keeps the run going and only reports.
       def abort_run!(reason, force: false)
-        if @exit_reason
-          return unless force
+        return if @exit_reason && !force
 
-          @exit_reason = reason
-          @say.call("fix0: ABORT #{reason}")
-          @killer.call(reason)
-          return
-        end
-
+        terminate = force || ENV["MASTER_FIX_ABORT_ON_STALL"] != "0"
+        already_aborting = !!@exit_reason
         @exit_reason = reason
-        @say.call("fix0: ABORT #{reason}")
-        finish!(reason)
-        return unless force || ENV["MASTER_FIX_ABORT_ON_STALL"] != "0"
-
-        roll_back_open_pass
-        discard_unproven_writes
-        @killer.call(reason)
+        begin
+          @say.call("fix0: ABORT #{reason}")
+          finish!(reason) unless already_aborting
+        ensure
+          if terminate
+            begin
+              roll_back_open_pass unless already_aborting
+            ensure
+              begin
+                discard_unproven_writes unless already_aborting
+              ensure
+                @killer.call(reason)
+              end
+            end
+          end
+        end
       end
 
       # The pass in flight goes back first (a MASTER abort once left a model's half-applied
