@@ -726,3 +726,19 @@ GitHub DNS resolution failed. Byte comparisons narrow the overwrite window
 but do not provide filesystem-level compare-and-swap against concurrent
 writers. Cache regression fixture not executed. No TODO checkbox closed on
 partial evidence; no production operation or external model call.
+
+2026-12-02: Semantic corroboration uses explicit `scan_fresh` with a
+fiber-scoped flag restored on exit. Fresh confirmation bypasses file-level
+semantic finding replay, detector in-memory and disk verdict caches, and the
+model response cache, without overwriting prior semantic verdicts. It requires
+an active semantic detector, respects scan policy and budget, and refuses
+existing/new semantic gaps and lock timeouts. Dispatcher restricts fresh source
+confirmation to local lanes. This measures repeated responses, not necessarily
+independent model identities. Source/test commits `aea2fa1`, `3f9e150`,
+`49896cd`, `dce38c0`, `b674b50`, `947d7ef`, `cc98d7d`, `96cf192`, `a136bc0`;
+six affected files read back. Local Ruby 3.3.8 isolated smoke (transcribed
+fiber-scope and stub cache routing): 2 tests, 11 assertions, zero failures/errors.
+Full repository suite NOT_RUN: git ls-remote confirmed DNS resolution failure.
+Real provider responses, independent model selection, and integration of all
+cache and scan layers remain unverified. No TODO checkbox closed on partial
+evidence, no external model request or production operation.
