@@ -74,7 +74,9 @@ class Brgen::HomeFeedTest < ActiveSupport::TestCase
     local = create_post(@followed, "Local public post")
     oslo = City.find_by!(domain: "oshlo.no")
     remote = ActsAsTenant.with_tenant(oslo) do
-      Post.create!(user: @other, title: "Oslo public post", content: "Another city", city: oslo)
+      author = User.create!(email_address: "oslo-#{SecureRandom.hex(4)}@example.com",
+                            password: "password12345", username: "oslo_#{SecureRandom.hex(3)}", city: oslo)
+      Post.create!(user: author, title: "Oslo public post", content: "Another city", city: oslo)
     end
 
     ids = Brgen::HomeFeed.scope(feed: "following", authenticated: true, user: @reader).pluck(:id)
