@@ -47,8 +47,16 @@ module Master
         @mutex.synchronize { @turn_id }
       end
 
+      # One spelling per file: the real path when it exists. ReadFile records the resolved path, so a
+      # caller asking with a symlinked spelling (macOS /var for /private/var) read as never seen.
+      def key_for(path)
+        File.realpath(path)
+      rescue SystemCallError
+        File.expand_path(path)
+      end
+
       def fresh?(path, content: nil)
-        resolved = File.expand_path(path)
+        resolved = key_for(path)
         entry = @mutex.synchronize { @reads[resolved] }
         fresh_entry?(resolved, entry, content:)
       rescue StandardError => e
@@ -57,7 +65,7 @@ module Master
       end
 
       def fresh_in_current_turn?(path, content: nil)
-        resolved = File.expand_path(path)
+        resolved = key_for(path)
         entry, turn_id = @mutex.synchronize { [latest_entry_locked(resolved), @turn_id] }
         return false unless entry && entry.turn_id == turn_id
 
@@ -81,7 +89,7 @@ module Master
       # A file this session read or wrote and whose bytes have not changed since.
       # The receipt retains its original kind, so an owned write never masquerades as a read.
       def recorded_unchanged?(path)
-        resolved = File.expand_path(path)
+        resolved = key_for(path)
         entry = @mutex.synchronize { latest_entry_locked(resolved) }
         entry && File.exist?(resolved) && @contents.digest(resolved) == entry.sha256
       end
@@ -89,7 +97,7 @@ module Master
       # True when the latest state observed here (by read or owned write) differs now.
       # A file never observed answers false.
       def changed_since_read?(path)
-        resolved = File.expand_path(path)
+        resolved = key_for(path)
         entry = @mutex.synchronize { latest_entry_locked(resolved) }
         return false unless entry
         return true unless File.exist?(resolved)
@@ -119,7 +127,7 @@ module Master
       end
 
       def record_observation!(path, content:, collection:, event:, context:)
-        resolved = File.expand_path(path)
+        resolved = key_for(path)
         body = content || File.read(resolved)
         entry = @mutex.synchronize do
           Entry.new(

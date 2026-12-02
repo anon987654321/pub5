@@ -1187,7 +1187,10 @@ class StandingOrdersTest < Minitest::Test
   def test_orders_add_reads_fields_whose_values_keep_their_spaces
     saved = []
     standing = Object.new.tap { |o| o.define_singleton_method(:upsert) { |**kw| saved << kw } }
-    Master::CLI::CommandRegistry.add_order(standing, "name=tests domain=coding wake=heartbeat verify=env RAILS_ENV=test bundle exec rake test")
+    # Unpaired, the order belongs to the operator; this Mac's own pairing must not decide that.
+    Master::Device::Agent.stub(:owner_subject, "") do
+      Master::CLI::CommandRegistry.add_order(standing, "name=tests domain=coding wake=heartbeat verify=env RAILS_ENV=test bundle exec rake test")
+    end
 
     assert_equal({ name: "tests", domain: "coding", trigger: "heartbeat", verify: "env RAILS_ENV=test bundle exec rake test", owner: "operator" },
                  saved.first)
