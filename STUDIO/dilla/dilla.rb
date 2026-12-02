@@ -885,10 +885,6 @@ module Dilla
     end
 
     def drag_s = @profile.fetch("drag_ms", 0.0) / 1000.0
-
-    def anticipation_s
-      @profile.fetch("anticipation", 0.0).to_f / 1000.0
-    end
   end
 
   # The recovered musical arc governs event density and attention, not the
@@ -3483,15 +3479,6 @@ module Dilla
     raise "unexpected bytes after MIDI tracks" unless cursor == data.bytesize
 
     { "format" => format, "tracks" => tracks, "ppqn" => ppqn }
-  end
-
-  def audit_mp3_file(path)
-    header = File.binread(path, 3)
-    id3 = header.start_with?("ID3")
-    frame_sync = header.bytesize >= 2 && header.getbyte(0) == 0xff && (header.getbyte(1) & 0xe0) == 0xe0
-    raise "MP3 header/frame sync is missing" unless id3 || frame_sync
-
-    true
   end
 
   def audit_wav_file(path)

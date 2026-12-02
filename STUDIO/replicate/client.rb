@@ -257,17 +257,6 @@ module Studio
           LORA_TRAINER_VERSION
         end
 
-        # Pick a training up by id after an --async start or an interrupted poll.
-        def resume_training(id, timeout: 3600)
-          timeout = operation_timeout!(timeout, "training timeout")
-          training = get_training(id)
-          training["status"] == "succeeded" ? training : wait_for_training(id, timeout:)
-        end
-
-        def stop_training(id)
-          cancel_training(id)
-        end
-
         def training_weights_url(training)
           training = get_training(training) if training.is_a?(String)
           output = training["output"]

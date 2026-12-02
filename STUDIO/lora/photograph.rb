@@ -123,32 +123,6 @@ def studio_render_candidates(request)
     "candidates" => results, "review" => "AWAITING_OPERATOR" }
 end
 
-# The engine question, shared by the wizard branches below. The catalogue is the
-# source: each engine is labelled with how it reaches a likeness.
-def studio_engine_choice(wizard)
-  models = Studio::ReplicateClient::Models
-  default = models.default_engine
-  options = models.engines.map do |name, spec|
-    marks = []
-    marks << "default" if name == default
-    marks << "free" if spec["free"]
-    ["#{name} — #{spec['likeness']}#{marks.empty? ? '' : " (#{marks.join(', ')})"}", name]
-  end
-  wizard.choose("Which Replicate engine?", options, default: default)
-end
-
-# The film-engine question, shared by the animate wizard branch. The default is
-# MiniMax H3 Highspeed; H3 Lite and the rest of the image_to_video catalogue
-# remain selectable.
-def studio_film_engine_choice(wizard)
-  catalogue = Studio::ReplicateClient::Models.film_engines
-  default = Studio::Visual::IdeaPicture::FILM
-  options = catalogue.map do |name, spec|
-    ["#{name}#{name == default ? ' (default)' : ''}", name]
-  end
-  wizard.choose("Which film engine?", options, default: default)
-end
-
 def studio_photograph_options(argv)
   options = {
     film: false, duration: 5, count: 4, all_subjects: false, inference_profile: nil,
