@@ -160,3 +160,40 @@ class TestOperatorLintGuardedFiles < Minitest::Test
     assert_match(/soul schema must be 1/, found.first.last[:message])
   end
 end
+
+# A finding off a def line is the change's when its line changed and the file holds more of
+# that kind than at HEAD: an edit to a line that was already too long inherits nothing.
+class TestOperatorLintGrowth < Minitest::Test
+  include OperatorLintRepo
+
+  # Reports every line over 120 characters, reading the text Lint hands it.
+  class LongLines
+    def scan(path, depth:)
+      text = Master::Fix::Scan::SourceOverride.for(path) || File.read(path)
+      rows = text.lines.each_with_index.filter_map do |line, index|
+        size = line.chomp.size
+        { law: "LONG_LINE", line: index + 1, message: "line #{size} chars (max 120)" } if size > 120
+      end
+      Master::Result.ok(rows)
+    end
+  end
+
+  def long_lines
+    lint = Operator::Lint.new(root: @dir, scanner: LongLines.new, staged: true, changed_only: true)
+    lint.findings(lint.targets).map(&:last)
+  end
+
+  def test_editing_a_line_that_was_already_long_is_not_a_new_finding
+    commit("x = \"#{"a" * 200}\"\n")
+    stage("x = \"#{"b" * 205}\"\n")
+
+    assert_empty long_lines
+  end
+
+  def test_a_new_long_line_is_reported
+    commit("x = 1\n")
+    stage("x = \"#{"a" * 200}\"\n")
+
+    assert_equal 1, long_lines.size
+  end
+end

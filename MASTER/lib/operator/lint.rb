@@ -101,18 +101,32 @@ module Operator
     # --changed-lines keeps what the diff changed, read through Fix::ChangeScope as
     # /fix's own per-fix checks read it. A finding on a `def` line counts when the
     # diff touches that method and the method is worse than at HEAD
-    # (Fix::MethodDebt); any other finding counts when its line changed.
+    # (Fix::MethodDebt). Any other finding counts when its line changed and the file
+    # now holds more findings of its kind than at HEAD: editing one word of a line
+    # that was already 596 characters long once demanded the whole line be rebuilt.
     def in_diff(path, rows, source:)
       scope = scope_of(path, source)
       text = source || File.read(path, encoding: "UTF-8")
+      grown = grown_kinds(path, rows)
 
       methods = methods_of(path, text)
       rows.select do |finding|
         method = methods[finding[:line].to_i]
-        next scope.covers?(finding) unless method
+        next scope.covers?(finding) && grown.include?(kind_of(finding)) unless method
 
         scope.touches?(method.range) && method_debt(path, text).worse?(finding)
       end
+    end
+
+    # The kinds of finding (law and message, numbers aside) the file holds more of than at HEAD.
+    def grown_kinds(path, rows)
+      before = base_findings(path).map { |finding| kind_of(finding) }.tally
+      rows.map { |finding| kind_of(finding) }.tally.select { |kind, count| count > before.fetch(kind, 0) }.keys
+    end
+
+    def kind_of(finding)
+      law = (finding[:law] || finding["law"]).to_s
+      [law, (finding[:message] || finding["message"]).to_s.gsub(/\d+(?:\.\d+)?/, "#")]
     end
 
     def methods_of(path, text)
@@ -124,10 +138,17 @@ module Operator
     def method_debt(path, text)
       @debts ||= {}
 
-      @debts[path] ||= begin
-        base_source = @repo.blob(BASE, path).to_s
-        base_findings = base_source.empty? ? [] : scan(path, base_source)
-        Master::Fix::MethodDebt.new(source: text, base_source:, base_findings:)
+      @debts[path] ||= Master::Fix::MethodDebt.new(source: text, base_source: base_source(path),
+                                                   base_findings: base_findings(path))
+    end
+
+    def base_source(path) = @repo.blob(BASE, path).to_s
+
+    def base_findings(path)
+      @base_findings ||= {}
+      @base_findings.fetch(path) do
+        text = base_source(path)
+        @base_findings[path] = text.empty? ? [] : scan(path, text)
       end
     end
 
