@@ -742,3 +742,17 @@ Full repository suite NOT_RUN: git ls-remote confirmed DNS resolution failure.
 Real provider responses, independent model selection, and integration of all
 cache and scan layers remain unverified. No TODO checkbox closed on partial
 evidence, no external model request or production operation.
+
+2026-12-02: Fresh semantic confirmation now selects a usable discovered
+local model directly, bypassing the ordinary remote routing/fallback chain.
+Loose semantic regression comparison excludes opportunity-tagged findings;
+confirmation requires a matching source line, warning-or-higher severity,
+and sufficient repeated occurrences, rather than an unbounded membership hit.
+Source/test commits `3a24fbd`, `8df8f5a`, `f4e54f8`, `c28b510` read back
+across four files. Local Ruby 3.3.8 isolated smoke of transcribed selection
+and corroboration methods with stubbed lane health: 3 tests, 15 assertions,
+zero failures/errors. Full repository regressions NOT_RUN: git ls-remote
+confirmed DNS resolution failure. Model provenance across cached initial
+findings and distinct model identity remain unverified; no independent-model
+claim. No TODO closed on partial evidence; no external model calls or vm23
+operations.
