@@ -64,17 +64,12 @@ class TestCommentDriftRule < Minitest::Test
     assert_empty flags(FakeAgent.new(reply: "CLEAN"))
   end
 
-  # An index the model invented must be dropped, and the real ones beside it
-  # must survive. Asserted with a good index present on purpose: an answer of
-  # only "47:..." is empty either way — with the bounds check, because the pair
-  # is nil; without it, because the NoMethodError is swallowed by the rule's own
-  # rescue and takes every finding in the file with it. Mixing the two is what
-  # separates a guard from a crash.
-  def test_an_index_the_model_invented_is_dropped_without_losing_the_real_ones
-    found = rule(FakeAgent.new(reply: "0:a real one\n47:no such pair")).check(SOURCE, path: "lib/thing.rb")
-
-    assert_equal 1, found.size
-    assert_includes found.first.message, "a real one"
+  def test_an_invented_pair_index_invalidates_the_assessment
+    ["47:no such pair", "0:a real one\n47:no such pair", "", "CLEAN\nextra prose"].each do |reply|
+      assert_raises(Master::Review::Scan::Detector::SemanticAssessmentInconclusive) do
+        flags(FakeAgent.new(reply:))
+      end
+    end
   end
 
   def test_every_flagged_pair_is_reported
@@ -113,11 +108,10 @@ class TestCommentDriftRule < Minitest::Test
     assert_empty agent.prompts, "a non-Ruby file must not cost a model call"
   end
 
-  # A missing binary is a capability this machine lacks, and it is the same fact
-  # on every file. It must still produce no findings — an unreachable model is
-  # never evidence of a clean file.
-  def test_an_absent_model_binary_yields_no_findings
-    assert_empty flags(FakeAgent.new(raises: Errno::ENOENT.new("missing-provider-cli")))
+  def test_an_absent_model_binary_is_inconclusive
+    assert_raises(Master::Review::Scan::Detector::SemanticAssessmentInconclusive) do
+      flags(FakeAgent.new(raises: Errno::ENOENT.new("missing-provider-cli")))
+    end
   end
 
   # A model that is present and misbehaving is a different case and also must
