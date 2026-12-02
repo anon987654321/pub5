@@ -408,8 +408,8 @@ module Master
         def anchor_for(pick, files)
           # A structured judge pick has location, claim and repair. References
           # in the latter two cannot relocate the selected source anchor.
-          location = pick.split(" — ", 2).first
-          file = file_anchor(location, files)
+          location, claim = pick.split(" — ", 2)
+          file = file_anchor(location, files, strict: !claim.nil?)
           return [nil, nil] unless file
 
           [file, line_anchor(location, file) || symbol_line(location, file)]
@@ -423,10 +423,13 @@ module Master
           rows.rotate(offset).first(FILES_PER_ROUND)
         end
 
-        def file_anchor(pick, files)
+        def file_anchor(pick, files, strict: false)
           rows = Array(files).map { |path| [path, repo_relative(path), File.basename(path)] }
-          paths = rows.select { |_, relative, _| pick.include?(relative) }
+          paths = rows.select do |_, relative, _|
+            pick.match?(%r{(?<![\w./-])#{Regexp.escape(relative)}(?![\w./-])})
+          end
           return paths.first[0] if paths.size == 1
+          return if strict || paths.any?
 
           basenames = rows.select do |_, _, basename|
             pick.match?(%r{(?<![\w.-])#{Regexp.escape(basename)}(?![\w.-])})
