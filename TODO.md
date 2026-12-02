@@ -756,3 +756,13 @@ confirmed DNS resolution failure. Model provenance across cached initial
 findings and distinct model identity remain unverified; no independent-model
 claim. No TODO closed on partial evidence; no external model calls or vm23
 operations.
+
+2026-12-02: Cross-file review: method signature comparison includes lexical
+owners; caller hints query the target Git checkout, distinguish no matches
+from failures, and match punctuation literally. Reflexion refuses incomplete
+or over-budget diffs rather than approving truncated evidence. Commits
+`7b6c9be`, `a6fbed7` read back. Local Ruby 3.3.8 isolated transcribed methods
+with real temporary Git repositories and diffs, stubbed Exec wrapper:
+4 tests, 15 assertions, zero failures/errors. Full suite NOT_RUN (GitHub DNS
+resolution failed); caller graph remains lexical and bounded, not complete.
+No TODO checkbox closed without canonical acceptance evidence.
