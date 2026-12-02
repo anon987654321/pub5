@@ -14,6 +14,7 @@ module Operator
     LINE = /STALLED .* for (\d+)m, 0 files attempted/
     NO_YIELD = /STALLED no yield: 0 fixed after \d+m, \d+ attempts/
     DEFAULT_ABORT_SECONDS = 600
+    DEFAULT_PHASE_SECONDS = 5_400
 
     module_function
 
@@ -25,6 +26,12 @@ module Operator
     def limit(env = ENV)
       value = Integer(env.fetch("MASTER_FIX_ABORT_S", DEFAULT_ABORT_SECONDS.to_s), exception: false)
       value&.positive? ? value : DEFAULT_ABORT_SECONDS
+    end
+
+    # This is a deadline, not a claim that a long-running phase is idle.
+    def phase_limit(env = ENV)
+      value = Integer(env.fetch("MASTER_FIX_PHASE_MAX_S", DEFAULT_PHASE_SECONDS.to_s), exception: false)
+      value&.positive? ? value : DEFAULT_PHASE_SECONDS
     end
 
     # A newer human pulse supersedes old stall reports. Machine beats are
@@ -47,7 +54,8 @@ module Operator
     # Count only advancing receipts from the child we actually spawned.
     class Heartbeat
       def initialize(pid:, target:, root:, started_at:, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) },
-                     wall: -> { Time.now.to_f }, limit: StallWatch.limit, required: true)
+                     wall: -> { Time.now.to_f }, limit: StallWatch.limit, phase_limit: StallWatch.phase_limit,
+                     required: true)
         @pid = pid
         @target = File.expand_path(target, root)
         @root = root
@@ -55,6 +63,7 @@ module Operator
         @clock = clock
         @wall = wall
         @limit = limit
+        @phase_limit = phase_limit
         @required = required
         @last_seen = @clock.call
         @last_update = nil
@@ -75,15 +84,34 @@ module Operator
 
         @last_update = updated
         @last_seen = @clock.call
+        observe_phase(pulse)
       rescue JSON::ParserError, SystemCallError, ArgumentError
         nil
       end
 
       def failure
         return unless @required || @last_update
-        return if @clock.call - @last_seen < @limit
+        if @clock.call - @last_seen >= @limit
+          return @last_update ? "heartbeat stopped advancing" : "transition_missing: no current startup heartbeat"
+        end
+        return unless @phase_started && @clock.call - @phase_started >= @phase_limit
 
-        @last_update ? "heartbeat stopped advancing" : "transition_missing: no current startup heartbeat"
+        "phase deadline exceeded: #{@phase_key.last} (MASTER_FIX_PHASE_MAX_S=#{@phase_limit})"
+      end
+
+      private
+
+      def observe_phase(pulse)
+        name = pulse["phase"]
+        elapsed = pulse["phase_elapsed_s"]
+        return unless name.is_a?(String) && !name.empty? && elapsed.is_a?(Numeric) && elapsed >= 0
+
+        key = [pulse["run_id"], name]
+        started = @clock.call - elapsed
+        # Refreshing the same phase must not restart its allowance. A new
+        # phase or journal run receives its own measured deadline.
+        @phase_started = key == @phase_key ? [@phase_started, started].min : started
+        @phase_key = key
       end
     end
 
