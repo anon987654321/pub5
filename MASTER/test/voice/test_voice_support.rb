@@ -64,9 +64,9 @@ class TestVoiceSupport < Minitest::Test
 
   # The 2026-11-08 transcript read "audio playback failed - /usr/bin/afplay"
   # and could not tell whether anything else had been tried. play records every
-  # rung it walked, so the refusal a test utterance prints must name that whole
-  # ladder, not only the last player.
-  def test_playback_speak_now_refusal_names_the_whole_ladder_it_tried
+  # rung it walked. Keep the reply readable; the full ladder belongs in the
+  # explicit voice status diagnostic, not in the conversation.
+  def test_playback_speak_now_refusal_preserves_the_whole_ladder_in_status
     ladder = "afplay exit 1, sox exit 127 #{Process.pid}"
     previous_error = PB.instance_variable_get(:@last_error)
     PB.stub(:enabled?, true) do
@@ -77,8 +77,9 @@ class TestVoiceSupport < Minitest::Test
               PB.stub(:native_say, false) do
                 PB.instance_variable_set(:@last_error, ladder)
                 out, = capture_io { refute PB.speak_now("hello") }
-                assert_includes out, ladder,
-                                "the refusal named only the last rung: #{out}"
+                assert_includes out, "details: /voice status"
+                refute_includes out, ladder
+                assert_includes PB.output_status, ladder
               end
             end
           end
