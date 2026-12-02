@@ -122,6 +122,35 @@ class Brgen::HomeFeedTest < ActiveSupport::TestCase
     end
   end
 
+  test "feed rows append inside their list and keep the sentinel separate" do
+    [[HomeInfiniteScrollReflex, "home-feed", "home-feed-sentinel"],
+     [PostsInfiniteScrollReflex, "posts-feed", "posts-sentinel"]].each do |klass, list, sentinel|
+      reflex = klass.allocate
+      reflex.define_singleton_method(:element) { Struct.new(:id).new(sentinel) }
+
+      assert_equal "##{list}", reflex.append_selector
+      assert_equal "beforeend", reflex.position
+      assert_equal "##{sentinel}", reflex.selector
+      assert_equal :li, klass.row_wrapper
+    end
+  end
+
+  test "radio interleaving survives the page boundary" do
+    reflex = HomeInfiniteScrollReflex.allocate
+    reflex.define_singleton_method(:element) { Struct.new(:dataset).new({}) }
+    reflex.define_singleton_method(:render) { |partial:, locals:| [partial, locals] }
+    record = Object.new
+    reflex.instance_variable_set(:@records, [record])
+    reflex.instance_variable_set(:@pagy, Struct.new(:next).new(3))
+    track = Object.new
+
+    Brgen::HomeFeed.stub(:radio_track_for, track) do
+      assert_equal ["home/radio_unit", { track:, position: 35 }], reflex.send(:after_row, record, 35)
+    end
+    reflex.instance_variable_set(:@pagy, Struct.new(:next).new(nil))
+    assert_nil reflex.send(:after_row, record, 35)
+  end
+
   private
 
   def make_user(name)
