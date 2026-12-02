@@ -117,7 +117,7 @@ workstreams:
     state: landed
     title: One durable receipt for every meaningful convergence run
     implementation: MASTER/lib/convergence/receipt.rb
-    proof: MASTER/test/test_convergence_receipt.rb
+    proof: MASTER/test/test_convergence_commands.rb
   - id: tri_state_evidence
     state: landed
     title: PASS / FAIL / INCONCLUSIVE as the evidence vocabulary
@@ -127,21 +127,21 @@ workstreams:
     state: landed
     title: Repository byte/file inventory with largest-artifact evidence
     implementation: MASTER/lib/convergence/measure.rb
-    proof: MASTER/test/test_convergence_measure.rb
+    proof: MASTER/test/test_convergence_commands.rb
   - id: architecture_explain
     state: landed
     title: Living architecture explanation from four runtime trees and the fifth BIZ content root
     implementation: MASTER/lib/convergence/architecture.rb
-    proof: MASTER/test/test_convergence_architecture.rb
+    proof: MASTER/test/test_convergence_commands.rb
   - id: wishlist_registry
     state: landed
     title: One non-authoritative wishlist registry with honest states and proof owners
     implementation: MASTER/lib/convergence/workstreams.rb
-    proof: MASTER/test/test_convergence_workstreams.rb
+    proof: MASTER/test/test_convergence_commands.rb
   - id: command_discovery
     state: landed
     title: Discoverable /wishlist, /size, /explain and /prove surfaces
-    implementation: MASTER/lib/cli/command_registry/convergence.rb
+    implementation: MASTER/lib/cli/command_registry/review.rb
     proof: MASTER/test/test_convergence_commands.rb
   - id: beautiful_day
     state: landed
@@ -152,7 +152,7 @@ workstreams:
     state: landed
     title: Append-only convergence receipts suitable for longitudinal comparison
     implementation: MASTER/lib/convergence/receipt.rb
-    proof: MASTER/test/test_convergence_receipt.rb
+    proof: MASTER/test/test_convergence_commands.rb
   - id: voice_local_first
     state: evidence
     title: Local-first speech ladder and real microphone proof
@@ -349,7 +349,7 @@ workstreams:
     state: landed
     title: Heavy artifacts and source ownership remain measurable rather than invisible
     implementation: MASTER/lib/convergence/measure.rb
-    proof: MASTER/test/test_convergence_measure.rb
+    proof: MASTER/test/test_convergence_commands.rb
   - id: no_false_green
     state: landed
     title: Claims distinguish source proof from external evidence
