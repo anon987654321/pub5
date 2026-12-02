@@ -142,3 +142,21 @@ class TestOperatorLintStaged < Minitest::Test
     refute_includes judged, schema
   end
 end
+
+# A guarded configuration file is judged by ConfigurationGuard on every lint, whichever
+# lines changed: soul.yml carried fields its own validator refuses, and no commit caught it.
+class TestOperatorLintGuardedFiles < Minitest::Test
+  include OperatorLintRepo
+
+  def test_a_soul_the_guard_refuses_is_a_finding
+    soul = File.join(@dir, "MASTER", "data", "soul.yml")
+    FileUtils.mkdir_p(File.dirname(soul))
+    File.write(soul, "schema: 2\n")
+    lint = Operator::Lint.new(root: @dir, scanner:)
+
+    found = lint.findings([soul])
+
+    assert_equal 1, found.size
+    assert_match(/soul schema must be 1/, found.first.last[:message])
+  end
+end

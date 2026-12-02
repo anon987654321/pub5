@@ -54,7 +54,7 @@ module Operator
         source = staged_source(path)
         rows = scan(path, source)
         rows = in_diff(path, rows, source:) if @changed_only
-        rows.map { |finding| [path, finding] }
+        (rows + guarded(path, source)).map { |finding| [path, finding] }
       end
     end
 
@@ -78,6 +78,15 @@ module Operator
 
       @staged_sources ||= {}
       @staged_sources.fetch(path) { @staged_sources[path] = @repo.blob("", path) }
+    end
+
+    # soul.yml, laws.yml, models.yml and the other guarded files must pass ConfigurationGuard whatever
+    # lines changed: soul.yml carried fields its own validator refuses, unnoticed, for weeks.
+    def guarded(path, source)
+      return [] unless Master::ConfigurationGuard.kind_for(path)
+
+      reason = Master::ConfigurationGuard.validate(path:, content: source || File.read(path, encoding: "UTF-8"))
+      reason ? [{ line: 1, message: reason }] : []
     end
 
     def scan(path, source)
