@@ -141,10 +141,10 @@ end
     previous = ENV["MASTER_BACKLOG_AUTORUN"]
     ENV.delete("MASTER_BACKLOG_AUTORUN")
 
-    assert_empty runner.send(:mechanical_polish_findings, [marker])
+    assert_empty runner.send(:mechanical_polish_findings, files: [marker])
 
     ENV["MASTER_BACKLOG_AUTORUN"] = "1"
-    findings = runner.send(:mechanical_polish_findings, [marker])
+    findings = runner.send(:mechanical_polish_findings, files: [marker])
 
     assert_equal 1, findings.size
     finding = findings.first
@@ -615,7 +615,7 @@ end
 
     runner.send(:dispatch_llm_stages, found, ["a.rb"], 1, nil, nil, run_id: "run-7")
 
-    assert_equal [:model, [:wishlist, 1, "run-7"]], calls
+    assert_equal [[:wishlist, 1, "run-7"], :model], calls
     assert_equal [:council], runner.gaps.fetch(:stage_failures).keys
   end
 
@@ -1700,7 +1700,7 @@ end
       assert_equal 0, status
     end
 
-    assert_equal({ scan_only: true }, seen)
+    assert_equal({ scan_only: true, strict_inconclusive: false, pre_repair: false }, seen)
   end
 
   def test_a_proof_marks_its_children_and_restores_the_parent
@@ -1921,7 +1921,7 @@ end
     deferred = []
     mission = Object.new
     mission.define_singleton_method(:id) { "mission-expired" }
-    mission.define_singleton_method(:defer!) { |reason:| deferred << reason }
+    mission.define_singleton_method(:defer!) { |reason:, retry_key: nil| deferred << reason }
     mission.define_singleton_method(:requeue_if_requested!) { false }
 
     Master::Fix::RunBudget.stub(:finish_run, ->(**) {}) do
@@ -1977,7 +1977,7 @@ end
     recovered_calls = []
     mission = Object.new
     mission.define_singleton_method(:id) { "mission-expired" }
-    mission.define_singleton_method(:defer!) { |reason:| nil }
+    mission.define_singleton_method(:defer!) { |reason:, retry_key: nil| nil }
     mission.define_singleton_method(:requeue_if_requested!) { false }
 
     Master::Fix::Transaction::Recovery.stub(:persisted?, true) do
@@ -2096,13 +2096,13 @@ end
 
     lifecycle = []
     mission = Object.new
-    mission.define_singleton_method(:defer!) { |reason:| lifecycle << [:mission_deferred, reason] }
+    mission.define_singleton_method(:defer!) { |reason:, retry_key: nil| lifecycle << [:mission_deferred, reason] }
     mission.define_singleton_method(:requeue_if_requested!) { false }
     recovery_error = Master::Result.err("delivery recovery failed", category: :delivery_failed)
     reachability = loop.instance_variable_get(:@reachability)
 
     Master::Fix::RunBudget.stub(:begin_run, ->(**) { lifecycle << [:budget_started] }) do
-      Master::Fix::RunBudget.stub(:finish_run, ->(reason: "completed") { lifecycle << [:budget_finished, reason] }) do
+      Master::Fix::RunBudget.stub(:finish_run, ->(reason: "completed", **_) { lifecycle << [:budget_finished, reason] }) do
         reachability.stub(:verify!, true) do
           loop.stub(:resume_active_transaction, recovery_error) do
             result = loop.send(
@@ -2284,7 +2284,7 @@ end
     loop = build_loop([])
     base = { status: :learned, samples: 6, success_probability: 0.3 }
     assert_equal 0.3, loop.send(:prior_receipt, base, target: "MASTER").fetch(:success_probability)
-    [nil, "0.3", -0.1, 1.1, Float::NAN].each do |value|
+    [nil, "0.3", -0.1, 1.1, Float::NAN, Float::INFINITY, Complex(0.3, 1)].each do |value|
       assert_nil loop.send(:prior_receipt, base.merge(success_probability: value), target: "MASTER")
     end
     assert_nil loop.send(:prior_receipt, base.merge(samples: -1), target: "MASTER")
