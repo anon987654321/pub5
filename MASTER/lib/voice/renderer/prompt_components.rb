@@ -62,13 +62,6 @@ module Master
           ].join("\n")
         end
 
-        # net0 and bth0, as a kernel prints its radios; patterns.yml cli.boot_devices: false leaves them out.
-        def radio_lines
-          return [] unless Master.patterns_config.fetch("cli", {})["boot_devices"] == true
-
-          Master::CLI::BootDevices.lines.map { |line| d(line) }
-        end
-
         # [state line or nil, prompt]. The state line carries what a status bar
         # used to: the caller prints it only when one of its values moves.
         def prompt_line(model, phase, **options)
@@ -168,18 +161,6 @@ module Master
             words << "error"
           end
           words.reject(&:empty?).join(" ")
-        end
-
-        def prompt_host
-          host = bounded_prompt_segment(safe_hostname.to_s.split(".").first, 8)
-          host.empty? ? "openbsd" : host
-        end
-
-        def prompt_suffix(phase, last_ok, destination:, focused:, last_outcome: nil)
-          phase_text = focused ? "" : bounded_prompt_segment(phase_label(phase), 10)
-          git = git_prompt_segment
-
-          [git, prompt_destination(destination), phase_text, phase_prompt(last_ok, phase, last_outcome:)].reject(&:empty?)
         end
 
         def prompt_destination(value)
@@ -290,11 +271,6 @@ module Master
         end
 
         def release_version = Master::VERSION
-
-        def splash_ready_line(context)
-          short_host = context[:host].split(".").first
-          d("console0 at master0: #{context[:user]}@#{short_host}#{context[:prompt]} ready")
-        end
 
         def splash_context(model)
           shell = File.basename(ENV["SHELL"] || "zsh")

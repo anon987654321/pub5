@@ -14,14 +14,6 @@ module Master
       INTERACTIVE_QUEUE_LIMIT = 32
       BANG = /\A![ \t]*(?<command>\S.*)\z/m
 
-      # Slash verbs that answer from local state and may run while a model turn
-      # streams (Johann's log 2026-11-08: /voice, /tts and /help typed during an
-      # 89-second turn queued four to six deep, so the operator toggled session
-      # sound for a conversation that had already moved on). Everything else
-      # keeps its place in the queue: a writing verb must not interleave with
-      # the turn that is running.
-      TURN_SAFE_COMMANDS = %w[capabilities doctor help laws model status voice].freeze
-
       # Slash verbs the REPL itself answers before any registry lookup: the
       # mic, the two exits, and the queue and ask controls. They are not
       # registry names, so the unknown-command refusal must not reach them.
@@ -192,13 +184,6 @@ module Master
         # /voice status remain available; the spinner owns transient status.
         def voice_indicators_enabled?
           false
-        end
-
-        def voice_indicator_state
-          responding = @user_active == true || @turn_worker&.alive? || Master::Voice::Playback.speaking?
-          [@voice_mic_active == true, responding == true]
-        rescue StandardError
-          [@voice_mic_active == true, false]
         end
 
         # Persistent top-right indicators are suppressed; /voice status and
@@ -378,14 +363,6 @@ module Master
           name = Stages::Route::SPELLINGS.fetch(name, name)
           commands = @container.fetch(:commands, {})
           commands.key?(name) ? name : nil
-        end
-
-        def turn_safe_slash_command?(stripped)
-          match = stripped.match(%r{\A/(?<name>[a-z][a-z0-9_-]*)}i)
-          return false unless match
-
-          name = registered_command_name(match[:name].downcase)
-          !name.nil? && TURN_SAFE_COMMANDS.include?(name)
         end
 
         def dispatch_core_slash_command(stripped)

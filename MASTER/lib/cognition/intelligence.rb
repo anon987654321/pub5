@@ -264,16 +264,6 @@ module Master
         }.freeze
       end
 
-      def creative_frame(identity:, mutable:, invariants:, axis: :one_at_a_time)
-        {
-          identity: canonicalize(identity),
-          mutable: Array(mutable).map(&:to_s).first(12),
-          invariants: Array(invariants).map(&:to_s).first(12),
-          axis: axis.to_sym,
-          posture: :preserve,
-        }.freeze
-      end
-
       def preference_frame(domain:, preference:, evidence:, source:, avoid: nil, confidence: 0.5)
         {
           domain: domain.to_s,
@@ -296,10 +286,6 @@ module Master
           "teaching: explain the local decision first, then the boundary and consequence it changes",
         ].join("
 ")
-      end
-
-      def causality_contract
-        "causality: cause -> effect -> evidence; a broken handoff is a finding, not permission to guess"
       end
 
       def falsification_questions(claim)

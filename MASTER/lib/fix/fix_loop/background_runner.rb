@@ -9,24 +9,6 @@ module Master
       # finite; this layer keeps the objective alive by scheduling another bounded
       # attempt whenever its persisted mission says work is due.
       module BackgroundRunner
-        def start_background!(target = @root)
-          return Result.err("fix_loop already running") if @bg_thread&.alive?
-          @halted = false
-          @halt_reason = nil
-          @bg_stop_requested = false
-          @bg_mutex ||= Mutex.new
-          @bg_condition ||= ConditionVariable.new
-          @bg_target = target
-
-          prepared = prepare_background_mission(target)
-          return prepared unless prepared.ok?
-
-          @bg_thread = Thread.new { supervise_background(target) }
-          @bg_thread.abort_on_exception = false
-          @bus&.publish("fix_loop:background_start", target:)
-          Result.ok("fix_loop background started")
-        end
-
         def stop_background!
           return Result.err("fix_loop not running") unless @bg_thread&.alive?
 

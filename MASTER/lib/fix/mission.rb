@@ -923,24 +923,6 @@ module Master
         raise Fenced, reason
       end
 
-      # No external caller (grep lib/ and test/ confirmed); retained as the
-      # record's artifact register mutation, the non-payload sibling of
-      # assign_payload's :artifact branch.
-      def artifact!(path)
-        return self if path.to_s.empty?
-
-        with_lock do
-          load_writable_unlocked!
-          return self unless @record
-
-          @record["artifacts"] = (@record.fetch("artifacts", []) + [relative(path)]).uniq.last(32)
-          @record["last_seen_at"] = now
-          persist!
-        end
-        emit("mission:artifact", id: @id, path: relative(path))
-        self
-      end
-
       def backoff_seconds(retries)
         [RETRY_BASE_SECONDS * (2**[retries - 1, 6].min), RETRY_MAX_SECONDS].min
       end

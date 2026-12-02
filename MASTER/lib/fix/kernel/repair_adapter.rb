@@ -80,7 +80,6 @@ module Master
         RATE_LIMIT_SLEEP = 10
         MAX_FIX_RETRIES = 2
         RETRY_WAIT_SLICE = 0.25
-        GENETIC_AUTOFIX_CANDIDATES = 3
 
         MIN_SEVERITY = :warning
         VISUAL_EXTENSIONS = %w[.css .scss .erb .html .htm .js .ts].freeze
@@ -907,8 +906,6 @@ module Master
         rescue StandardError
           "text"
         end
-
-        def genetic_autofix_candidates = GENETIC_AUTOFIX_CANDIDATES
 
         # A file repaired several times in a row is scanned after each fix and again before the
         # next one, on the same bytes. The scan of given content is kept, so identical bytes are

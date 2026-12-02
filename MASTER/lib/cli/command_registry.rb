@@ -855,7 +855,6 @@ module Master
       end
 
       def arg_for(ctx) = ctx.to_h.fetch(:args, "").to_s.strip
-      def expand_or_root(arg, root) = arg.empty? ? root : File.expand_path(arg, root)
       def command(method, *args, **kwargs) = Command.new(self, method, *args, **kwargs)
       alias cmd command
     end

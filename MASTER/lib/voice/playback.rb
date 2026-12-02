@@ -246,15 +246,6 @@ end
         File.delete(path) if defined?(path) && path && path.start_with?("/tmp/m_tts_") && File.exist?(path)
       end
 
-      # Under the lock the queue is built with, so a push and a drain cannot
-      # disagree about what is pending.
-      # A voice-first session must be interruptible at the audio boundary, not only
-      # at the turn/process boundary. In-flight synthesis may finish in the background,
-      # but its generation becomes stale and therefore can never reach the speaker.
-      def begin_generation!
-        @lock.synchronize { @generation += 1 }
-      end
-
       # One answer must own the speaker. Cancel older log/council audio at the
       # process boundary, but preserve the echo memory so the same reply cannot
       # immediately be re-enqueued by another presentation path.
@@ -354,11 +345,6 @@ end
           @worker = Thread.new { drain }
           @worker[:name] = "voice-playback"
         end
-      end
-
-      def ensure_worker
-        ensure_queue
-        start_worker!
       end
 
       def drain

@@ -21,7 +21,7 @@ ARGV.each do |path|
 end
 
 if ARGV.empty?
-  warn "usage: ruby MASTER/tools/voice/quality.rb <audio-path>..."
+  warn "usage: ruby MASTER/tools/audit/voice_quality.rb <audio-path>..."
   exit 2
 end
 exit 1 if failed

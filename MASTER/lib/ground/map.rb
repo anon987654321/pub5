@@ -271,16 +271,6 @@ module Master
           findings.uniq
         end
 
-        # The reverse of #integrity. laws.yml declares that every registered rule
-        # traces back to a law; SelfTest only ever checked law -> rule,
-        # so it reported 0 while this direction stood at 101. Gated by
-        # `rake lint:law_trace` against a ratcheting ceiling, not a zero the
-        # repo has never met.
-        def untraced_laws(registered_law_ids:)
-          mapped = laws.each_value.flat_map { |entry| entry.law_ids.map { |id| id.to_s.upcase } }.to_set
-          Array(registered_law_ids).map { |id| id.to_s.upcase }.uniq.reject { |id| mapped.include?(id) }.sort
-        end
-
         def law_trace_ceiling
           @data["law_trace_ceiling"]
         end
