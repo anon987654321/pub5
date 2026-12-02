@@ -56,7 +56,7 @@ module Shared
 
       morph :nothing
       cable_ready.insert_adjacent_html(
-        selector:,
+        selector: append_selector,
         position:,
         html: page_html,
       ).broadcast
@@ -85,6 +85,9 @@ module Shared
     def selector
       "##{element.id}"
     end
+
+    # The sentinel owns paging state; rows may belong to a separate list.
+    def append_selector = selector
 
     # The `q` filter these scopes reach for, spelled once. It was retyped in
     # sixteen files, each rebuilding the same escaped LIKE term by hand.
