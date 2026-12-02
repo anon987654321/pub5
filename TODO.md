@@ -662,3 +662,18 @@ external fix-here supervisor, not every direct invocation; command-wide wall
 budget remains in RunBudget. Real process termination, startup latency,
 integrated recovery and product acceptance remain outstanding. No TODO
 checkbox closed on partial evidence. No production or external model work.
+
+2026-12-02: Startup/proof reuse sweep: registry polish projection now parses
+its YAML once and indexes critiques, preserving first-match semantics. Baseline
+untracked enumeration uses Git pathspecs for the same proof inputs. Baseline
+measurement rechecks its fingerprint before caching; inconclusive status is
+not cached even without skipped rows. RAILS reading reuse requires a completed
+status and an unchanged post-measurement fingerprint. Regression fixtures
+added for these cases. Commits `75fff2d`, `2f339c9`, `b2c4d79`, `4cad4bc`,
+`bb387a3`, `eedea76`; four modified files read back. Local Ruby 3.3.8 smoke:
+transcribed projection with 200 candidates and a real Git pathspec fixture,
+2 tests, 9 assertions, zero failures/errors. Full checkout and repository
+regressions NOT_RUN (git ls-remote DNS failure confirmed). End-to-end boot and
+baseline latency not measured; additional fingerprint checks trade a bounded
+amount of work for correct cache admission. No TODO checkbox closed on partial
+evidence, no production operation or external model call.
