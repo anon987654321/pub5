@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 module Master
   module Fix
     class FixLoop
@@ -15,12 +17,14 @@ module Master
             # A write cannot excuse an exact recurrence: streamed/model repairs
             # may change bytes while leaving the observed finding set unchanged.
             return true if oscillating?(seen_snapshots, found, pass)
+            # Only consecutive non-progressing passes contribute to a plateau
+            # or recurring-finding cycle. Exact oscillation remains independent.
+            if progressed
+              history.clear
+              recurring_violations.clear
+              return false
+            end
             return true if recurrence_cycle?(recurring_violations, found, pass, progressed:)
-
-            # A changed file with a new finding set gets another observation;
-            # count-only plateau detection is reserved for passes that made no
-            # source progress.
-            return false if progressed
 
             history << found.size
             plateaued?(history, found, pass)
@@ -66,7 +70,8 @@ module Master
           end
 
           def violation_snapshot(found)
-            Digest::SHA256.hexdigest(found.map { |v| violation_key(v) }.sort.join("|"))
+            entries = found.map { |v| [violation_key(v).to_s, v[:severity].to_s] }.sort
+            Digest::SHA256.hexdigest(JSON.generate(entries))
           end
 
           def violation_key(v)
