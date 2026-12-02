@@ -272,7 +272,7 @@ workstreams:
     state: partial
     title: Search relevance, explanations and quality corpus
     implementation: RAILS/brgen
-    proof: Application benchmark
+    proof: Application benchmark; Brgen first-page/append search parity regression in RAILS/brgen/test/lib/home_feed_test.rb (authored; NOT_RUN)
   - id: moderation_governance
     state: partial
     title: Moderation evidence, appeals and audit
