@@ -784,14 +784,15 @@ end
 
   def test_model_list_is_one_row_per_model_with_the_current_one_marked
     agent = Struct.new(:model).new("ollama:gemma3:4b")
-    rows = Master::CLI::CommandRegistry.list_models(root: Master::ROOT, metrics: nil, agent:).lines
+    rows = Master::CLI::CommandRegistry.list_models(root: Master::ROOT, metrics: nil, agent:).lines.grep(/\Amodel0: /)
+    ids = rows.map { |row| row[/\Amodel0: \w+ (\S+);/, 1] }
 
-    assert_equal rows.size, rows.map { |row| row.split[row.start_with?("->") ? 1 : 0] }.uniq.size
+    assert_equal ids.size, ids.uniq.size
     # Which tiers list the model is models.yml's to say; the row names the
     # current model once, marked, with its tiers after it.
-    current = rows.find { |row| row.start_with?("->") }
-    assert_match(/\A-> ollama:gemma3:4b +\S/, current)
-    assert_includes current.split.drop(2).join(" "), "local"
+    current = rows.find { |row| row.start_with?("model0: current ") }
+    assert_match(/\Amodel0: current ollama:gemma3:4b; tier=\S/, current)
+    assert_includes current, "local"
   end
 
   # The pool lists what answers and names what would add more; a model out of
@@ -807,8 +808,8 @@ end
     config = Struct.new(:saved) { def save! = self.saved = true }.new
 
     listing = Master::CLI::CommandRegistry.list_models(root: Master::ROOT, metrics: nil, agent:)
-    assert_match(/^-> nvidia\/nemotron-3-ultra-550b-a55b:free +openrouter_primary/, listing)
-    assert_match(/^more with:\n  set GEMINI_API_KEY/, listing)
+    assert_match(/^model0: current nvidia\/nemotron-3-ultra-550b-a55b:free; tier=openrouter_primary/, listing)
+    assert_match(/^more with:\npool0: add set GEMINI_API_KEY/, listing)
 
     output = Master::CLI::CommandRegistry.dispatch_model(agent:, config:, metrics: nil, root: Master::ROOT, arg: "gemini-2.5-flash")
     assert_equal "google/gemini-2.5-flash", agent.model
@@ -1851,7 +1852,7 @@ def test_ctrl_c_at_the_prompt_raises_interrupt_for_repl_loop_to_close
       session.send(:build_on_turn_handler, accumulated, state).call("fold0: complete, 1 turn")
     end
 
-    assert_equal "fold0: complete, 1 turn\\n", accumulated
+    assert_equal "fold0: complete, 1 turn\n", accumulated
     refute state[:streamed]
     refute state[:units_console]
 
