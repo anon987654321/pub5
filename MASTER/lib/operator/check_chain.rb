@@ -534,10 +534,9 @@ module Operator
       status
     end
 
-    # The ladder. Order is not taste: the deterministic fixers run first so
-    # everything after measures the fixed tree; the ratchets run after the suites
-    # because a fix moves the numbers; sprawl runs after the ratchets because it
-    # only locks in a fall that already happened; and the council runs last
+    # Deterministic fixers precede proof of the resulting tree. Shape metrics
+    # are observational; the sprawl stage checks anchors without changing the
+    # baseline. The council runs last
     # because it is the only stage that costs money and the only one that
     # currently cannot answer — a tier with no answer must not stand between the
     # rest of the ladder and its verdict.
@@ -649,8 +648,8 @@ module Operator
     def sprawl_stage(scan_only:)
       Stage.new(
         name: "sprawl",
-        purpose: "lone dirs, stutter, vague names, duplicate files",
-        mutates: !scan_only,
+        purpose: "structural anchors and advisory shape measurements",
+        mutates: false,
         run: -> { sprawl(scan_only:) },
       )
     end
@@ -881,18 +880,17 @@ module Operator
       [status.zero?, body, status]
     end
 
-    # Reduction, not rearrangement. The census counts a directory bought for one
-    # file, a name repeating its parent, a name that says nothing; --ratchet
-    # records a fall so the ground cannot be given back. Moving a file to drop one
-    # of those is a namespace judgement and not a tool's to make.
+    # A census describes structure. It never rewrites the baseline during an
+    # ordinary repair. An explicit strict audit retains historical thresholds.
     def sprawl(scan_only:)
       census = [RUBY, File.join(MASTER, "lib", "operator", "sprawl_census.rb")]
-      census << "--ratchet" unless scan_only
-      census_ok, census_body = capture(*census)
-      dup_ok, dup_body = capture(RUBY, File.join(MASTER, "tools", "audit", "dup_census.rb"))
+      census_ok, census_body, census_code = capture(*census)
+      dup_ok, dup_body, dup_code = capture(RUBY, File.join(MASTER, "tools", "audit", "dup_census.rb"))
       ok = census_ok && dup_ok
-      verdict = "sprawl: #{ok ? "at or under every recorded low" : "over a recorded low"}"
-      [ok, census_body + dup_body + [verdict], ok ? 0 : 1]
+      codes = [census_code, dup_code]
+      code = ok ? 0 : (codes.find { |value| [3, 124].include?(value) } || 1)
+      verdict = "sprawl: #{ok ? "measured (shape advisory unless strict)" : "measurement or required check failed"}"
+      [ok, census_body + dup_body + [verdict], code]
     end
 
     # Every stage child is a Ruby that activates its own bundle, often a

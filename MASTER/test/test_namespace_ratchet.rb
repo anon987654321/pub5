@@ -24,6 +24,21 @@ class TestNamespaceRatchet < Minitest::Test
     assert_equal payload.fetch("recorded").keys.sort, payload.fetch("actual").keys.sort
   end
 
+  def test_namespace_growth_is_advisory_and_mixed_ratchet_cannot_raise_ceiling
+    census = Operator::NamespaceRatchet
+    census.stub(:ceilings, { "a" => 2, "b" => 2 }) do
+      census.stub(:measure, { "a" => 3, "b" => 1 }) do
+        census.stub(:record, ->(*) { flunk "must not record mixed growth" }) do
+          capture_io do
+            assert_equal 0, census.run(strict: false)
+            assert_equal 1, census.run(strict: true)
+            assert_equal 1, census.run(ratchet: true, strict: false)
+          end
+        end
+      end
+    end
+  end
+
   # In an export under /private/tmp the skip matched every absolute path, so
   # each directory counted 0 flat files and the ratchet could never rise.
   def test_a_checkout_under_tmp_is_counted_and_its_own_tmp_is_not

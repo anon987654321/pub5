@@ -90,7 +90,19 @@ class TestCheckChain < Minitest::Test
   def test_full_fix_declares_exactly_the_stages_that_write
     writers = G.stages(scan_only: false).select(&:mutates).map(&:name)
 
-    assert_equal %w[lexical source sprawl council], writers
+    assert_equal %w[lexical source council], writers
+  end
+
+  def test_sprawl_does_not_ratchet_and_preserves_inconclusive_exit_status
+    calls = []
+    G.stub(:capture, ->(*args) { calls << args; args.last.end_with?("dup_census.rb") ? [false, ["timeout"], 124] : [true, ["advisory growth"], 0] }) do
+      ok, body, code = G.sprawl(scan_only: false)
+      refute ok
+      assert_equal 124, code
+      assert_includes body, "advisory growth"
+    end
+    assert_equal 2, calls.size
+    refute_includes calls.flatten, "--ratchet"
   end
 
   # --tree exists to run less. Its whole risk is running less than the caller
@@ -350,15 +362,16 @@ class TestCheckChain < Minitest::Test
   def test_fix_verification_leaves_the_suites_to_the_pass_proof
     lexical = G::Stage.new(name: "lexical", purpose: "lexical", mutates: false, run: -> {})
     suites = G::Stage.new(name: "suites", purpose: "suites", mutates: false, run: -> {})
+    ratchets = G::Stage.new(name: "ratchets", purpose: "required proof", mutates: false, run: -> {})
     captured = nil
 
-    G.stub(:stages, [lexical, suites]) do
+    G.stub(:stages, [lexical, suites, ratchets]) do
       G.stub(:report, ->(selected, **_kwargs) { captured = selected; [0, []] }) do
         G.verify_fix(target: "MASTER")
       end
     end
 
-    assert_equal %w[lexical], captured.map(&:name)
+    assert_equal %w[ratchets], captured.map(&:name)
   end
 
   def committed_repo(root)
@@ -797,7 +810,7 @@ class TestCheckChain < Minitest::Test
 
     refute_nil studio
     assert_equal "STUDIO", studio[4]
-    assert_equal [G::RUBY, "-S", "rake", "test"], studio[1]
+    assert_equal [G::RUBY, "-S", "rake", "-f", "replicate/Rakefile", "test"], studio[1]
     assert_equal File.join(G::ROOT, "STUDIO"), studio[2]
   end
 

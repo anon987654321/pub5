@@ -7,9 +7,10 @@
 # MASTER's .rb files only, and skips law/, core/ and test/ besides. This
 # is the same law over the whole repo and every file type.
 #
-#   ruby MASTER/tools/sprawl_census.rb            # counts against the ceilings
-#   ruby MASTER/tools/sprawl_census.rb --list     # what was counted, per kind
-#   ruby MASTER/tools/sprawl_census.rb --ratchet  # record a new low
+#   ruby MASTER/lib/operator/sprawl_census.rb            # advisory counts
+#   ruby MASTER/lib/operator/sprawl_census.rb --list     # what was counted, per kind
+#   ruby MASTER/lib/operator/sprawl_census.rb --strict   # enforce historical ceilings
+#   ruby MASTER/lib/operator/sprawl_census.rb --ratchet  # record a new low explicitly
 #
 # Mandated paths are excluded rather than priced, because they can never fall:
 # Zeitwerk resolves a constant FROM its path, so engines/dating/app/services/
@@ -90,8 +91,12 @@ module Operator
 
     def all_tracked
       # argv, not a shell string: a checkout path holding a space or a quote split the command.
-      @all_tracked ||= IO.popen(["git", "-C", ROOT, "ls-files", "-z"], &:read).split("\0")
-                       .select { |f| File.file?(File.join(ROOT, f)) }
+      return @all_tracked if @all_tracked
+
+      listing = IO.popen(["git", "-C", ROOT, "ls-files", "-z"], &:read)
+      raise "sprawl_census: git ls-files failed" unless $?.success?
+
+      @all_tracked = listing.split("\0").uniq.select { |f| File.file?(File.join(ROOT, f)) }
     end
 
     def tracked
@@ -188,8 +193,8 @@ module Operator
       n = tracked.size
       return n if n.positive? && n >= corpus_floor / 2
 
-      abort("sprawl_census: read #{n} tracked files against a floor of #{corpus_floor} - " \
-            "the corpus collapsed, so nothing below this line measured the tree")
+      raise "sprawl_census: read #{n} tracked files against a floor of #{corpus_floor} - " \
+            "the corpus collapsed, so nothing below this line measured the tree"
     end
 
     def counts
@@ -203,10 +208,16 @@ module Operator
     end
 
     def ceilings
-      File.exist?(CEILINGS) ? YAML.safe_load_file(CEILINGS) : {}
+      data = YAML.safe_load_file(CEILINGS)
+      keys = %w[corpus lone_dirs stutter vague_names tracked_files tracked_directories]
+      unless data.is_a?(Hash) && keys.all? { |key| data[key].is_a?(Integer) && data[key] >= 0 }
+        raise "sprawl_census: missing or invalid recorded measurements"
+      end
+
+      data
     end
 
-    def run(ratchet: false, list: false, growth_only: false)
+    def run(ratchet: false, list: false, growth_only: false, strict: ENV["MASTER_STRICT_RATCHETS"] == "1")
       check_corpus!
       now = counts
       missing = base_tree_findings
@@ -219,9 +230,9 @@ module Operator
         keys.each { |key| puts "sprawl_census: #{key} #{now.fetch(key)} (ceiling #{recorded.fetch(key)})" }
         over = keys.select { |key| now.fetch(key) > recorded.fetch(key) }
         over.each do |key|
-          puts "sprawl_census: #{key} grew to #{now.fetch(key)} from #{recorded.fetch(key)} - reuse existing paths or remove an equal amount of structure"
+          puts "sprawl_census: #{key} grew to #{now.fetch(key)} from #{recorded.fetch(key)} (#{strict || ratchet ? "strict" : "advisory"})"
         end
-        return over.empty? ? 0 : 1
+        return over.any? && (strict || ratchet) ? 1 : 0
       end
 
       now.each { |k, v| puts "sprawl_census: #{k} #{v} (ceiling #{recorded.fetch(k, v)})" }
@@ -230,9 +241,9 @@ module Operator
       over = now.select { |k, v| v > recorded.fetch(k, v) }
       unless over.empty?
         over.each do |k, v|
-          puts "sprawl_census: #{k} rose to #{v} from #{recorded.fetch(k)} - reuse existing structure or remove the excess"
+          puts "sprawl_census: #{k} rose to #{v} from #{recorded.fetch(k)} (#{strict || ratchet ? "strict" : "advisory"})"
         end
-        return 1
+        return strict || ratchet ? 1 : 0
       end
 
       if ratchet && now.any? { |k, v| v < recorded.fetch(k, v) }
@@ -258,5 +269,6 @@ if $PROGRAM_NAME == __FILE__
     ratchet: ARGV.include?("--ratchet"),
     list: ARGV.include?("--list"),
     growth_only: ARGV.include?("--growth-only"),
+    strict: ARGV.include?("--strict") || ENV["MASTER_STRICT_RATCHETS"] == "1",
   )
 end

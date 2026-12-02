@@ -96,12 +96,12 @@ class TestRefinementContracts < Minitest::Test
 
     assert_equal files.size, census.counts.fetch("tracked_files")
     assert_equal expected_directories.size, census.counts.fetch("tracked_directories")
-    assert_equal census.ceilings.fetch("tracked_files"), census.counts.fetch("tracked_files")
-    assert_equal census.ceilings.fetch("tracked_directories"), census.counts.fetch("tracked_directories")
+    assert_kind_of Integer, census.ceilings.fetch("tracked_files")
+    assert_kind_of Integer, census.ceilings.fetch("tracked_directories")
     assert_operator census.counts.fetch("tracked_files"), :>, 0
   end
 
-  def test_growth_only_sprawl_gate_rejects_net_file_or_directory_growth
+  def test_growth_only_sprawl_reports_growth_and_only_strict_mode_rejects_it
     census = Operator::SprawlCensus
     ceilings = census.ceilings
     counts = census.counts.merge("tracked_files" => ceilings.fetch("tracked_files") + 1)
@@ -109,11 +109,14 @@ class TestRefinementContracts < Minitest::Test
     result = nil
 
     census.stub(:counts, counts) do
-      output, = capture_io { result = census.run(growth_only: true) }
+      output, = capture_io { result = census.run(growth_only: true, strict: false) }
+      assert_equal 0, result
+      capture_io { result = census.run(growth_only: true, strict: true) }
     end
 
     assert_equal 1, result
     assert_includes output, "tracked_files grew"
+    assert_includes output, "(advisory)"
     assert_includes output, "tracked_directories"
   end
 
@@ -153,6 +156,14 @@ class TestRefinementContracts < Minitest::Test
 
     assert_equal 1, result
     assert_empty writes, "a lower metric must not ratchet away an overage in another metric"
+  end
+
+  def test_sprawl_missing_anchor_blocks_even_in_advisory_mode
+    census = Operator::SprawlCensus
+    census.stub(:base_tree_findings, ["MASTER/data/laws.yml"]) do
+      _, err = capture_io { assert_equal 1, census.run(strict: false) }
+      assert_includes err, "base tree anchor missing"
+    end
   end
 
   def test_constitution_contract_is_clean

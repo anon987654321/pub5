@@ -422,6 +422,25 @@ class TestRatchets < Minitest::Test
     assert_includes Operator::Ratchets.render(rows, strict: false), "0 blocking, 2 advisory deviations"
   end
 
+  def test_missing_master_measurement_source_is_not_omitted
+    row = Operator::Ratchets.master_row("dup_census", "data/nonexistent-measurement.yml", "test") do
+      flunk "missing source must not be measured"
+    end
+    assert_match(/unreadable: measurement source missing/, row.note)
+    refute Operator::Ratchets.ok?([row], strict: false)
+  end
+
+  def test_sprawl_reader_fails_closed_when_the_corpus_collapses
+    require_relative "../lib/operator/sprawl_census"
+    census = Operator::SprawlCensus
+    census.stub(:check_corpus!, -> { raise "collapsed" }) do
+      rows = Operator::Ratchets.sprawl_rows
+      assert_equal ["sprawl"], rows.map(&:name)
+      assert_match(/unreadable:.*collapsed/, rows.first.note)
+      refute Operator::Ratchets.ok?(rows, strict: false)
+    end
+  end
+
   def test_a_missing_ceiling_is_unreadable
     row = Operator::Ratchets::Row.new(
       name: "test",

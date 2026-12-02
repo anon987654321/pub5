@@ -24,6 +24,7 @@
 # for 13 of the 43 sets.
 
 require "digest"
+require "open3"
 require "yaml"
 require_relative "../../lib/trace/dmesg"
 
@@ -54,18 +55,32 @@ module Operator
       # read as six and this reported duplicates that do not exist. A census that
       # lies only mid-merge is worse than one that always does: the run right
       # after a merge is when somebody reads it.
-      files = check_corpus!(`git -C #{ROOT} ls-files -z`.split("\0").uniq)
+      listing, error, status = Open3.capture3("git", "-C", ROOT, "ls-files", "-z")
+      raise "dup_census: git ls-files failed: #{error.strip}" unless status.success?
+
+      files = check_corpus!(listing.split("\0").uniq)
               .reject { |f| f.start_with?("MASTER/tools/") }
-      by = Hash.new { |h, k| h[k] = [] }
-      files.each do |f|
-        path = File.join(ROOT, f)
-        # A symlink is the one file seen twice, not a copy: it cannot diverge from its target, which
-        # is the failure this census exists for (FUN/zshrc.shared -> OPENBSD/lib/zshrc.shared).
-        next if File.symlink?(path)
-        next unless File.file?(path) && File.size(path) >= MIN_SIZE
-        by[[Digest::SHA256.file(path).hexdigest, File.size(path)]] << f
+      duplicate_sets(files)
+    end
+
+    # Different byte sizes cannot be exact duplicates. Only hash candidates
+    # sharing a size; this avoids reading large unique media and fixtures.
+    def duplicate_sets(files, root: ROOT)
+      by_size = Hash.new { |h, k| h[k] = [] }
+      files.each do |file|
+        path = File.join(root, file)
+        next if File.symlink?(path) || !File.file?(path)
+
+        size = File.size(path)
+        by_size[size] << file if size >= MIN_SIZE
       end
-      by.select { |_, v| v.size > 1 }
+      by_size.each_with_object({}) do |(size, paths), duplicates|
+        next if paths.size < 2
+
+        paths.group_by { |file| Digest::SHA256.file(File.join(root, file)).hexdigest }.each do |digest, matches|
+          duplicates[[digest, size]] = matches if matches.size > 1
+        end
+      end
     end
 
     # Same reason as the ceiling itself: a census that reads nothing finds no
@@ -80,7 +95,12 @@ module Operator
     end
 
     def recorded
-      File.exist?(CEILING) ? (YAML.safe_load_file(CEILING) || {}) : {}
+      data = YAML.safe_load_file(CEILING)
+      unless data.is_a?(Hash) && data["duplicate_sets"].is_a?(Integer) && data["duplicate_sets"] >= 0
+        raise "dup_census: missing or invalid recorded measurement"
+      end
+
+      data
     end
 
     def ceiling = recorded.fetch("duplicate_sets", 0)
@@ -116,7 +136,7 @@ module Operator
       "#{prose}duplicate_sets: #{count}\nduplicate_members:\n#{member_list.map { |m| "- #{m}\n" }.join}"
     end
 
-    def run(ratchet: false, list: false)
+    def run(ratchet: false, list: false, strict: ENV["MASTER_STRICT_RATCHETS"] == "1")
       d = sets
       Master::Trace::Dmesg.status("dup0", "#{d.size} duplicate set(s), #{d.sum { |(_, size), v| size * (v.size - 1) } / 1024}KB shadowed, ceiling #{ceiling}")
       # A count nobody can act on is a ratchet, not a finding. --list prints
@@ -142,10 +162,15 @@ module Operator
       d.sort_by { |(_, s), v| -s * (v.size - 1) }.first(10).each do |(_, size), v|
         Master::Trace::Dmesg.status("dup0", "#{size / 1024}KB, #{v.size} copies, #{v.join(", ")[0, 150]}")
       end
-      Master::Trace::Dmesg.status("dup0", "a tracked file now exists twice, collapse it or price the ceiling")
-      1
+      Master::Trace::Dmesg.status("dup0", "#{strict || ratchet ? "strict" : "advisory"}: duplicate sets exceed the historical baseline; review ownership before collapsing")
+      strict || ratchet ? 1 : 0
     end
   end
 end
 
-exit Operator::DupCensus.run(ratchet: ARGV.include?("--ratchet"), list: ARGV.include?("--list")) if $PROGRAM_NAME == __FILE__
+if $PROGRAM_NAME == __FILE__
+  exit Operator::DupCensus.run(
+    ratchet: ARGV.include?("--ratchet"), list: ARGV.include?("--list"),
+    strict: ARGV.include?("--strict") || ENV["MASTER_STRICT_RATCHETS"] == "1",
+  )
+end

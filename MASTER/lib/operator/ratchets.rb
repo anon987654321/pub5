@@ -289,6 +289,10 @@ module Operator
     def sprawl_rows
       require File.join(MASTER, "lib/operator/sprawl_census")
       census = Operator::SprawlCensus
+      census.check_corpus!
+      missing = census.base_tree_findings
+      raise "missing base tree anchors: #{missing.join(", ")}" if missing.any?
+
       members = {
         "lone_dirs" => census.lone_dirs,
         "stutter" => census.stutter,
@@ -303,13 +307,15 @@ module Operator
           [rows.size, ceilings.fetch(kind), rows]
         end
       end
+    rescue StandardError => e
+      [unreadable_row("sprawl", "MASTER/data/sprawl_census.yml", "#{e.class}: #{e.message}")]
     end
 
     # A block may return [current, ceiling] or [current, ceiling, members]; the
     # third slot is the population the count came from, so --why reads the same
     # list rather than asking the census again.
     def master_row(name, relative, note)
-      return unless File.file?(File.join(MASTER, relative))
+      return unreadable_row(name, "MASTER/#{relative}", "measurement source missing") unless File.file?(File.join(MASTER, relative))
 
       current, ceiling, members = yield
       Row.new(name:, current:, ceiling:, direction: :down,

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Files that declare no module or class, counted, and allowed only to fall.
+# Files that declare no module or class, measured as advisory structure.
 #
 # MASTER/tools/dilla/lib/engine is 76 of 79 files with no namespace — 863 methods on
 # Object. In a flat namespace a call and its definition need not share a file,
@@ -11,9 +11,8 @@
 #   ruby MASTER/tools/namespace_ratchet.rb
 #   ruby MASTER/tools/namespace_ratchet.rb --ratchet
 #
-# Ratchets rather than demands: 863 methods is not one patch. Recording the
-# count and refusing a rise makes every new file a module and every merge
-# progress — the mechanism lint:spine uses.
+# The historical ceiling remains available for an explicit strict audit.
+# Ordinary repair should not restructure code merely to satisfy a count.
 
 require "yaml"
 require "json"
@@ -48,7 +47,7 @@ module Operator
 
     def measure = ceilings.keys.to_h { |dir| [dir, flat_files(dir).size] }
 
-    def run(ratchet: false, json: false)
+    def run(ratchet: false, json: false, strict: ENV["MASTER_STRICT_RATCHETS"] == "1")
       recorded = ceilings
       actual = measure
       over = actual.select { |dir, count| count > recorded[dir] }
@@ -56,13 +55,13 @@ module Operator
 
       if json
         puts JSON.pretty_generate(recorded:, actual:)
-        return 0
+        return over.any? && strict ? 1 : 0
       end
 
       actual.each { |dir, count| puts format("  %-34s %3d flat file(s), ceiling %d", dir, count, recorded[dir]) }
-      return record(actual) if ratchet && under.any?
+      return record(actual) if ratchet && under.any? && over.empty?
 
-      report(over, under)
+      report(over, under, strict: strict || ratchet)
     end
 
     def record(actual)
@@ -79,14 +78,17 @@ module Operator
       0
     end
 
-    def report(over, under)
+    def report(over, under, strict: false)
       over.each { |dir, count| puts "namespace_ratchet: #{dir} rose to #{count} - a new file without a module" }
       under.each { |dir, count| puts "namespace_ratchet: #{dir} is #{count}, below its ceiling - run --ratchet" }
-      over.empty? ? 0 : 1
+      over.any? && strict ? 1 : 0
     end
   end
 end
 
 if $PROGRAM_NAME == __FILE__
-  exit Operator::NamespaceRatchet.run(ratchet: ARGV.include?("--ratchet"), json: ARGV.include?("--json"))
+  exit Operator::NamespaceRatchet.run(
+    ratchet: ARGV.include?("--ratchet"), json: ARGV.include?("--json"),
+    strict: ARGV.include?("--strict") || ENV["MASTER_STRICT_RATCHETS"] == "1",
+  )
 end

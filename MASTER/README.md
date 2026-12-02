@@ -363,6 +363,13 @@ movement as advice; required regressions and unreadable instruments still block.
 exact-baseline audit. Physical constitution length, source growth, spine size,
 and Rails file length do not by themselves prevent repair. A fall in measured
 coverage still fails. Do not reflow or delete useful material to satisfy a count.
+Sprawl, exact duplicate and flat-namespace counts are advisory during normal checks.
+Explicit `--strict` (or `MASTER_STRICT_RATCHETS=1`) audits the historical ceilings;
+`--ratchet` records an intentional lower baseline and refuses mixed growth.
+Ordinary check runs do not rewrite these baselines. Missing structural anchors
+and failed measurement instruments still block. The duplicate census hashes
+only equal-size candidates; distinct sizes cannot be exact duplicates.
+
 The default per-Law share is the full run envelope; named shares can restrict
 it explicitly. Global cost/time limits and provider quotas remain in force.
 Container load accounting does not substitute node load for an unmeasured first
