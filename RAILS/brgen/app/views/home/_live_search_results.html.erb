@@ -13,15 +13,15 @@
    <% if params[:view].to_s == "media" %>
      <%= render "home/media_card", post: post, media_index: index %>
    <% else %>
-     <% position = index + 1 %>
+     <% position = (@pagy.page - 1) * @pagy.limit + index + 1 %>
      <li>
        <%= render "posts/post", post: post, priority: index.zero? %>
-       <% if live_search_query.blank? && Brgen::HomeFeed.promotion_slot?(position) && (position < @posts.size || @pagy&.next) %>
+       <% if live_search_query.blank? && Brgen::HomeFeed.promotion_slot?(position) && (index + 1 < @posts.size || @pagy&.next) %>
          <%= render "home/vertical_promo_unit", promotion: Brgen::HomeFeed.promotion_for(position), position: %>
-       <% elsif live_search_query.blank? && (position % Brgen::HomeFeed::AFFILIATE_EVERY).zero? && (position < @posts.size || @pagy&.next) %>
+       <% elsif live_search_query.blank? && (position % Brgen::HomeFeed::AFFILIATE_EVERY).zero? && (index + 1 < @posts.size || @pagy&.next) %>
          <%= render "shared/affiliate_feed_unit", surface: "brgen", post_feed: true,
                                                     position: %>
-       <% elsif live_search_query.blank? && position < @posts.size &&
+       <% elsif live_search_query.blank? && (index + 1 < @posts.size || @pagy&.next) &&
                 (track = Brgen::HomeFeed.radio_track_for(position)) %>
          <%= render "home/radio_unit", track:, position: %>
        <% end %>
@@ -36,10 +36,11 @@
               pagy: @pagy,
               reflex: "HomeInfiniteScrollReflex#load_more",
               sentinel_id: "home-feed-sentinel",
-              q: params[:q],
+              q: live_search_query,
               feed: params[:feed],
               sort: params[:sort],
               data: { neighborhood_id: @neighborhood_id } %>
+   <noscript><%= render "shared/pager", pagy: @pagy, label: t("home.pagination") %></noscript>
  <% end %>
  <% end %>
 <% else %>
