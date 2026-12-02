@@ -68,6 +68,22 @@ class Brgen::HomeFeedTest < ActiveSupport::TestCase
     refute_includes ids, removed.id
   end
 
+  test "cold-start popularity cannot cross city or private community boundaries" do
+    club = Community.create!(name: "Private #{SecureRandom.hex(3)}", user: @other, privacy: "private", city: @city)
+    hidden = Post.create!(user: @other, title: "Members only", content: "Private post", city: @city, community: club)
+    local = create_post(@followed, "Local public post")
+    oslo = City.find_by!(domain: "oshlo.no")
+    remote = ActsAsTenant.with_tenant(oslo) do
+      Post.create!(user: @other, title: "Oslo public post", content: "Another city", city: oslo)
+    end
+
+    ids = Brgen::HomeFeed.scope(feed: "following", authenticated: true, user: @reader).pluck(:id)
+
+    assert_includes ids, local.id
+    refute_includes ids, hidden.id
+    refute_includes ids, remote.id
+  end
+
   test "infinite scroll preserves the first page's author blocks" do
     blocked = create_post(@other, "Blocked post")
     visible = create_post(@followed, "Visible post")
