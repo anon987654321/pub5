@@ -161,6 +161,7 @@ module Master
           anchors: rows.each_index.map { |i| "candidate #{i + 1}" })
         context = "Compare these competing changes to the same artifact. Preserve its underlying structure, contracts and identity. " \
                   "Challenge other specialists' proposals in subsequent rounds. Do not invent execution evidence. " \
+                  "Specialists: record position_evidence at location 'candidate N' with KEEP: or REJECT: and a concrete reason and falsifier. " \
                   "In the final judge findings, use location 'candidate N' and proposed_repair 'select candidate N' " \
                   "for preferred existing candidates only. Include concrete improvements in the claim and evidence fields. Do not select a candidate with an unresolved critical objection."
         result = Master::Review::LLMDispatcher::PassClock.within(budget && (budget * 2 / 3)) do
@@ -180,7 +181,15 @@ module Master
           index = match && match[1].to_i - 1
           index if index && index >= 0 && index < rows.size && finding["location"].to_s.casecmp?("candidate #{index + 1}")
         end.uniq
+        specialists = Array(feedback).select { |entry| entry.is_a?(Hash) && entry[:persona] != "Judge" && entry[:round].is_a?(Integer) }
+        latest_round = specialists.map { |entry| entry[:round] }.max
+        votes = council::Critique::CherryPick.candidate_votes(rows.size,
+          specialists.select { |entry| entry[:round] == latest_round })
+        supported = council::Critique::CherryPick.supported_candidates(votes)
+        unsupported = preferred.reject { |index| supported.include?(index + 1) }
+        preferred -= unsupported
         bus&.publish("fix:candidate_council", count: rows.size, selected: preferred.size,
+          unsupported: unsupported.map { |index| index + 1 }, comparison_round: latest_round,
           status: preferred.empty? ? :inconclusive : :observed)
         selected = preferred.map { |index| rows[index] }
         return selected if require_selection
