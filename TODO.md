@@ -833,3 +833,17 @@ changed files read back. Local Ruby 3.3.8 transcribed heartbeat class smoke:
 2 tests, 8 assertions, zero failures/errors. Full journal/mission/transaction
 recovery and end-to-end stalled preflight NOT_RUN; git ls-remote still
 fails GitHub DNS resolution. No TODO checkbox closed or production operation.
+
+2026-12-02: Reciprocal council arbitration: retain directional KEEP/REJECT
+votes per candidate and distinct persona from the last complete comparison
+round. Conflicting votes do not count; the judge sees the comparison receipt
+and cannot admit a candidate with fewer than two supporting personas.
+Minority objections remain visible. Added directional-vote and rejected-
+candidate harvest regression cases; removed the superseded headcount helper.
+Commits `88a1ffd`, `23df966`, `354555a`, `358c323`, `4037d90`, `f04756b`;
+five modified source/test files read back, eight targeted textual checks
+passed. Convergence evidence updated in `bdff7a1`. Ruby council suite and
+live arbitration NOT_RUN; no repository checkout available in this session.
+Persona diversity is not independent model-family diversity, and lexical
+deduplication is not proof of material diversity. No TODO checkbox closed,
+external model request or production operation.
