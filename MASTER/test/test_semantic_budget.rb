@@ -638,6 +638,41 @@ class TestSemanticReplay < Minitest::Test
     assert_equal 2, law.calls
   end
 
+  def test_fresh_confirmation_bypasses_scanner_replay
+    law = ModelLaw.new(:drift)
+    processor = Master::Fix::Scan::FileProcessor.new(cache_root: @dir)
+    read = -> { processor.apply_laws(code: "x = 1\n", ast: nil, path: PATH, law_set: [CheapLaw.new, law]) }
+    read.call
+    read.call
+    assert_equal 1, law.calls
+
+    previous = Fiber[:master_fresh_semantic]
+    begin
+      Fiber[:master_fresh_semantic] = true
+      read.call
+      read.call
+      assert_equal 3, law.calls
+    ensure
+      Fiber[:master_fresh_semantic] = previous
+    end
+    read.call
+    assert_equal 3, law.calls
+  end
+
+  def test_fresh_confirmation_refuses_inconclusive_read
+    law = ModelLaw.new(:inconclusive)
+    processor = Master::Fix::Scan::FileProcessor.new(cache_root: @dir)
+    previous = Fiber[:master_fresh_semantic]
+    Fiber[:master_fresh_semantic] = true
+    assert_raises(Master::Review::Scan::Detector::SemanticAssessmentInconclusive) do
+      processor.apply_laws(code: "x = 1\n", ast: nil, path: PATH, law_set: [CheapLaw.new, law])
+    end
+    assert_equal 1, law.calls
+    assert_equal 1, processor.semantic_gaps.size
+  ensure
+    Fiber[:master_fresh_semantic] = previous
+  end
+
   def test_an_inconclusive_read_is_not_repeated_by_the_same_processor
     law = ModelLaw.new(:inconclusive)
     processor = Master::Fix::Scan::FileProcessor.new(cache_root: @dir)
