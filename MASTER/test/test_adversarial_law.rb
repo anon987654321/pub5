@@ -40,6 +40,17 @@ class TestAdversarialRule < Minitest::Test
     assert_raises(RuntimeError) { rule.check("def foo; end", path: "foo.rb") }
   end
 
+  def test_non_verdict_and_out_of_bounds_issue_are_inconclusive
+    ["", "CLEAN except one issue", "ISSUE:0:bad line", "ISSUE:2:missing line", "ISSUE:1:valid\nextra prose"].each do |reply|
+      agent = Object.new
+      agent.define_singleton_method(:ask) { |*, **| reply }
+      rule = Master::Review::Scan::Laws::AdversarialLaw.new(agent:)
+      assert_raises(Master::Review::Scan::Detector::SemanticAssessmentInconclusive) do
+        rule.check("def foo; end", path: "foo.rb")
+      end
+    end
+  end
+
   def test_the_model_call_is_made_without_tools
     seen = nil
     agent = Object.new
