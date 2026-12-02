@@ -135,7 +135,7 @@ module Master
         call_started = false
         completed_result = nil
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        local_only ||= ENV["MASTER_LOCAL_ONLY"] == "1"
+        local_only ||= ENV["MASTER_LOCAL_ONLY"] == "1" || Fiber[:master_fresh_semantic] == true
         selected_model = answering_model(selected_model, image) unless local_only
         refusal = local_only_refusal(selected_model, required: true) if local_only
         refusal ||= refusal_before_send(selected_model)
