@@ -329,11 +329,29 @@ module Master
         # A replay costs nothing and is always taken; a fresh read waits while the pass defers, and is
         # refused once the pass's budget is spent.
         def semantic_findings(found, reading)
+          if Fiber[:master_fresh_semantic] && !reading.laws.empty?
+            return confirmation_findings(reading)
+          end
           return skipped(reading, OUTSIDE_SAMPLE) unless semantic_due?(found, reading.path)
           return [] if (reading = modelled(reading)).laws.empty?
           return skipped(reading, INCONCLUSIVE) if semantic_gap?(reading.path)
 
           fresh_semantic_findings(reading)
+        end
+
+        def confirmation_findings(reading)
+          if @skip_semantic || CheckFocus.blockers? || !semantic_budget_open? || on_this_thread(@deferral)
+            raise Review::Scan::Detector::SemanticAssessmentInconclusive, "fresh semantic confirmation unavailable under current scan policy or budget"
+          end
+          reading = modelled(reading)
+          if semantic_gap?(reading.path)
+            raise Review::Scan::Detector::SemanticAssessmentInconclusive, "fresh semantic confirmation blocked by existing assessment gap"
+          end
+          findings = budgeted_read(reading)
+          if semantic_gap?(reading.path)
+            raise Review::Scan::Detector::SemanticAssessmentInconclusive, "fresh semantic confirmation incomplete"
+          end
+          findings
         end
 
         def fresh_semantic_findings(reading)
@@ -410,6 +428,7 @@ module Master
           semantic = run_law_pass(pass: :semantic, laws:, code:, ast:, path:)
           relative = relative_progress_path(path)
           answered = !@semantic_gap_mutex.synchronize { @semantic_gaps.key?(relative) }
+          return semantic if Fiber[:master_fresh_semantic]
           return semantic unless answered && !relative.start_with?("/")
 
           @semantic_reads.record(FindingCache::Subject.new(relative, code, laws, ast), semantic)
@@ -527,7 +546,11 @@ module Master
         def call(path:, depth:, laws:)
           with_file_lock(path) { measure(path:, depth:, laws:) }
         rescue LockTimeout => e
+          return Result.err("confirmation scan lock unavailable: #{e.message}", category: :inconclusive) if Fiber[:master_fresh_semantic]
+
           unmeasured(path, e)
+        rescue Review::Scan::Detector::SemanticAssessmentInconclusive => e
+          Result.err(e.message, category: :inconclusive)
         rescue StandardError => e
           @bus&.publish("scan:error", path:, error: e.message)
           Result.err("scan failed: #{e.class}: #{e.message} at #{e.backtrace&.first}", category: :infrastructure)
