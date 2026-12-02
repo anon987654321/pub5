@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../trace/causal_trace"
+require_relative "../io/lane_health"
 
 require "json"
 
@@ -13,10 +14,8 @@ module Master
         def ready? = state == :pass
       end
 
-      # The fix jury must be independently seatable before /fix spends its
-      # repair budget. Exclude each possible author family in turn and require
-      # both the configured voter quorum and the independent-family floor.
-      # A pending or failed probe is never evidence that the jury is ready.
+      # Diagnose the configured pool without sending repair source. Exclude
+      # each possible author family and check the remaining quorum.
       def self.jury_readiness(router: nil, root: Master::ROOT)
         models = Array(default_models).map(&:to_s).reject(&:empty?).uniq
         quorum = Integer(default_quorum)
@@ -117,68 +116,71 @@ module Master
         models ||= self.class.default_models
         @agent = agent
         @bus = event_bus
-        @models = Array(models).reject(&:empty?)
+        @models = Array(models).map(&:to_s).reject(&:empty?).uniq
         @quorum = quorum.to_i.positive? ? quorum.to_i : self.class.default_quorum
       end
 
       def approve_fix?(prompt:, candidate:, violation:, author_models: [])
         authors = Array(author_models).map(&:to_s).reject(&:empty?).uniq
-        author_families = authors.map { |model| self.class.model_family(model) }.uniq
+        author_families = families(authors)
         excluded = @models.select { |model| author_families.include?(self.class.model_family(model)) }
-        eligible = @models - excluded
-        reviewer_families = eligible.map { |model| self.class.model_family(model) }.uniq
-        if authors.any? && (eligible.size < @quorum || reviewer_families.size < MIN_INDEPENDENT_FAMILIES)
-          @bus&.publish(
-            "consensus:blocked",
-            reason: :insufficient_independent_reviewers,
-            author_models: authors,
-            excluded_models: excluded,
-            eligible_models: eligible,
-            reviewer_families:,
-            quorum: @quorum,
-            minimum_families: MIN_INDEPENDENT_FAMILIES,
-          )
-          Master::Trace::CausalTrace.step(
-            kind: :decision, name: "consensus.approve_fix",
-            input: { law: violation[:law].to_s, severity: violation[:severity].to_s,
-                     author_families: author_families.size, reviewer_families: reviewer_families.size,
-                     quorum: @quorum },
-            output: { approved: false, reason: "insufficient_independent_reviewers" },
-          )
-          return false
-        end
+        eligible = (@models - excluded).select { |model| Master::Io::LaneHealth.local_model?(model) }
+        reviewers = { author_models: authors, excluded_models: excluded, reviewer_families: known_families(eligible) }
+        return block_jury(eligible, reviewers:, violation:) if jury_too_small?(eligible, reviewers)
 
         votes = eligible.map { |model| vote(model, prompt:, candidate:, violation:) }
-        approvals = votes.count(&:approved)
-        approved = approvals >= @quorum
-        dissent = votes.reject(&:approved)
-        Master::Trace::CausalTrace.step(
-          kind: :decision, name: "consensus.approve_fix",
-          input: { law: violation[:law].to_s, severity: violation[:severity].to_s,
-                   author_families: author_families.size, reviewer_families: reviewer_families.size,
-                   quorum: @quorum },
-          output: { approved:, approvals:, voters: votes.size, dissenters: dissent.size },
-        )
-        @bus&.publish(
-          "consensus:result",
-          approved:,
-          approvals:,
-          quorum: @quorum,
-          author_models: authors,
-          excluded_models: excluded,
-          reviewer_families:,
-          models: votes.map(&:model),
-          dissent: dissent.map { |vote| { model: vote.model, reason: vote.reason } },
-        )
-        approved
+        record_votes(votes, reviewers:, violation:)
       end
 
       private
 
+      def families(models) = models.map { |model| self.class.model_family(model) }.uniq
+
+      def known_families(models)
+        families(models).reject { |family| family == "unknown" || family.start_with?("provider:") }
+      end
+
+      def jury_too_small?(eligible, reviewers)
+        eligible.size < @quorum || reviewers.fetch(:reviewer_families).size < MIN_INDEPENDENT_FAMILIES
+      end
+
+      def block_jury(eligible, reviewers:, violation:)
+        reason = :insufficient_independent_reviewers
+        @bus&.publish("consensus:blocked", **reviewers, reason:, eligible_models: eligible,
+                                           quorum: @quorum, minimum_families: MIN_INDEPENDENT_FAMILIES)
+        trace_vote(violation, reviewers:, outcome: { approved: false, reason: reason.to_s })
+        false
+      end
+
+      def record_votes(votes, reviewers:, violation:)
+        approvals, dissent = votes.partition(&:approved)
+        approving_families = known_families(approvals.map(&:model))
+        approved = approvals.size >= @quorum && approving_families.size >= MIN_INDEPENDENT_FAMILIES
+        trace_vote(violation, reviewers:, outcome: { approved:, approvals: approvals.size,
+                                                     approving_families: approving_families.size,
+                                                     voters: votes.size, dissenters: dissent.size })
+        @bus&.publish("consensus:result", **reviewers, approved:, approvals: approvals.size, approving_families:,
+                                          quorum: @quorum, models: votes.map(&:model),
+                                          dissent: dissent.map { |vote| { model: vote.model, reason: vote.reason } })
+        approved
+      end
+
+      def trace_vote(violation, reviewers:, outcome:)
+        Master::Trace::CausalTrace.step(
+          kind: :decision, name: "consensus.approve_fix",
+          input: { law: violation[:law].to_s, severity: violation[:severity].to_s,
+                   author_families: families(reviewers.fetch(:author_models)).size,
+                   reviewer_families: reviewers.fetch(:reviewer_families).size,
+                   quorum: @quorum },
+          output: outcome,
+        )
+      end
+
       def vote(model, prompt:, candidate:, violation:)
-        response = @agent.ask_once(vote_prompt(prompt, candidate, violation), model:, format: VOTE_SCHEMA, failover: false)
-        parsed = parse_vote(response)
-        Vote.new(model:, approved: parsed.fetch("approved", false), reason: parsed.fetch("reason", response.to_s[0, 240]))
+        response = @agent.ask_once(vote_prompt(prompt, candidate, violation), model:, format: VOTE_SCHEMA,
+                                                                         failover: false, local_only: true)
+        approved, reason = parse_vote(response)
+        Vote.new(model:, approved:, reason:)
       rescue StandardError => e
         Vote.new(model:, approved: false, reason: e.message.to_s[0, 240])
       end
@@ -206,17 +208,18 @@ module Master
       end
 
       def parse_vote(response)
-        text = response.to_s.strip
-        json = text[/\{.*\}/m] || "{}"
-        data = JSON.parse(json)
-        {
-          "approved" => data["approved"] == true || data["approved"].to_s == "true",
-          "reason" => data["reason"].to_s,
-        }
+        data = JSON.parse(response.to_s, allow_duplicate_key: false)
+        return invalid_vote unless data.is_a?(Hash) && data.keys.sort == VOTE_SCHEMA.fetch(:required)
+
+        approved, reason = data.values_at("approved", "reason")
+        return invalid_vote unless [true, false].include?(approved) && reason.is_a?(String) && !reason.strip.empty?
+
+        [approved, reason]
       rescue JSON::ParserError
-        # A vote that is not the JSON asked for approves nothing: "not approved" contains the word.
-        { "approved" => false, "reason" => "unparseable vote: #{text[0, 220]}" }
+        invalid_vote
       end
+
+      def invalid_vote = [false, "invalid structured vote"]
     end
   end
 end

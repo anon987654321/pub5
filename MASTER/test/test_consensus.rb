@@ -50,13 +50,14 @@ class TestConsensus < Minitest::Test
   class RecordingAgent
     attr_reader :calls
 
-    def initialize
+    def initialize(responses = {})
       @calls = []
+      @responses = responses
     end
 
-    def ask_once(_prompt, model:, failover:, format:)
-      @calls << { model:, failover:, format: }
-      '{"approved":true,"reason":"independent vote"}'
+    def ask_once(_prompt, model:, **options)
+      @calls << { model:, **options }
+      @responses.fetch(model, '{"approved":true,"reason":"independent vote"}')
     end
   end
 
@@ -67,12 +68,11 @@ class TestConsensus < Minitest::Test
     def publish(event, **payload) = @events << [event, payload]
   end
 
-  def test_writer_family_is_excluded_and_reviewers_cannot_fail_over
+  def test_writer_family_and_external_routes_are_excluded
     agent = RecordingAgent.new
     bus = RecordingBus.new
-    consensus = Master::Review::Consensus.new(
-      agent:, event_bus: bus, models: ["claude-sonnet-5-5", "grok-cli:auto", "moonshotai/kimi-k2"], quorum: 2
-    )
+    models = %w[local:claude-sonnet ollama:qwen3 local:deepseek-r1 grok-cli:auto ollama:glm:cloud]
+    consensus = Master::Review::Consensus.new(agent:, event_bus: bus, models:, quorum: 2)
 
     approved = consensus.approve_fix?(
       prompt: "test", candidate: "safe",
@@ -81,19 +81,25 @@ class TestConsensus < Minitest::Test
     )
 
     assert approved
-    assert_equal ["grok-cli:auto", "moonshotai/kimi-k2"], agent.calls.map { |row| row.fetch(:model) }
-    assert agent.calls.all? { |row| row.fetch(:failover) == false }
-    assert agent.calls.all? { |row| row.fetch(:format) == Master::Review::Consensus::VOTE_SCHEMA }
-    assert_equal %w[approved reason], Master::Review::Consensus::VOTE_SCHEMA.fetch(:required)
-    result = bus.events.find { |event, _payload| event == "consensus:result" }
-    assert_equal ["claude-sonnet-5-5"], result.last.fetch(:excluded_models)
+    assert_local_votes(agent.calls)
+    assert_equal ["local:claude-sonnet"], bus.events.assoc("consensus:result").last.fetch(:excluded_models)
+  end
+
+  def assert_local_votes(calls)
+    schema = Master::Review::Consensus::VOTE_SCHEMA
+    expected = %w[ollama:qwen3 local:deepseek-r1].map do |model|
+      { model:, failover: false, format: schema, local_only: true }
+    end
+
+    assert_equal %w[approved reason], schema.fetch(:required)
+    assert_equal expected, calls
   end
 
   def test_consensus_blocks_when_author_exclusion_cannot_meet_quorum_and_family_floor
     agent = RecordingAgent.new
     bus = RecordingBus.new
     consensus = Master::Review::Consensus.new(
-      agent:, event_bus: bus, models: ["claude-sonnet-5-5", "claude-opus-5-5", "grok-cli:auto"], quorum: 2
+      agent:, event_bus: bus, models: ["local:claude-sonnet", "local:claude-opus", "ollama:qwen3"], quorum: 2
     )
 
     refute consensus.approve_fix?(
@@ -105,6 +111,49 @@ class TestConsensus < Minitest::Test
     blocked = bus.events.find { |event, _payload| event == "consensus:blocked" }
     assert_equal :insufficient_independent_reviewers, blocked.last.fetch(:reason)
     assert_equal 2, blocked.last.fetch(:minimum_families)
+  end
+
+  def test_quorum_requires_approvals_from_distinct_model_families
+    agent = RecordingAgent.new("local:deepseek-r1" => '{"approved":false,"reason":"unsafe"}')
+    bus = RecordingBus.new
+    models = ["ollama:qwen3", "local:qwen3-coder", "local:deepseek-r1"]
+    consensus = Master::Review::Consensus.new(agent:, event_bus: bus, models:, quorum: 2)
+
+    refute consensus.approve_fix?(prompt: "test", candidate: "patch", violation: { law: "TEST", severity: :error })
+
+    result = bus.events.assoc("consensus:result").last
+    assert_equal 2, result.fetch(:approvals)
+    assert_equal ["qwen"], result.fetch(:approving_families)
+    assert_equal %w[qwen deepseek], result.fetch(:reviewer_families)
+  end
+
+  def test_duplicate_models_cannot_fill_seats
+    agent = RecordingAgent.new
+    models = ["ollama:qwen3", "ollama:qwen3", "local:deepseek-r1"]
+    consensus = Master::Review::Consensus.new(agent:, models:, quorum: 3)
+
+    refute consensus.approve_fix?(prompt: "test", candidate: "patch", violation: { law: "TEST", severity: :error })
+    assert_empty agent.calls
+  end
+
+  def test_malformed_affirmative_votes_leave_the_candidate_unapproved
+    responses = [
+      '{"approved":"true","reason":"wrong type"}',
+      '{"approved":true,"reason":"  "}',
+      '{"approved":false,"approved":true,"reason":"duplicate decision"}',
+      'prefix {"approved":true,"reason":"extra text"}',
+    ]
+    responses.each do |response|
+      assert_invalid_vote_refuses("local:deepseek-r1" => response)
+    end
+  end
+
+  def assert_invalid_vote_refuses(responses)
+    agent = RecordingAgent.new(responses)
+    consensus = Master::Review::Consensus.new(agent:, models: ["ollama:qwen3", "local:deepseek-r1"], quorum: 2)
+
+    refute consensus.approve_fix?(prompt: "test", candidate: "patch", violation: { law: "TEST", severity: :error })
+    assert_equal 2, agent.calls.size
   end
 
   def test_jury_readiness_passes_only_when_each_author_family_leaves_an_independent_quorum

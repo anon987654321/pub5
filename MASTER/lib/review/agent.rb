@@ -123,10 +123,7 @@ module Master
       end
 
       def consensus
-        return @consensus if @consensus && !local_only?
-
-        models = local_only? ? local_consensus_models : nil
-        @consensus = Master::Review::Consensus.new(agent: self, event_bus: @bus, models:)
+        Master::Review::Consensus.new(agent: self, event_bus: @bus, models: local_consensus_models)
       end
 
       def wire_context_window(ctx_window)

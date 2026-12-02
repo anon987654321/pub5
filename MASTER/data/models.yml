@@ -558,11 +558,10 @@ ferrum_web_chat:
       timeout: 60
 
 three_mirror_redundancy:
-  # Three models vote on a candidate fix; it ships on `quorum` approvals.
-  # Review::Consensus reads both keys. Which fixes are put to the vote is
-  # Fix::RepairLoop#consensus_required? (error and critical findings, or
-  # MASTER_CONSENSUS_FIXES=1), and a fix short of quorum is refused with the
-  # dissent published on consensus:result.
+  # The configured pool supports the readiness diagnostic. Candidate reviews
+  # use discovered local models and require `quorum` approvals from at least
+  # two families. Fix::RepairLoop#consensus_required? selects error and critical
+  # findings or MASTER_CONSENSUS_FIXES=1. Votes appear on consensus:result.
   #
   # The pool must be jurors that can actually answer where /fix runs, across
   # three independent model families, so the author-family exclusion always

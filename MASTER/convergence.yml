@@ -619,8 +619,13 @@ workstreams:
   - id: council_readiness_admission
     state: partial
     title: Candidate-level consensus protects high-risk repairs without gating deterministic work
-    implementation: MASTER/lib/fix/lane_preflight.rb; MASTER/lib/fix/fix_loop/pass_runner.rb; MASTER/lib/fix/kernel/repair_adapter.rb; MASTER/lib/review/consensus.rb
-    proof: MASTER/test/test_fix_lane_preflight.rb (no run-wide jury/provider probe); MASTER/test/test_consensus.rb (independent quorum and author exclusion); full Ruby execution NOT_RUN
+    implementation: >-
+      MASTER/lib/fix/lane_preflight.rb; MASTER/lib/fix/fix_loop/pass_runner.rb;
+      MASTER/lib/fix/kernel/repair_adapter.rb; MASTER/lib/review/agent.rb; MASTER/lib/review/consensus.rb
+    proof: >-
+      Local Ruby preflight, consensus and recovery tests pass. Fixture ballots verify two approving families,
+      author exclusion, unique seats, strict JSON and local dispatch without failover. The full suite reports
+      failures outside the jury tests. Live model voting remains unmeasured.
     agent_task:
       tree: MASTER
       kind: mechanical
