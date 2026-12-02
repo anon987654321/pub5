@@ -332,7 +332,7 @@ module Master
         # dead outcome. Three dead calls in a row without one success is also
         # the evidence the free floor is not answering today; the heartbeat
         # promotes the live lane off that evidence.
-        if payload[:status] == :success
+        if payload[:status].to_s == "success"
           @dead_streak = 0
           @promote_pending = false
           return
@@ -383,11 +383,16 @@ module Master
         @listed = Hash.new(0)
         @commits_at_start = 0
         @scan_completed_at = nil
+        @waited_at = nil
         @visual_at = nil
       end
 
       def scanned(payload)
-        @file_done = payload[:done].to_i
+        done = payload[:done].to_i
+        # Only newly completed work resets the stall clock; duplicate progress
+        # messages must not keep an otherwise stuck scan alive.
+        @scan_completed_at = @clock.call if done > @file_done
+        @file_done = done
         @file_total = payload[:total].to_i if payload[:total]
         @file = payload[:path].to_s
       end

@@ -368,6 +368,10 @@ it explicitly. Global cost/time limits and provider quotas remain in force.
 Container load accounting does not substitute node load for an unmeasured first
 sample. The default autofix scan has no per-file sleep. Production limits and
 host isolation remain unchanged.
+The watchdog recognizes newly completed scan files as progress; repeated or
+unchanged progress reports cannot indefinitely extend the stall window. Provider
+success is not a failed attempt, regardless of string or symbol status.
+Each pass resets the prior wait marker.
 
 Simplification proceeds in independently verified slices: one command lifecycle,
 one configuration owner per concern, lazy command-specific startup, useful work

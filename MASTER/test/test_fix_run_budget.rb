@@ -18,9 +18,9 @@ class TestFixRunBudget < Minitest::Test
 
   def teardown = FileUtils.remove_entry(@root)
 
-  def budget(env = {}, max_passes: 10)
+  def budget(env = {}, max_passes: 10, beat_seconds: Budget::HEARTBEAT_SECONDS)
     Budget.new(root: @root, max_passes:, env:, clock: -> { @now }, wall: -> { Time.at(1000) },
-               out: ->(line) { @lines << line }, say: ->(text) { @said << text }, poll_seconds: 0).start!
+               out: ->(line) { @lines << line }, say: ->(text) { @said << text }, beat_seconds:, poll_seconds: 0).start!
   end
 
   def cost(amount, tokens, ts: 1001)
@@ -39,7 +39,7 @@ class TestFixRunBudget < Minitest::Test
     @now = 240.0
     run.boundary(3)
 
-    assert_match(/spent \$0\.50 \/ \$50\.0, 1200 tokens/, @lines.first)
+    assert_includes @lines.first, "spent $0.50 / $#{Budget::DEFAULT_MAX_COST}, 1200 tokens"
     assert_match(/scan0 60s/, @lines.first)
     assert_match(/ETA unknown/, @lines.first)
     assert_match(/ETA ~\d+m/, @lines[1])
@@ -280,7 +280,7 @@ class TestFixRunBudget < Minitest::Test
     run.boundary(1)
     run.boundary(2)
 
-    assert_equal 1, @lines.count { |l| l.include?("past 80%") }
+    assert_equal 1, @lines.count { |l| l.include?("past #{(Budget::WARN_SHARE * 100).round}%") }
   end
 
   def pulse_bus
@@ -317,11 +317,12 @@ class TestFixRunBudget < Minitest::Test
     say.call("llm:send", model: "grok-cli:opus")
     say.call("llm:provider_outcome", model: "grok-cli:opus", status: "success")
     @now = 2412.0
-    line = run.beat
+    line = Master::Trace::Dmesg.stub(:verbose?, true) { run.beat }
 
     # forty minutes after its only finished file, the run is reported stalled and asked to stop
-    stalled = "STALLED pass 2 phase scan for 40m, 0 files finished in 5m"
-    stopping = "fix0: STOPPING stalled, pass 2 phase scan for 40m, 0 files finished in 5m; " \
+    window = [Master::Fix::RunPulse::FINISH_WINDOW_SECONDS, Master::Fix::RunLedger.file_budget_s + 60].max / 60
+    stalled = "STALLED pass 2 phase scan for 40m, 0 files finished in #{window}m"
+    stopping = "fix0: STOPPING stalled, pass 2 phase scan for 40m, 0 files finished in #{window}m; " \
                "ending the repair to prove what it did"
 
     assert_equal [line, "fix0: #{stalled}", stopping], @said
@@ -334,7 +335,7 @@ class TestFixRunBudget < Minitest::Test
   end
 
   def test_a_blocked_model_call_names_its_lane_and_the_wait
-    run = budget
+    run = budget(beat_seconds: 28)
     bus, say = pulse_bus
     run.announce(target: "MASTER", bus:)
     @said.clear
@@ -350,18 +351,19 @@ class TestFixRunBudget < Minitest::Test
   end
 
   def test_call_finished_clears_a_model_fault_from_the_in_flight_line
-    run = budget
+    run = budget(beat_seconds: 18)
     _bus, say = pulse_bus
     run.announce(target: "MASTER", bus: _bus)
     @now = 10.0
     say.call("llm:send", model: "web-chat:chatgpt")
     @now = 28.0
-    assert_includes run.beat, "waiting on web-chat:kimi for 18s"
+    assert_includes run.beat, "waiting on web-chat:chatgpt for 18s"
 
     say.call("llm:call_finished", model: "web-chat:chatgpt")
     @now = 56.0
-    refute_match(/waiting on web-chat:kimi/, run.beat)
-    assert_equal 0, run.counts.fetch(:attempts), "an ordinary completion without status is not a failed attempt"
+    refute_match(/waiting on web-chat:chatgpt/, run.beat)
+    run.finish!("completed")
+    assert_match(/failed=0 rejected=0 attempts=0/, @said.find { |line| line.start_with?("fix0: run ended") })
   end
 
   def test_master_dispatcher_crash_counts_as_a_failed_attempt
@@ -374,9 +376,33 @@ class TestFixRunBudget < Minitest::Test
     say.call("llm:call_finished", model: "grok-cli:opus", status: :crash,
                                                error_digest: "a" * 64, error_bytes: 12)
 
-    assert_equal 1, run.counts.fetch(:failed)
-    assert_equal 1, run.counts.fetch(:attempts)
+    @now = 60.0
     refute_match(/waiting on grok-cli/, run.beat)
+    run.finish!("completed")
+    assert_match(/failed=1 rejected=0 attempts=1/, @said.find { |line| line.start_with?("fix0: run ended") })
+  end
+
+  def test_new_scan_progress_prevents_stall_but_repeated_progress_does_not
+    now = 0.0
+    pulse = Master::Fix::RunPulse.new(max_passes: 2, clock: -> { now }, load: -> { 0.0 })
+    pulse.observe("fix_loop:pass_start", pass: 1, file_count: 20)
+    window = [Master::Fix::RunPulse::FINISH_WINDOW_SECONDS, Master::Fix::RunLedger.file_budget_s + 60].max
+    now = Master::Fix::FixTime.stall_s + window + 1
+    pulse.observe("scan:progress", done: 1, total: 20, path: "a.rb")
+    assert_nil pulse.stall
+    now += window + 1
+    pulse.observe("scan:progress", done: 1, total: 20, path: "a.rb")
+    assert pulse.stall.fetch(:abort)
+  end
+
+  def test_successful_provider_outcomes_accept_string_and_symbol_status
+    pulse = Master::Fix::RunPulse.new(max_passes: 1, clock: -> { @now }, load: -> { 0.0 })
+    [:success, "success"].each do |status|
+      pulse.observe("llm:send", model: "local:test")
+      pulse.observe("llm:provider_outcome", model: "local:test", status:)
+    end
+    assert_equal 0, pulse.counts.fetch(:failed)
+    assert_equal 0, pulse.counts.fetch(:attempts)
   end
 
   def test_pass_summary_block_counts_before_after_fixes_skips_and_commits
@@ -681,7 +707,9 @@ class TestFixRunBudget < Minitest::Test
     now = 100.0
     pulse.observe("scan:progress", { done: 10, total: 40, path: "lib/a.rb" })
 
-    line = pulse.line(elapsed: 100.0, tokens: 0, eta: "ETA unknown")
+    line = Master::Trace::Dmesg.stub(:verbose?, true) do
+      pulse.line(elapsed: 100.0, tokens: 0, eta: "ETA unknown")
+    end
     assert_includes line, "run >=6%", "a quarter of pass 1 of 4"
     assert_includes line, "eta pass ~5m00s", "30 files left at 10 per 100 s"
     refute_includes line, "ETA unknown"
