@@ -462,6 +462,54 @@ class TestRepairLoopPolicy < Minitest::Test
     end
   end
 
+  def test_candidate_council_budget_uses_monotonic_file_deadline
+    loop = Master::Fix::RepairLoop.allocate
+    now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    loop.instance_variable_set(:@file_deadline, now + 90)
+    assert_in_delta 15, loop.send(:candidate_council_budget), 1
+    loop.instance_variable_set(:@file_deadline, now + 5)
+    assert_equal 0, loop.send(:candidate_council_budget)
+    loop.instance_variable_set(:@file_deadline, nil)
+    assert_equal 120, loop.send(:candidate_council_budget)
+  end
+
+  def test_candidate_ranking_prefers_measured_pass_to_unverified_or_failing_proof
+    Dir.mktmpdir do |root|
+      path = File.join(root, "sample.rb")
+      File.write(path, "violation violation\n")
+      bus = FakeBus.new
+      loop = build_loop(root:, bus:, scanner: RecordingScanner.new, agent: Agent.new)
+      simulation = Object.new
+      simulation.define_singleton_method(:evaluate_candidates) do |candidates:, **|
+        candidates.map do |candidate|
+          { status: candidate == "clean\n" ? :no_regression : :pass,
+            test_paths: ["test/test_sample.rb"], regressions: [], improvements: [] }
+        end
+      end
+      loop.define_singleton_method(:user_simulation) { simulation }
+      Master::Fix::BestOfN.stub(:council_order, ->(rows, **) { rows }) do
+        assert_equal "violation\n", loop.send(:best_candidate, ["clean\n", "violation\n"], path)
+      end
+      receipt = bus.events.find { |event, _| event == "repair_loop:candidate_selected" }.last
+      assert_equal :pass, receipt.fetch(:status)
+      assert_equal 1, receipt.fetch(:remaining_findings)
+    end
+  end
+
+  def test_unknown_candidate_proof_is_never_selected
+    Dir.mktmpdir do |root|
+      path = File.join(root, "sample.rb")
+      File.write(path, "violation\n")
+      loop = build_loop(root:, bus: FakeBus.new, scanner: RecordingScanner.new, agent: Agent.new)
+      simulation = Object.new
+      simulation.define_singleton_method(:evaluate_candidates) do |**|
+        [{ status: :unknown, test_paths: ["test/test_sample.rb"], regressions: [], improvements: [] }]
+      end
+      loop.define_singleton_method(:user_simulation) { simulation }
+      assert_nil loop.send(:best_candidate, ["clean\n"], path)
+    end
+  end
+
   def test_best_candidate_rejects_a_missing_simulation_result
     Dir.mktmpdir do |root|
       path = File.join(root, "sample.rb")
