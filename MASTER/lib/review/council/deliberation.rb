@@ -113,10 +113,15 @@ module Master
           comparison_rounds = 0
           peer_rounds = 0
           max_rounds.times do |index|
+            return deadline_result(history.last || []) if Master::Review::LLMDispatcher::PassClock.expired?
+
             previous = history.last || []
             round_context = feedback_summary(previous, context)
             if @candidate_limit
               open = index < max_rounds - CANDIDATE_COMPARISON_ROUNDS && candidates.size < @candidate_limit
+              if !open && candidates.any? && candidates.size < @candidate_limit
+                return Result.err("council: candidate exploration incomplete (#{candidates.size}/#{@candidate_limit})", category: :inconclusive)
+              end
               round_context = [round_context, candidate_brief(candidates, open:)].compact.join("\n\n")
             end
             @bus&.publish(:council_round_start, round: index + 1, max: max_rounds)
