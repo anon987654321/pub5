@@ -258,6 +258,8 @@ if live
   puts "fix0 at fix-here: #{up ? 'apps are up' : 'the apps did not all boot; layout evidence will be partial (see the triangle log)'}"
 end
 
+KILL_AFTER_S = Integer(ENV.fetch("FIX_HERE_KILL_AFTER_S", "20"), exception: false)
+abort "fix-here: FIX_HERE_KILL_AFTER_S must be a positive integer" unless KILL_AFTER_S&.positive?
 status = nil
 begin
   # The run has its own process group, so the terminal is not its to use: a read of an
@@ -269,7 +271,6 @@ begin
 # A TERM or INT aimed at the wrapper must reach the whole run, grandchildren and their MCP
 # servers included; otherwise it keeps the quota. A run that is still alive
 # KILL_AFTER_S seconds after TERM is killed, because a handler can be stuck inside a model call.
-KILL_AFTER_S = Integer(ENV.fetch("FIX_HERE_KILL_AFTER_S", "20"))
 term_sent_at = nil
 stop_run = lambda do
   next if status && !status.stopped?
