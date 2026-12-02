@@ -206,11 +206,14 @@ class ModelQuotaForecastTest < Minitest::Test
     Dir.mktmpdir do |dir|
       now = Time.now.utc
       Check.stub(:path, File.join(dir, "model_quota.json")) do
-        Check.stub(:active_openrouter_key, "test-key") do
-          Check.stub(:fetch_free_model_daily_requests, { "used" => 12, "limit" => 50, "remaining" => 38 }) do
-            Check.record("demo:free")
-            Check.record("demo:free")
+        Check.stub(:schedule_provider_refresh!, :disabled) do
+          Check.record("demo:free")
+          Check.stub(:active_openrouter_key, "test-key") do
+            Check.stub(:fetch_free_model_daily_requests, { "used" => 12, "limit" => 50, "remaining" => 38 }) do
+              assert_equal :refreshed, Check.refresh_from_provider!(now:)
+            end
           end
+          Check.record("demo:free")
         end
 
         sample = Check.provider_quota_snapshot(now:)
@@ -238,6 +241,13 @@ class ModelQuotaForecastTest < Minitest::Test
     end
   end
 
+  def with_quota_refresh_enabled
+    previous = ENV.delete("MASTER_NO_QUOTA_REFRESH")
+    yield
+  ensure
+    ENV["MASTER_NO_QUOTA_REFRESH"] = previous
+  end
+
   def test_record_does_not_wait_for_a_single_flight_provider_refresh
     Dir.mktmpdir do |dir|
       path = File.join(dir, "model_quota.json")
@@ -256,7 +266,7 @@ class ModelQuotaForecastTest < Minitest::Test
             { "used" => 1, "limit" => 50, "remaining" => 49 }
           end
           Check.stub(:fetch_free_model_daily_requests, fetch) do
-            ENV.stub("MASTER_NO_QUOTA_REFRESH", nil) do
+            with_quota_refresh_enabled do
               first = Thread.new { Check.record("demo:free") }
               Timeout.timeout(2) { started.pop }
               second = Thread.new { Check.record("demo:free") }
