@@ -227,11 +227,27 @@ def test_the_first_recognised_link_in_prose_or_editor_html_is_found
       ["ok", "2026-10-26"] => true,
       ["failed", "2026-11-26T11:00:00Z"] => false,
       ["failed", "2026-11-24"] => true,
-      ["pending", "garbage"] => false,
+      ["pending", "garbage"] => true,
     }.each do |(status, stamp), stale|
       record = Shared::LinkEmbed::Record.new(match: media, status:, title: "Example", fetched_at: stamp)
       assert_equal stale, record.stale?(now), [status, stamp].inspect
     end
+  end
+
+  def test_pending_records_recover_after_a_day_or_with_no_legacy_timestamp
+    embed = Shared::LinkEmbed
+    now = Time.utc(2026, 11, 26, 12)
+    media = match("https://youtu.be/d_HlPboLRL8")
+    pending = embed::Record.pending(media, at: now)
+    restored = embed::Record.from_stored(pending.to_h)
+
+    assert_equal now.iso8601, restored.pending_since
+    assert_nil restored.fetched_at
+    refute restored.stale?(now + 86_399)
+    assert restored.stale?(now + 86_401)
+    assert restored.stale?(now - 1)
+    assert embed::Record.from_stored(pending.to_h.except("pending_since")).stale?(now)
+    assert_nil restored.with(status: "failed").pending_since
   end
 
   def test_missing_thumbnail_is_due_for_daily_refresh
