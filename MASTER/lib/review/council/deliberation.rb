@@ -111,6 +111,7 @@ module Master
           history = []
           candidates = []
           comparison_rounds = 0
+          comparison_votes = {}
           peer_rounds = 0
           max_rounds.times do |index|
             return deadline_result(history.last || []) if Master::Review::LLMDispatcher::PassClock.expired?
@@ -135,8 +136,12 @@ module Master
               candidates = collect_candidates(candidates, history.last)
             end
             if @candidate_limit && !open && candidates.size >= @candidate_limit
-              coverage = candidate_comparison_coverage(candidates, history.last)
-              comparison_rounds += 1 if coverage.values.all? { |reviewers| reviewers.size >= 2 }
+              votes = candidate_comparison_votes(candidates, history.last)
+              coverage = votes.transform_values(&:keys)
+              if coverage.values.all? { |reviewers| reviewers.size >= 2 }
+                comparison_rounds += 1
+                comparison_votes = votes
+              end
               @bus&.publish(:council_candidate_comparison, round: index + 1, completed: comparison_rounds, required: CANDIDATE_COMPARISON_ROUNDS, candidates: candidates.size, coverage:)
             end
             compared = comparison_rounds >= CANDIDATE_COMPARISON_ROUNDS
@@ -154,7 +159,7 @@ module Master
           if @candidate_limit && candidates.any? && comparison_rounds < CANDIDATE_COMPARISON_ROUNDS
             return Result.err("council: candidate comparison incomplete (#{comparison_rounds}/#{CANDIDATE_COMPARISON_ROUNDS})", category: :inconclusive)
           end
-          judge_context = @candidate_limit ? [context, candidate_judge_brief(candidates)].compact.join("\n\n") : context
+          judge_context = @candidate_limit ? [context, candidate_judge_brief(candidates, votes: comparison_votes)].compact.join("\n\n") : context
           append_judge_synthesis(feedback:, code:, context: judge_context, image:) if @judge_enabled
           return deadline_result(feedback) if Master::Review::LLMDispatcher::PassClock.expired?
           if @judge_enabled && feedback.none? { |entry| entry[:persona] == "Judge" }
@@ -163,6 +168,7 @@ module Master
           if @candidate_limit && @judge_enabled
             feedback.last[:candidates] = candidates
             feedback.last[:comparison_rounds] = comparison_rounds
+            feedback.last[:comparison_votes] = comparison_votes
           end
           feedback.last[:peer_rounds] = peer_rounds if @judge_enabled
 
