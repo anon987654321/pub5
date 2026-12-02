@@ -302,7 +302,7 @@ module Master
             require "digest"
             stat = File.stat(path) if File.file?(path)
             file_stamp = stat && [stat.size, stat.ino, stat.mtime.to_r]
-            ["semantic-v2", path, file_stamp, Digest::SHA256.hexdigest(code), @laws_mtime].join(":")
+            Digest::SHA256.hexdigest(["semantic-v2", path, file_stamp, Digest::SHA256.hexdigest(code), @laws_mtime].join("\0"))
           end
 
           # Disk-backed verdict cache. JSONL of {"key" => ..., "findings" => [...]}
@@ -359,7 +359,10 @@ module Master
                 "blast_radius" => finding.blast_radius,
               }
             end
-            File.open(disk_cache_path, "a") { |io| io.puts(JSON.generate({ "key" => key, "findings" => rows })) }
+            File.open(disk_cache_path, "a", 0o600) do |io|
+              io.flock(File::LOCK_EX)
+              io.puts(JSON.generate({ "key" => key, "findings" => rows }))
+            end
             (@disk_cache ||= {})[key] = rows
           rescue StandardError => e
             Master::Ground::Swallow.log(e, context: "SemanticLaw disk cache write", severity: :cosmetic, path: key)
@@ -370,7 +373,7 @@ module Master
             return {} unless File.exist?(path)
 
             require "json"
-            File.readlines(path).each_with_object({}) do |line, hash|
+            File.foreach(path).each_with_object({}) do |line, hash|
               row = JSON.parse(line)
               hash[row.fetch("key")] = row.fetch("findings")
             rescue StandardError
