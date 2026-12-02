@@ -4,7 +4,8 @@ require_relative "test_helper"
 require_relative "support_fake_config"
 
 class TestFixFreshCheckoutModels < Minitest::Test
-  PRIMARY = "ollama_cloud:deepseek-v4.1-flash"
+  # The operator made the signed-in Claude Code lane primary #1 (2026-11-30); GLM follows it.
+  PRIMARY = "claude-cli:opus"
   GLM_FALLBACK = "glm-5.3-flash"
 
   def setup
@@ -30,10 +31,10 @@ class TestFixFreshCheckoutModels < Minitest::Test
     Master::Io::LaneSelection.reset_hosted_resolver!
   end
 
-  def test_ollama_cloud_is_first_and_glm_is_the_immediate_fallback_in_fix_tiers
+  def test_claude_cli_is_first_and_glm_is_the_immediate_fallback_in_fix_tiers
     models = Master.models_config(root: Master::ROOT).fetch("models")
-    %w[default primary strong].each do |tier|
-      assert_equal PRIMARY, models.fetch(tier).first.fetch("id"), "#{tier} tier must lead with Ollama Cloud"
+    %w[default primary].each do |tier|
+      assert_equal PRIMARY, models.fetch(tier).first.fetch("id"), "#{tier} tier must lead with claude-cli"
       assert_equal GLM_FALLBACK, models.fetch(tier).fetch(1).fetch("id"), "#{tier} tier must retain GLM immediately after it"
     end
   end

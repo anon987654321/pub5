@@ -35,6 +35,16 @@ class TestLaneFailover < Minitest::Test
     @lists = %w[default primary strong].to_h { |tier| [tier, Selection.tier(tier)] }
   end
 
+  # The probe is switched off in data/models.yml until the operator rehearses it live; these
+  # tests judge the probe itself, so they hand it the same spec switched on.
+  def warm_config
+    config = Selection.config
+    ollama = config.fetch("ollama")
+    config.merge("ollama" => ollama.merge("warm_probe" => ollama.fetch("warm_probe").merge("enabled" => true)))
+  end
+
+  def warm(now) = Health.warm_probe(config: warm_config, now:)
+
   def teardown
     Master::Io::ModelSkipCache.clear!
     Quota.path = nil
@@ -160,7 +170,7 @@ class TestLaneFailover < Minitest::Test
       result = ask(agent, door, models)
       assert_equal :offline, result.category
       assert_match(/\Aoffline: no lane answers; .*ollama: unreachable/, result.message)
-      assert_match(/grok-cli: quota spent, back in 20m/, result.message)
+      assert_match(/grok-cli: quota spent, back in (?:0h)?20m/, result.message)
       assert_match(/gap: resolves alone in \d+m, checking costs minutes, a fact\z/, result.message)
       assert_kind_of Master::Gap, result.gap
       raised = assert_raises(Health::Offline) { agent.send(:raise_failure, result) }
@@ -308,9 +318,9 @@ class TestLaneFailover < Minitest::Test
   def test_warm_probe_answers_once_per_interval_and_records_the_lane
     posts = []
     Health.stub(:warm_probe_post, ->(base, model, num_predict, num_ctx) { posts << [base, model, num_predict, num_ctx]; 1.2 }) do
-      assert_equal :answered, Health.warm_probe(now: Time.utc(2026, 10, 11, 12, 0, 0))
-      assert_equal :fresh, Health.warm_probe(now: Time.utc(2026, 10, 11, 12, 5, 0)), "inside the interval the reading stands"
-      assert_equal :answered, Health.warm_probe(now: Time.utc(2026, 10, 11, 12, 20, 0)), "past the interval it probes again"
+      assert_equal :answered, warm(Time.utc(2026, 10, 11, 12, 0, 0))
+      assert_equal :fresh, warm(Time.utc(2026, 10, 11, 12, 5, 0)), "inside the interval the reading stands"
+      assert_equal :answered, warm(Time.utc(2026, 10, 11, 12, 20, 0)), "past the interval it probes again"
     end
 
     assert_equal 2, posts.size
@@ -327,7 +337,7 @@ class TestLaneFailover < Minitest::Test
   def test_a_silent_warm_model_is_dropped_for_the_run_only
     Health.instance_variable_set(:@warm_probed_at, nil)
     Health.stub(:warm_probe_post, ->(_base, _model, _num, _ctx) { nil }) do
-      assert_equal :silent, Health.warm_probe(now: Time.utc(2026, 10, 11, 12, 0, 0))
+      assert_equal :silent, warm(Time.utc(2026, 10, 11, 12, 0, 0))
     end
 
     assert Quota.run_drops.values.any? { |reason| reason.include?("warm probe") },
@@ -342,9 +352,9 @@ class TestLaneFailover < Minitest::Test
     Health.instance_variable_set(:@warm_probe_ok_at, nil)
     now = Time.utc(2026, 10, 11, 12, 0, 0)
     Health.stub(:warm_probe_post, ->(*) { nil }) do
-      assert_equal :silent, Health.warm_probe(now:)
-      assert_equal :cooldown, Health.warm_probe(now: now + 10)
-      assert_equal :silent, Health.warm_probe(now: now + 31)
+      assert_equal :silent, Health.warm_probe(config: warm_config, now:)
+      assert_equal :cooldown, warm(now + 10)
+      assert_equal :silent, warm(now + 31)
     end
   ensure
     Health.instance_variable_set(:@warm_probed_at, nil)

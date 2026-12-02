@@ -13,14 +13,16 @@ class TestLanePool < Minitest::Test
   Tail = Master::Io::PaidTail
   Quota = Master::Io::LaneQuota
 
-  OPUS = "grok-cli:opus"
+  OPUS = "claude-cli:opus"
   GROK = "grok-cli:auto"
   DEEPSEEK = "deepseek-chat"
   LOCAL = "ollama:gemma3:4b"
-  SUPER = "nvidia/nemotron-3-ultra-550b-a55b:free"
+
+  SUPER = "nvidia/nemotron-3-super-120b-a12b:free"
   LIGHTNING = "nvidia/nemotron-3.5-lightning:free"
   ULTRA = "nvidia/nemotron-3-ultra-550b-a55b:free"
   GEMMA = "google/gemma-4-31b-it:free"
+
   HAIKU = "anthropic/claude-haiku-5.5"
   LUNA = "openai/gpt-6-luna"
   PRO = "openai/gpt-6-pro"
@@ -33,11 +35,21 @@ class TestLanePool < Minitest::Test
     Quota.path = File.join(@dir, "lane_quota.yml")
     @saved_paid = ENV.delete("MASTER_PAID_TAIL")
     Tail.reset!
+
     db = @db
     Tail.define_singleton_method(:default_db) { db }
+    # data/models.yml switches the paid tail off (enabled: false, run_cap_usd: 0); these tests
+    # judge the tail itself, so they switch it on with a $5 cap.
+    live = Tail.config
+    Tail.define_singleton_method(:config) { live.merge("enabled" => true, "run_cap_usd" => 5.0) }
+    # The free-class sort reads latency this machine measured into its catalog first; the
+    # ordering tests grade the rule, not one Mac's history, so that reading is absent here.
+    Selection.define_singleton_method(:catalog_free_latency) { |_id| nil }
   end
 
   def teardown
+    Selection.singleton_class.send(:remove_method, :catalog_free_latency)
+    Tail.singleton_class.send(:remove_method, :config)
     Tail.singleton_class.send(:remove_method, :default_db)
     Tail.reset!
     Quota.path = nil
@@ -64,14 +76,21 @@ class TestLanePool < Minitest::Test
     assert_equal [LIGHTNING, ULTRA, GEMMA, SUPER], ordered, "unmeasured sits at the neutral prior, between fast and slow"
   end
 
-  def test_the_router_hands_the_pools_measured_latency_to_the_selection
+  # A pool that ranks by what it measured; the selection keeps that order as its lead.
+  def latency_pool(seconds)
     pool = Object.new
-    pool.define_singleton_method(:rank) { |ids, **| ids }
-    pool.define_singleton_method(:latency_s) { |id| { LIGHTNING => 3.0, SUPER => 170.0 }[id] }
+    pool.define_singleton_method(:rank) { |ids, **| ids.sort_by { |id| seconds.fetch(id, 0.0) } }
+    pool.define_singleton_method(:latency_s) { |id| seconds[id] }
+    pool
+  end
+
+  def test_the_router_hands_the_pools_measured_latency_to_the_selection
+    pool = latency_pool(LIGHTNING => 3.0, SUPER => 170.0)
     router = Master::CLI::Routing::ModelRouter.allocate
     router.instance_variable_set(:@rules, { "routes" => { "code_generation" => "default" }, "models" => {} })
     router.instance_variable_set(:@compute_pool, pool)
     router.instance_variable_set(:@provider_health, pool)
+    router.instance_variable_set(:@config, Struct.new(:model).new(nil))
     router.define_singleton_method(:chain_for) { |_| [SUPER, LIGHTNING, OPUS] }
     router.define_singleton_method(:reachable?) { |_| true }
     router.define_singleton_method(:recently_failed?) { |_id| false }
@@ -138,8 +157,9 @@ class TestLanePool < Minitest::Test
     mixed = [SUPER, HAIKU, LOCAL, LUNA, DEEPSEEK, OPUS]
 
     without_ollama_env do
-      assert_equal [OPUS, DEEPSEEK, HAIKU, LUNA, LOCAL, SUPER], Selection.order(mixed, cfg: models_config(ollama: true))
-      assert_equal [OPUS, DEEPSEEK, HAIKU, LUNA, SUPER], Selection.order(mixed, cfg: models_config(ollama: false))
+      # Live lanes keep the caller's order (DEEPSEEK before OPUS here); the classes still stack.
+      assert_equal [DEEPSEEK, OPUS, HAIKU, LUNA, LOCAL, SUPER], Selection.order(mixed, cfg: models_config(ollama: true))
+      assert_equal [DEEPSEEK, OPUS, HAIKU, LUNA, SUPER], Selection.order(mixed, cfg: models_config(ollama: false))
     end
     assert_equal :paid_tail, Selection.kind(HAIKU)
   end
@@ -186,7 +206,8 @@ class TestLanePool < Minitest::Test
     Selection.stub(:catalog_modalities, nil) do
       mixed = [GROK, DEEPSEEK, SUPER, GEMMA, OPUS]
       assert_equal [OPUS, GEMMA, GROK, DEEPSEEK, SUPER], Selection.order(mixed, vision: true)
-      assert_equal [OPUS, GROK, DEEPSEEK], Selection.order(mixed, vision: false).first(3)
+      # Without an image the caller's order stands: subscription status never promotes a lane.
+      assert_equal [GROK, DEEPSEEK, OPUS], Selection.order(mixed, vision: false).first(3)
     end
   end
 
@@ -254,8 +275,9 @@ class TestLanePool < Minitest::Test
     Quota.clock = -> { now }
     assert Quota.note(FLASH, "User not found.")
     report = Quota.report_for(FLASH)
-    assert_includes report, "login or credential rejected"
-    assert_includes report, "refresh this provider's CLI login or configured API credential"
+    # "User not found." through OpenRouter is OpenRouter's key being refused, and says so.
+    assert_includes report, "OpenRouter credential rejected"
+    assert_includes report, "replace OPENROUTER_API_KEY with a valid key"
   ensure
     Quota.clock = -> { Time.now.to_f }
   end
