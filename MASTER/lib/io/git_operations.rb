@@ -74,9 +74,17 @@ module Master
               git!(
                 "commit", "-m", message, "-m", trailer,
                 "--pathspec-from-file=#{pathspec_file}", "--pathspec-file-nul", confirmed:, env: index_env
-              )
+              ).tap { sync_shared_index(pathspec_file) }
             end
           end
+        end
+
+        # The commit went through a private index, so the shared one still holds the old blobs
+        # and `git status` kept naming every committed path as changed: /fix then retried those
+        # paths, git exited "nothing to commit", and the pass crashed. Only the committed paths
+        # move to HEAD; the work tree is not touched.
+        private def sync_shared_index(pathspec_file)
+          git!("reset", "-q", "HEAD", "--pathspec-from-file=#{pathspec_file}", "--pathspec-file-nul")
         end
 
         def commit_fingerprints(paths, expected_hashes: nil)

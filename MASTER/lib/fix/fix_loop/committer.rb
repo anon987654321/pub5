@@ -388,6 +388,8 @@ def stage_commit_mode?
 
           prepared = validate_paths(message, paths)
           return :blocked unless prepared
+
+          prepared = still_changed(prepared)
           return :noop if prepared.empty?
 
           head_before = @git.head
@@ -397,9 +399,8 @@ def stage_commit_mode?
             checkpoint = transaction.checkpoint!(paths)
             raise checkpoint.message if checkpoint.err?
 
-            Master::Trace::Dmesg.status(
-              "deliver0", "commit=#{@git.head} push=#{push_each? ? "ok" : "deferred"} paths=#{paths.join(", ")}"
-            )
+            delivered_status(@git.head, paths)
+
             result
           rescue StandardError => e
             committed = head_changed?(head_before)
@@ -497,40 +498,40 @@ def stage_commit_mode?
 
           delivered = validate_paths(message, paths)
           return :blocked unless delivered
+
+          delivered = still_changed(delivered)
           return :noop if delivered.none?
 
-          paths = delivered
-          return :noop unless commit_unless_already_in_head(with_finding_ids(message, findings, paths), paths)
-
-          push_commit!(paths)
-
-          record_delivery(paths, findings)
+          commit_scoped(with_finding_ids(message, findings, delivered), paths: delivered)
+          push_commit!(delivered)
+          head = @git.head
+          record_delivery(head:, paths: delivered, findings:)
+          delivered_status(head, delivered)
           Result.ok(:committed)
         rescue StandardError => e
           @bus&.publish("fix_loop:commit_error", error_class: e.class.name, error_present: true)
           raise
         end
 
-        def record_delivery(paths, findings)
+        # Validation can put a refused autofix back, and an earlier commit may already hold a path:
+        # either leaves it equal to HEAD, and committing it made git exit 1, which crashed the
+        # eleventh RAILS run's pass with every other fix still to deliver.
+        def still_changed(paths) = paths & changed_everywhere
+
+        # A committed path is no longer the run's to put back: a later abort once reverted
+        # committed autofix bytes and left the pass delivery nothing to commit.
+        def record_delivery(head:, paths:, findings:)
           AutofixGuard.settle!(paths.map { |path| File.expand_path(path, @root) })
-          promote_known_good(@git.head, paths)
-          Master::Trace::Dmesg.status(
-            "deliver0", "commit=#{@git.head} push=#{push_each? ? "ok" : "deferred"} paths=#{paths.join(", ")}"
-          )
-          RunLedger.record_verified_checkpoint(@git.head)
-          @bus&.publish("ops:commit", operation: "commit", head: @git.head, path_count: paths.size, finding_count: Array(findings).size)
+          promote_known_good(head, paths)
+          RunLedger.record_verified_checkpoint(head)
+          @bus&.publish("ops:commit", operation: "commit", head:, path_count: paths.size,
+                                      finding_count: Array(findings).size)
         end
 
-        # A path an earlier commit already took leaves nothing to commit, and git exits 1: the
-        # eleventh RAILS run crashed its pass on that, with every other fix still to deliver.
-        # Only that answer is a no-op; any other refusal still raises.
-        def commit_unless_already_in_head(message, paths)
-          commit_scoped(message, paths:)
-          true
-        rescue RuntimeError => e
-          raise unless e.message.include?("nothing to commit")
-
-          false
+        def delivered_status(head, paths)
+          push = push_each? ? "ok" : "deferred"
+          listed = paths.join(", ")
+          Master::Trace::Dmesg.status("deliver0", "commit=#{head} push=#{push} paths=#{listed}")
         end
 
         def validate_paths(message, paths)
@@ -616,9 +617,7 @@ def stage_commit_mode?
           head_after = @git.head
           transaction.delivery.record_commit!(head_after:)
           push_commit!(paths)
-          promote_known_good(head_after, paths)
-          RunLedger.record_verified_checkpoint(head_after)
-          @bus&.publish("ops:commit", operation: "commit", head: head_after, path_count: paths.size, finding_count: Array(findings).size)
+          record_delivery(head: head_after, paths:, findings:)
           Result.ok(:committed)
         end
 

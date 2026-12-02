@@ -161,6 +161,18 @@ class GitOperationsTest < Minitest::Test
     refute @git.dirty?(".")
   end
 
+  # The commit goes through a private index; a shared index left at the old blob kept naming
+  # the committed path as changed, and /fix then crashed its pass on "nothing to commit".
+  def test_a_committed_tracked_path_is_not_left_changed_in_the_shared_index
+    write("lib/tracked.rb", "TRACKED = 0\n")
+    @git.commit("tracks a file", paths: ["lib/tracked.rb"])
+    write("lib/tracked.rb", "TRACKED = 1\n")
+    @git.commit("changes the tracked file", paths: ["lib/tracked.rb"])
+
+    assert_empty @git.changed_paths
+    assert_equal "", sh("git", "diff", "--cached", "--name-only", chdir: @repo)
+  end
+
   def test_commit_refuses_a_stale_content_receipt
     write("lib/verified.rb", "VERIFIED = 1\n")
     stale = Digest::SHA256.hexdigest("VERIFIED = 0\n")
@@ -228,23 +240,27 @@ class GitOperationsTest < Minitest::Test
     assert_raises(ArgumentError) { @git.commit("absolute", paths: [File.join(@repo, "outside.rb")]) }
   end
 
-  def test_commit_uses_a_nul_pathspec_file_for_large_path_sets
-    paths = Array.new(20_000) { |i| "lib/generated/#{i.to_s.rjust(5, "0")}/#{("x" * 32)}.rb" }
-    argv = []
-    pathspecs = []
-
+  # Records each git! call's argv and the pathspec file it names, without running git.
+  def record_git_calls(argv, pathspecs)
     @git.define_singleton_method(:git!) do |*args, **kwargs|
       argv << [args, kwargs]
       argument = args.find { |value| value.start_with?("--pathspec-from-file=") }
       pathspecs << File.binread(argument.delete_prefix("--pathspec-from-file=")) if argument
       ""
     end
+  end
+
+  def test_commit_uses_a_nul_pathspec_file_for_large_path_sets
+    paths = Array.new(20_000) { |i| "lib/generated/#{i.to_s.rjust(5, "0")}/#{("x" * 32)}.rb" }
+    argv = []
+    pathspecs = []
+    record_git_calls(argv, pathspecs)
 
     @git.commit("bulk change", paths:)
 
-    assert_equal %w[read-tree add commit], argv.map { |args, _kwargs| args.first }
+    assert_equal %w[read-tree add commit reset], argv.map { |args, _kwargs| args.first }
     literal_paths = paths.map { |path| ":(literal)#{path}" }
-    assert_equal [literal_paths, literal_paths], pathspecs.map { |data| data.split("\0").reject(&:empty?) }
+    assert_equal [literal_paths] * 3, pathspecs.map { |data| data.split("\0").reject(&:empty?) }
     refute argv.flat_map(&:first).any? { |arg| paths.include?(arg) }, "large path sets must not become argv entries"
   end
 
@@ -441,8 +457,10 @@ class GitOperationsTest < Minitest::Test
     @git.commit("Mention the secret plan", paths: ["notes/private-name.md"])
 
     tools = @bus.events.map { |event, payload| [event, payload[:tool], payload[:status]] }
-    assert_equal [["tool:execution:before", "git_add", nil], ["tool:execution:after", "git_add", "success"],
-                  ["tool:execution:before", "git_commit", nil], ["tool:execution:after", "git_commit", "success"]], tools
+    assert_equal [["tool:execution:before", "git_read-tree", nil], ["tool:execution:after", "git_read-tree", "success"],
+                  ["tool:execution:before", "git_add", nil], ["tool:execution:after", "git_add", "success"],
+                  ["tool:execution:before", "git_commit", nil], ["tool:execution:after", "git_commit", "success"],
+                  ["tool:execution:before", "git_reset", nil], ["tool:execution:after", "git_reset", "success"]], tools
     refute_match(/secret plan|private-name/, @bus.events.inspect)
   end
 

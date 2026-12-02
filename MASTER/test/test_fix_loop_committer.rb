@@ -23,13 +23,13 @@ class TestFixLoopCommitter < Minitest::Test
     end
   end
 
-  # changed_paths answers the baseline first, then the tree after the pass.
+  # changed_paths answers the baseline first, then the tree after the pass, then any later answers.
   class FakeGit
     attr_reader :commits, :pushes
     attr_writer :ahead
 
-    def initialize(before, after)
-      @answers = [before, after]
+    def initialize(before, after, *later)
+      @answers = [before, after, *later]
       @commits = []
       @pushes = 0
       @ahead = 0
@@ -114,9 +114,11 @@ class TestFixLoopCommitter < Minitest::Test
     refute blocked?(bus)
   end
 
-  def test_a_path_an_earlier_commit_already_took_is_a_noop_not_a_crash
+  # Validation can put a path back to HEAD, or an earlier commit may already hold it; committing
+  # it anyway made git exit "nothing to commit" and crashed the eleventh RAILS run's pass.
+  def test_a_path_equal_to_head_by_delivery_is_a_noop_not_a_crash
     write_file("lib/ok.rb", "FOO = 1\n")
-    git = FakeGit.new([], ["lib/ok.rb"])
+    git = FakeGit.new([], ["lib/ok.rb"], [])
     git.define_singleton_method(:commit) { |*, **| raise "git commit failed: nothing to commit, working tree clean" }
 
     assert_equal :noop, run_committer(git, FakeBus.new, OK_MESSAGE)
