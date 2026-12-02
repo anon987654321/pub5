@@ -69,6 +69,15 @@ class TestCouncilHarvest < Minitest::Test
     end
   end
 
+  def test_judge_cannot_keep_a_candidate_rejected_by_the_specialists
+    value, prompts = run_critique(peer_verdict: "REJECT")
+
+    assert_equal :inconclusive, value[:status]
+    assert_empty value[:cherry_picks]
+    assert_match(/without two supporting specialists: 1/, value[:reason])
+    assert prompts.any? { |prompt| prompt.include?("Last complete comparison") && prompt.include?("REJECT") }
+  end
+
   def test_judge_must_report_every_kept_repair
     value, = run_critique(selection: :omit)
 
@@ -115,11 +124,11 @@ class TestCouncilHarvest < Minitest::Test
 
   private
 
-  def run_critique(count: 10, verdict: "KEEP", selection: :first, compare: true, expect_error: false)
+  def run_critique(count: 10, verdict: "KEEP", selection: :first, compare: true, peer_verdict: "KEEP", expect_error: false)
     findings = example_repairs(count)
     prompts = Queue.new
     agent = local_critique_agent(prompts) do |prompt|
-      critique_answer(prompt, findings, scenario: { verdict:, selection:, compare: })
+      critique_answer(prompt, findings, scenario: { verdict:, selection:, compare:, peer_verdict: })
     end
     critique = Master::Review::Council::Critique
     result = Master::Fix::UserSimulation.stub(:candidate_count, 10) do
@@ -158,7 +167,7 @@ class TestCouncilHarvest < Minitest::Test
   end
 
   def critique_answer(prompt, findings, scenario:)
-    verdict, selection, compare = scenario.values_at(:verdict, :selection, :compare)
+    verdict, selection, compare, peer_verdict = scenario.values_at(:verdict, :selection, :compare, :peer_verdict)
     answer = JSON.parse(CouncilAnswer.json)
     answer["position"] = "mixed" if prompt.match?(/"prior_findings"\s*:\s*\[/)
     if prompt.include?(%q{"role": "judge"})
@@ -167,7 +176,7 @@ class TestCouncilHarvest < Minitest::Test
       answer["findings"] = findings
       if compare && prompt.include?("The candidate set is closed")
         answer["position_evidence"] = candidate_evidence(findings) do
-          "KEEP: inspect the source boundary; reject if the contract changes"
+          "#{peer_verdict}: inspect the source boundary; reject if the contract changes"
         end
       end
     end
