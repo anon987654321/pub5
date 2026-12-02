@@ -18,8 +18,12 @@ module Master
         envelope = payload[:outcome_receipt] || payload["outcome_receipt"]
         return unless envelope.is_a?(Hash)
 
+        source = (envelope[:source] || envelope["source"]).to_s
+        return unless source.match?(%r{\A\.master/receipts/convergence-[A-Za-z0-9-]+\.json\z})
+        return unless (payload[:run_id] || payload["run_id"]).to_s.strip != ""
+
         receipt = OutcomeModel.validate_evidence!(
-          { source: (envelope[:source] || envelope["source"]).to_s,
+          { source:,
             sha256: (envelope[:sha256] || envelope["sha256"]).to_s },
           root: @repo_root,
         )
@@ -34,7 +38,8 @@ module Master
 
         record_task_result(
           context: "target=#{target}", action: "/fix", outcome: fix_outcome_for(state),
-          evidence: receipt, predicted_probability: recorded_prior(details["outcome_prior"], target)
+          evidence: receipt, predicted_probability: recorded_prior(details["outcome_prior"], target),
+          capability: "code_repair"
         )
       rescue StandardError => e
         Ground::Swallow.log(e, context: "cognition.fix_outcome", event_bus: @bus)
