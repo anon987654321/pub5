@@ -820,3 +820,16 @@ Full Rails test suite, CSS compilation and rendered acceptance NOT_RUN:
 local git ls-remote failed GitHub DNS resolution; Sass unavailable.
 Historical snapshots preserved; shared-010 remains open for rendered proof.
 No production operation or external model call.
+
+2026-12-02: MASTER transition-supervision sweep: the external heartbeat
+observer now rejects expired receipts and changed process-start identities;
+delayed receipts retain their original liveness and phase ages. The wrapper
+reconciles a reaped child's matching lifecycle journal before releasing the
+mission lease. An interrupted phase is terminalized as crashed, retaining
+the active pass transaction for resume. Reconciliation checks dead PID,
+scope and claim time, and is idempotent. Regression cases authored.
+Commits `b82bc24`, `8f41896`, `8441b5d`, `b080770`, `9721a32`; five
+changed files read back. Local Ruby 3.3.8 transcribed heartbeat class smoke:
+2 tests, 8 assertions, zero failures/errors. Full journal/mission/transaction
+recovery and end-to-end stalled preflight NOT_RUN; git ls-remote still
+fails GitHub DNS resolution. No TODO checkbox closed or production operation.
