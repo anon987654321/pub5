@@ -694,6 +694,8 @@ module Master
             record_visual_custody(path, old_src, new_src, custody, status: "PASS")
           end
 
+          return :stale unless File.file?(path) && File.read(path, encoding: "UTF-8") == new_src
+
           @committer&.attest_written!(path)
           @applied_write = RefusedRepair::Write.new(path:, before: old_src, after: new_src)
           @bus&.publish("repair_loop:fix_applied", law: @law.id, file: path)
