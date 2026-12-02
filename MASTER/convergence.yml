@@ -703,7 +703,7 @@ workstreams:
     state: partial
     title: Give a reader with no follows an honest, city-popular Following feed
     implementation: RAILS/brgen/lib/brgen/home_feed.rb; RAILS/brgen/app/controllers/home_controller.rb; RAILS/brgen/app/views/home/index.html.erb
-    proof: RAILS/brgen/test/lib/home_feed_test.rb; RAILS/brgen/test/controllers/home_controller_test.rb (authored; NOT_RUN)
+    proof: RAILS/brgen/test/lib/home_feed_test.rb; RAILS/brgen/test/controllers/home_controller_test.rb (authored; NOT_RUN; includes blocked-author and removed-post fallback checks and blocked-author pagination parity)
     agent_task:
       tree: RAILS
       kind: mechanical
