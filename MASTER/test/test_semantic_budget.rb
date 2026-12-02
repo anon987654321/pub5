@@ -307,7 +307,7 @@ class TestSemanticDiskCache < Minitest::Test
       with_source("value = 1\n") do |path|
         code = File.read(path)
         agent, calls = agent_that_counts(
-          "scan_semantic_violations" => "#{one_law_id}:3:a cached breach",
+          "scan_semantic_violations" => "#{one_law_id}:1:a cached breach",
           "scan_semantic_opportunities" => "NONE",
         )
         findings = semantic_law_class.new(agent:).check(code, path:)
@@ -317,7 +317,7 @@ class TestSemanticDiskCache < Minitest::Test
         again = semantic_law_class.new(agent: agent_that_refuses).check(code, path:)
         assert_equal 1, again.size, "the cached verdict must survive the process restart"
         assert_equal one_law_id, again.first.law.to_s
-        assert_equal 3, again.first.line
+        assert_equal 1, again.first.line
         assert_equal 0, calls.call - 2, "a warm disk cache must not call the model"
       end
     end
