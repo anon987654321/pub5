@@ -216,13 +216,17 @@ class TestEventBus < Minitest::Test
     evidence = Master::Trace::Log::Evidence.new(root: @dir)
     directory = File.join(@dir, "runtime", "events")
     FileUtils.mkdir_p(directory)
-    File.write(File.join(directory, "evidence.jsonl"), "{corrupt receipt\\n")
+    path = File.join(directory, "evidence.jsonl")
+    File.open(path, "w", 0o600) { |file| file.write("{corrupt receipt\n") }
     bus = Master::Trace::EventBus.new(
       event_log: Master::Trace::Log::Event.new(root: @dir),
       evidence_log: evidence,
     )
 
     assert_raises(JSON::ParserError) { bus.effect_history }
+    File.chmod(0o644, path)
+    error = assert_raises(ArgumentError) { bus.effect_history }
+    assert_includes error.message, "permissions are not private"
   end
 
   def test_publish_required_persists_before_dispatching_subscribers
