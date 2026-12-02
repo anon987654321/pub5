@@ -14,10 +14,7 @@ class HomeInfiniteScrollReflex < Shared::InfiniteScrollReflex
     scope = scope.includes(:user, :community, :votes)
     scope = scope.where(neighborhood_id: element.dataset["neighborhood-id"]) if element.dataset["neighborhood-id"].present?
     scope = scope.with_attached_image.with_attached_images
-    return scope unless element.dataset["q"].present?
-
-    term = "%#{ActiveRecord::Base.sanitize_sql_like(element.dataset["q"])}%"
-    scope.where("title LIKE ? OR content LIKE ?", term, term)
+    Shared::LiveSearch.call(scope, query: element.dataset["q"], columns: %w[title content])
   end
 
   # The in-feed unit, on appended pages too. Commercial slots remain every two
