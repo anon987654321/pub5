@@ -5,6 +5,7 @@ require "json"
 require_relative "../cognition/intelligence"
 require_relative "../cognition/state"
 require_relative "../cognition/self_model"
+require_relative "../cognition/outcome_model"
 
 module Master
   module Fix
@@ -435,18 +436,27 @@ module Master
         :consensus
       end
 
-      # Only a structurally valid, restored state with enough labelled outcomes
-      # may change council strategy. Missing, corrupt, or sparse history is not a
-      # negative or positive signal; the established default remains in force.
-      def measured_repair_strategy
-        path = File.join(@cognition_root, Master::Cognition::State::PATH)
-        state = Master::Cognition::State.load(path)
-        return unless state.load_status == "restored"
+      # Bind the target's receipt-backed prior once per attempt. Raw event
+      # counters and unrelated targets cannot alter review depth.
+      def outcome_prior=(prediction)
+        @outcome_prior = nil
+        return unless prediction.is_a?(Hash) && prediction[:status] == :learned
 
-        assessment = Master::Cognition::SelfModel.new.decision_posture(state.self_model, capability: "code_repair")
-        assessment[:strategy] if assessment[:posture] == :measured
-      rescue StandardError
-        nil
+        successes, failures, samples = prediction.values_at(:successes, :failures, :samples)
+        return unless [successes, failures, samples].all? { |n| n.is_a?(Integer) && n >= 0 }
+        return unless samples >= Master::Cognition::OutcomeModel::MIN_SAMPLES && successes + failures == samples
+
+        @outcome_prior = prediction.slice(:successes, :failures, :samples).freeze
+      end
+
+      def measured_repair_strategy
+        return unless @outcome_prior
+
+        accuracy = @outcome_prior.fetch(:successes).to_f / @outcome_prior.fetch(:samples)
+        return :adversarial if accuracy < Master::Cognition::SelfModel::ADVERSARIAL_ACCURACY_THRESHOLD
+        return :ensemble if accuracy < Master::Cognition::SelfModel::ENSEMBLE_ACCURACY_THRESHOLD
+
+        :consensus
       end
 
       def remember_reasoning(pass:, findings:, files:, progressed:, top:)
