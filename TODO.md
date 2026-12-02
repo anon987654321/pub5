@@ -64,7 +64,7 @@ Owner: [MASTER/convergence.yml](MASTER/convergence.yml).
 
 - [ ] `ops_alert_channel` — Heartbeat FAILs leave the box through one operator-owned relay with an allowlisted endpoint and a secret held outside the tree, instead of relying on the operator looking
 
-### partial (43)
+### partial (42)
 
 - [ ] `studio_provenance` — Media provenance through every generation stage
 - [ ] `security_capability_graph` — Capability ownership and least-privilege graph
@@ -93,7 +93,7 @@ Owner: [MASTER/convergence.yml](MASTER/convergence.yml).
 - [ ] `free_compute_design_of_record` — Provider and model configuration own the available routing and quota defaults; live provider reachability and commercial limits remain measurement-dependent
 - [x] `inconclusive_aging` — An INCONCLUSIVE that outlives its operation's review window reopens as FAIL carrying the receipt that first dated it, so tri-state evidence cannot settle into permanent amber
 - [ ] `constitution_self_budget` — The constitution measures itself: laws.yml carries a line ceiling under the same only-ratchets-down contract the scan budgets charge the code
-- [ ] `documentation_completeness` — A public contract is paired with its exact reader-facing document, and the delivery gate requires both paths in the same commit
+- [x] `documentation_completeness` — A public contract is paired with its exact reader-facing document, and the delivery gate requires both paths in the same commit
 - [ ] `conversation_quality_replay` — Representative conversations are replayed for answer-first behavior, continuity and interruption quality
 - [ ] `generated_asset_freshness` — Generated tokens, CSS, face runtime and agent-contract pointers agree with their existing source owners
 - [ ] `fix_interruption_restart` — Interruption, rollback, durable Mission resumption and orphan receipt recovery survive process restart
@@ -950,3 +950,10 @@ Canonical `inconclusive_aging` accepted in `970b21a`; checked here.
 Constitutional budget failed (7087 lines against 6542; 545 over).
 Rails integration/browser proof, full suites and device/provider seams
 remain open. Ephemeral sandbox is not a durable replacement for the Mac.
+
+2026-12-02: Documentation completeness accepted after actual pinned-bundle
+repository proof at `a7a688219c55`: test_task_contract (74 tests, 262
+assertions), test_fix_plan_evidence (15 tests, 70 assertions), and
+test_fix_loop_committer (46 tests, 131 assertions); zero failures,
+errors or skips. Canonical workstream accepted in `4d32147`.
+JSON binary-string encoding deprecation warnings remain for a future sweep.
