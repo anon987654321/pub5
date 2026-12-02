@@ -22,7 +22,8 @@
              reflex: "PostsInfiniteScrollReflex#load_more",
              sentinel_id: "posts-sentinel",
              sort: params[:sort],
-             q: params[:q] %>
+             q: live_search_query %>
+  <noscript><%= render "shared/pager", pagy: @pagy %></noscript>
 <% else %>
   <% if params[:sort] == "following" && live_search_query.blank? %>
     <%# An empty following lane is a different fact from an empty city: the
