@@ -2420,6 +2420,8 @@ end
     pick = "dummy.yml:1 — other.yml line 23 duplicates this — reuse the existing declaration"
 
     assert_equal [file, 1], round.send(:anchor_for, pick, [file, other])
+    wrong = "RAILS/dummy.yml:1 — duplicate declaration — simplify it"
+    assert_equal [nil, nil], round.send(:anchor_for, wrong, [file, other])
   end
 
   def test_structured_council_picks_preserve_distinct_biz_line_anchors
