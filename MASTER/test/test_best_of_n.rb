@@ -552,6 +552,48 @@ class TestUserSimulation < Minitest::Test
     end
   end
 
+  def test_budget_admits_affordable_prefix_and_never_touches_deferred_candidates
+    Dir.mktmpdir("master-user-simulation") do |root|
+      path, = fixture_tree(root, "safe\n")
+      writes = []
+      simulation = UserSimulation.new(root:, campaign_path: CAMPAIGN,
+        runner: ->(_) { { state: :pass, signature: "pass" } },
+        deadline: Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10)
+      simulation.stub(:candidate_trial_capacity, 1) do
+        simulation.stub(:timeout_for_next_test, 5) do
+          rows = simulation.evaluate_candidates(path:, original: "safe\n", candidates: %W[first\n second\n],
+            writer: ->(target, source) { writes << source; File.write(target, source) })
+          assert_equal %i[pass blocked], rows.map { |row| row.fetch(:status) }
+          assert_match(/remaining candidates/, rows.last.fetch(:reason))
+        end
+      end
+      assert_equal ["first\n", "safe\n"], writes
+      assert_equal "safe\n", File.read(path)
+    end
+  end
+
+  def test_trial_capacity_reserves_a_complete_baseline_and_final_verification
+    simulation = UserSimulation.new
+    now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    simulation.instance_variable_set(:@deadline, now + UserSimulation::POST_SIMULATION_RESERVE_S + 25)
+    assert_equal 1, simulation.send(:candidate_trial_capacity, 10, 2)
+    simulation.instance_variable_set(:@deadline, now + UserSimulation::POST_SIMULATION_RESERVE_S + 5)
+    assert_equal 0, simulation.send(:candidate_trial_capacity, 10, 2)
+  end
+
+  def test_blocked_baseline_never_mutates_candidate_source
+    Dir.mktmpdir("master-user-simulation") do |root|
+      path, = fixture_tree(root, "safe\n")
+      simulation = UserSimulation.new(root:, campaign_path: CAMPAIGN,
+        runner: ->(_) { { state: :blocked, signature: "toolchain-missing" } })
+      rows = simulation.evaluate_candidates(path:, original: "safe\n", candidates: ["fixed\n"],
+        writer: ->(*) { flunk "unavailable baseline must not write" })
+      assert_equal :blocked, rows.first.fetch(:status)
+      assert_match(/baseline tests did not establish a verdict/, rows.first.fetch(:reason))
+      assert_equal "safe\n", File.read(path)
+    end
+  end
+
   def test_insufficient_file_budget_blocks_before_touching_source
     Dir.mktmpdir("master-user-simulation") do |root|
       path, = fixture_tree(root, "safe\n")
