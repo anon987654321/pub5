@@ -625,7 +625,18 @@ when "fix"
   # the newest run's detailed NDJSON evidence instead. The main checkout is
   # searched too, because a /fix child writes its transcript there and not in its worktree.
   sub = ARGV.shift
-  die("fix", "usage, bin/operator fix status [--trees=A,B] [--detail|--json] | fix tail [--tail[=N]] [--transcript] [--once]", 64) unless %w[tail status].include?(sub)
+  usage = "usage, bin/operator fix status [--trees=A,B] [--detail|--json] | fix tail [--tail[=N]] [--transcript] " \
+          "[--once] | fix abandon REASON"
+  die("fix", usage, 64) unless %w[tail status abandon].include?(sub)
+  if sub == "abandon"
+    # The one write here: closes a resumable run that cannot resume, so the next /fix starts fresh.
+    reason = ARGV.join(" ").strip
+    die("fix", "abandon needs a reason, e.g. bin/operator fix abandon recovery manifest missing", 64) if reason.empty?
+    require "fix/kernel"
+    closed = Master::Fix::Kernel::LifecycleJournal.new(root: File.join(ROOT, "MASTER")).abandon!(reason:)
+    puts(closed ? "fix0: abandoned run #{closed}; the next /fix starts fresh" : "fix0: no resumable run to abandon")
+    exit 0
+  end
   following = sub == "tail" || ARGV.any? { |arg| arg == "--transcript" || arg.start_with?("--tail") }
   if following
     require "operator/fix_tail"

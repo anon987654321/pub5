@@ -152,6 +152,24 @@ module Master
           end
         end
 
+        # Closes the newest resumable run as interrupted, so the next /fix starts fresh instead of
+        # resuming it. A run left delivery_failed with its recovery manifest gone could not be
+        # resumed or replaced, and clearing it meant editing this file by hand. A run whose
+        # process is alive is refused. Returns the closed run's id, or nil when none was open.
+        def abandon!(reason:)
+          with_lock do
+            journal = load
+            stranded = journal["runs"].reverse.find { |row| RESUMABLE_STATES.include?(row["state"].to_s) }
+            next unless stranded
+            pid = stranded["pid"]
+            raise "fix run #{stranded['id']} is still running as pid #{pid}" if process_alive?(pid)
+
+            close_abandoned!(stranded, reason)
+            persist(journal, run_id: stranded["id"])
+            stranded["id"]
+          end
+        end
+
         private
 
         def interrupt_active_phase!(run)
@@ -2177,6 +2195,15 @@ module Master
         end
 
         private
+
+        def close_abandoned!(run, reason)
+          previous = run["state"]
+          interrupt_active_phase!(run)
+          run["state"] = "interrupted"
+          run["message"] = "abandoned from #{previous} by the operator: #{reason}"
+          run["finished_at"] = Time.now.utc.iso8601
+          emit("fix:interrupted", run_id: run["id"], target: run["target"], previous_state: previous)
+        end
 
         # A resumable run on another target whose process is gone would block
         # every other target until someone reran exactly that one: a MASTER/tools run
