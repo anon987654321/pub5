@@ -125,12 +125,18 @@ module Master
 
       # The write path for outcome learning. Evidence must identify an artifact
       # and its SHA-256; raw event payloads are not accepted as verified outcomes.
-      def record_task_result(context:, action:, outcome:, evidence:, predicted_probability: nil)
+      def record_task_result(context:, action:, outcome:, evidence:, predicted_probability: nil, capability: nil)
         receipt = OutcomeModel.validate_evidence!(evidence, root: @repo_root)
         @mutex.synchronize do
+          duplicate = @outcome_model.duplicate?(@state.outcomes, context:, action:, outcome:, evidence: receipt)
           prediction = @outcome_model.observe!(
             @state.outcomes, context:, action:, outcome:, evidence: receipt, predicted_probability:
           )
+          if capability && !duplicate && %w[success failure].include?(outcome.to_s)
+            @self_model.update!(@state.self_model, event: "fix_loop:verified_outcome",
+              payload: { capability:, ok: outcome.to_s == "success", predicted_confidence: predicted_probability },
+              salience: 0.0)
+          end
           @dirty = true
           persist!
           prediction
