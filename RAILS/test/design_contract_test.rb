@@ -289,8 +289,15 @@ def test_brgen_old_dialect_outranks_the_social_stack
     refute_includes stack, "$legacy-small"
     assert_includes buttons, ".sortable-keyboard-controls > .button"
     assert_includes buttons, "min-height: var(--tap-min)"
+    assert_includes buttons, "min-width: var(--tap-min)"
 
-    sources = Dir.glob(File.join(ROOT, "{__shared,amber,brgen,bsdports}", "{app,engines,vendor/javascript}", "**", "*.{erb,js,rb,scss}"))
+    roots = Dir.children(ROOT).map { |name| File.join(ROOT, name) }
+               .select { |path| File.directory?(File.join(path, "app")) }
+    sources = roots.flat_map do |root|
+      Dir.glob(File.join(root, "{app,engines,frontend,vendor/javascript}", "**", "*.{erb,html,js,rb,scss,css}"))
+    end.uniq
+    assert_operator sources.size, :>, 0, "button sizing inventory must not be empty"
+    assert_includes sources, File.join(SHARED, "frontend", "feed_compose_controller.js")
     offenders = sources.select do |path|
       File.read(path, encoding: "UTF-8").each_line.any? do |line|
         !line.lstrip.start_with?("//", "#", "<%#", "/*", "*") && line.include?("button-small")
