@@ -54,6 +54,35 @@ class Brgen::HomeFeedTest < ActiveSupport::TestCase
     assert_not Brgen::HomeFeed.following_cold_start?(feed: "communities", authenticated: true, user: @reader)
   end
 
+  test "the cold-start feed excludes blocked authors and removed posts" do
+    blocked = create_post(@other, "Blocked post")
+    removed = create_post(@followed, "Removed post")
+    visible = create_post(@reader, "Visible post")
+    @reader.block!(@other)
+    removed.update_column(:removed_at, Time.current)
+
+    ids = Brgen::HomeFeed.scope(feed: "following", authenticated: true, user: @reader).pluck(:id)
+
+    assert_includes ids, visible.id
+    refute_includes ids, blocked.id
+    refute_includes ids, removed.id
+  end
+
+  test "infinite scroll preserves the first page's author blocks" do
+    blocked = create_post(@other, "Blocked post")
+    visible = create_post(@followed, "Visible post")
+    @reader.block!(@other)
+
+    Current.set(user: @reader) do
+      reflex = PostsInfiniteScrollReflex.allocate
+      reflex.define_singleton_method(:element) { Struct.new(:dataset).new({ "sort" => "fresh" }) }
+      ids = reflex.send(:scope).pluck(:id)
+
+      assert_includes ids, visible.id
+      refute_includes ids, blocked.id
+    end
+  end
+
   private
 
   def make_user(name)
