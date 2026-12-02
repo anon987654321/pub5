@@ -76,6 +76,15 @@ module Master
           @file_processor.call(path:, depth:, laws: law_set)
         end
 
+        # Confirmation is a new measurement, not a replay of the first verdict.
+        def scan_fresh(path)
+          previous = Fiber[:master_fresh_semantic]
+          Fiber[:master_fresh_semantic] = true
+          scan(path)
+        ensure
+          Fiber[:master_fresh_semantic] = previous
+        end
+
         def scan_dir(dir, depth: :deep, glob: SCAN_GLOB, stream: false, autofix: false, autofix_root: nil, laws: nil)
           validate_depth!(depth)
           paths = Dir.glob(File.join(dir, glob)).select { |path| scannable_path?(path, dir) }
