@@ -434,6 +434,14 @@ class TestSemanticFingerprintAgreement < Minitest::Test
     end
   end
 
+  def test_same_shape_source_changes_invalidate_fingerprint
+    fingerprint = Master::Review::Scan::SemanticFingerprint
+    assert_equal fingerprint.for("x = 1\n"), fingerprint.for("x = 1\n")
+    refute_equal fingerprint.for("x = 1\n"), fingerprint.for("x = 2\n")
+    refute_equal fingerprint.for("x > 1\n"), fingerprint.for("x < 1\n")
+    refute_equal fingerprint.for("x = 1\n"), fingerprint.for("x = 1\r\n")
+  end
+
   def test_differs_when_code_actually_changes
     before = Master::Review::Scan::SemanticFingerprint.for(SAMPLE)
     after = Master::Review::Scan::SemanticFingerprint.for(SAMPLE + "\n# a new line\n")
