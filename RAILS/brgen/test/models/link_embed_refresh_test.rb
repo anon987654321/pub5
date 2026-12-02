@@ -62,8 +62,10 @@ class LinkEmbedRefreshTest < ActiveSupport::TestCase
     post = resolved_post("https://youtu.be/d_HlPboLRL8", recorded("youtube"))
 
     travel 10.days do
-      Shared::LinkEmbedRefreshJob.perform_now("Post")
-      assert_no_enqueued_jobs(only: Shared::LinkEmbedJob)
+      Shared::LinkEmbed.stub(:thumbnail_cached?, true) do
+        Shared::LinkEmbedRefreshJob.perform_now("Post")
+        assert_no_enqueued_jobs(only: Shared::LinkEmbedJob)
+      end
     end
 
     travel 31.days do
@@ -77,6 +79,28 @@ class LinkEmbedRefreshTest < ActiveSupport::TestCase
       assert_equal "AURORA - Runaway", record.title
       refute record.stale?, "the retry moves to a month from now"
     end
+  end
+
+  test "a lost pending job is recovered by the daily refresh" do
+    post = Post.create!(user: @author, title: "Kveldsmusikk", content: "https://youtu.be/d_HlPboLRL8")
+    assert post.reload.link_embed_record.pending?
+    clear_enqueued_jobs
+
+    travel 2.hours do
+      Shared::LinkEmbedRefreshJob.perform_now("Post")
+      assert_no_enqueued_jobs(only: Shared::LinkEmbedJob)
+    end
+
+    travel 25.hours do
+      Shared::LinkEmbed.stub(:fetch_oembed, ->(_uri) { recorded("youtube") }) do
+        Shared::LinkEmbedRefreshJob.perform_now("Post")
+        assert_enqueued_jobs 1, only: Shared::LinkEmbedJob
+        perform_embed_jobs
+      end
+    end
+
+    assert post.reload.link_embed_record.ok?
+    assert_nil post.link_embed_record.pending_since
   end
 
   test "both apps schedule the refresh" do
