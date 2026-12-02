@@ -222,6 +222,18 @@ class FediverseSsrfTest < Minitest::Test
     end
   end
 
+  def test_total_deadline_interrupts_dns_before_connecting
+    resolver = ->(*) { sleep 1; [] }
+    Addrinfo.stub(:getaddrinfo, resolver) do
+      with_stubbed_request(->(*) { flunk "expired DNS deadline must not connect" }) do
+        error = assert_raises(Shared::OutboundHttp::DeadlineExceeded) do
+          Shared::OutboundHttp.request(URI("https://rebind.test/actor"), total_timeout: 0.01)
+        end
+        assert_match(/total deadline/, error.message)
+      end
+    end
+  end
+
   def test_total_deadline_rejects_values_above_the_global_cap_before_dns
     resolved = false
     resolver = ->(_host) { resolved = true; ["93.184.216.34"] }
