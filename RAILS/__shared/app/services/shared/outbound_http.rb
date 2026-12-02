@@ -97,6 +97,8 @@ module Shared
       Timeout.timeout(DNS_TIMEOUT_S) do
         Addrinfo.getaddrinfo(host, nil, nil, :STREAM).map(&:ip_address).uniq
       end
+    rescue DeadlineExceeded
+      raise
     rescue SocketError, SystemCallError, Timeout::Error
       []
     end
@@ -185,14 +187,15 @@ module Shared
 
       klass = REQUEST_CLASSES[method.to_s.downcase.to_sym] ||
               raise(ArgumentError, "unsupported outbound HTTP method: #{method.inspect}")
-      address = public_address!(uri.hostname)
-      http = pinned_connection(uri, address, open_timeout:, read_timeout:, write_timeout:)
-      request = klass.new(uri.request_uri)
-      headers.each { |key, value| request[key] = value }
-      request.body = body if body
-
       response = nil
+      http = nil
       Timeout.timeout(total, DeadlineExceeded, "outbound request exceeded its #{total}s total deadline") do
+        address = public_address!(uri.hostname)
+        http = pinned_connection(uri, address, open_timeout:, read_timeout:, write_timeout:)
+        request = klass.new(uri.request_uri)
+        headers.each { |key, value| request[key] = value }
+        request.body = body if body
+
         returned = http.request(request) do |incoming|
           response = incoming
           declared = incoming["content-length"].to_s
