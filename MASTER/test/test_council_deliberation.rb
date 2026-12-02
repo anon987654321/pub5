@@ -87,6 +87,28 @@ class TestCouncilDeliberation < Minitest::Test
     end
   end
 
+  def test_candidate_deduplication_preserves_conflicting_mechanisms
+    cherry = Master::Review::Council::Critique::CherryPick
+    pairs = [
+      ["Allow access to the existing private cache on each read", "Deny access to the existing private cache on each read"],
+      ["Set the existing retry deadline to 30 seconds for every request", "Set the existing retry deadline to 60 seconds for every request"],
+      ["Keep the existing guard active if count >= limit", "Keep the existing guard active if count <= limit"],
+      ["Move validation before mutation in the existing write path", "Move mutation before validation in the existing write path"],
+      ["Use the existing cache when the record is ready", "Use the existing cache when the record is not ready"],
+      ["Reuse the existing registry with `Store` as the source", "Reuse the existing registry with `store` as the source"]
+    ]
+    pairs.each do |first, second|
+      refute cherry.near_duplicate?(first, second), "#{first.inspect} versus #{second.inspect}"
+      assert_equal [first, second], cherry.materially_distinct([first, second, first])
+    end
+    assert cherry.near_duplicate?("reuse the existing registry to resolve the current route", "reuse the existing registry to resolve the current route again")
+
+    findings = %w[MASTER/lib/Foo.rb MASTER/lib/foo.rb].map do |location|
+      { "location" => location, "claim" => "duplicate logic", "proposed_repair" => "reuse the registry" }
+    end
+    assert_equal findings, cherry.distinct_findings(findings)
+  end
+
   def test_conflicting_candidate_votes_do_not_count_as_comparison_coverage
     deliberation = Master::Review::Council::Deliberation.allocate
     vote = ->(verdict) { { "location" => "candidate 1", "evidence" => verdict } }
