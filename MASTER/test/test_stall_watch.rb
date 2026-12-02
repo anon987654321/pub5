@@ -80,6 +80,53 @@ class TestStallWatch < Minitest::Test
     end
   end
 
+  def test_delayed_receipts_do_not_renew_the_full_liveness_window
+    Dir.mktmpdir do |dir|
+      now = 0.0
+      wall = 1000.0
+      path = File.join(dir, "pulse.json")
+      observer = Operator::StallWatch::Heartbeat.new(
+        pid: 42, target: "RAILS", root: dir, started_at: wall,
+        clock: -> { now }, wall: -> { wall + now }, limit: 10
+      )
+      pulse = { pid: 42, host: Socket.gethostname, target: "RAILS", started_at: wall }
+
+      now = 12.0
+      File.write(path, JSON.generate(pulse.merge(updated_at: wall + 1)))
+      observer.observe(path)
+      assert_match(/transition_missing/, observer.failure)
+
+      File.write(path, JSON.generate(pulse.merge(updated_at: wall + 5)))
+      observer.observe(path)
+      assert_nil observer.failure
+      now = 15.0
+      assert_equal "heartbeat stopped advancing", observer.failure
+
+      File.write(path, JSON.generate(pulse.merge(started_at: wall + 14, updated_at: wall + 15)))
+      observer.observe(path)
+      assert_equal "heartbeat stopped advancing", observer.failure
+    end
+  end
+
+  def test_delayed_phase_receipt_preserves_the_actual_phase_deadline
+    Dir.mktmpdir do |dir|
+      now = 8.0
+      wall = 1000.0
+      path = File.join(dir, "pulse.json")
+      observer = Operator::StallWatch::Heartbeat.new(
+        pid: 42, target: "RAILS", root: dir, started_at: wall,
+        clock: -> { now }, wall: -> { wall + now }, limit: 10, phase_limit: 9
+      )
+      pulse = { pid: 42, host: Socket.gethostname, target: "RAILS", started_at: wall,
+                updated_at: wall + 4, phase: "plan", phase_elapsed_s: 4 }
+      File.write(path, JSON.generate(pulse))
+      observer.observe(path)
+      assert_nil observer.failure
+      now = 9.0
+      assert_match(/phase deadline exceeded: plan/, observer.failure)
+    end
+  end
+
   def test_advancing_heartbeat_does_not_extend_phase_deadline
     Dir.mktmpdir do |dir|
       now = 0.0
