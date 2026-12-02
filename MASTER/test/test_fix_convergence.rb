@@ -2280,6 +2280,17 @@ end
     assert_same cognition, loop.instance_variable_get(:@cognition)
   end
 
+  def test_outcome_prior_receipt_refuses_missing_or_malformed_probabilities
+    loop = build_loop([])
+    base = { status: :learned, samples: 6, success_probability: 0.3 }
+    assert_equal 0.3, loop.send(:prior_receipt, base, target: "MASTER").fetch(:success_probability)
+    [nil, "0.3", -0.1, 1.1, Float::NAN].each do |value|
+      assert_nil loop.send(:prior_receipt, base.merge(success_probability: value), target: "MASTER")
+    end
+    assert_nil loop.send(:prior_receipt, base.merge(samples: -1), target: "MASTER")
+    assert_nil loop.send(:prior_receipt, base.merge(status: :unknown), target: "MASTER")
+  end
+
   def test_sparse_fix_outcome_history_does_not_change_requested_scope
     loop = build_loop([])
     cognition = Object.new
