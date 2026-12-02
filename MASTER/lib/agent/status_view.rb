@@ -205,11 +205,15 @@ module Master
           path = data_path("ideations/polish.yml")
           return [] unless File.file?(path)
 
-          load_yaml(path).fetch("candidates", []).filter_map do |candidate|
+          data = load_yaml(path)
+          critiques = data.fetch("critique", []).each_with_object({}) do |row, index|
+            index[row["candidate"]] ||= row
+          end
+          data.fetch("candidates", []).filter_map do |candidate|
             state = candidate["status"].to_s
             next if %w[implemented landed satisfied].include?(state)
 
-            critique = load_yaml(path).fetch("critique", []).find { |row| row["candidate"] == candidate["id"] }
+            critique = critiques[candidate["id"]]
             refused = state == "rejected" || critique&.fetch("verdict", nil) == "reject"
             {
               source: "MASTER/data/ideations/polish.yml",
