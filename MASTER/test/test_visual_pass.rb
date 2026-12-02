@@ -302,10 +302,16 @@ class VisualPassContractTest < Minitest::Test
   def test_rendered_geometry_alone_cannot_mark_an_unresolved_surface_clean
     pass = Pass.new(agent: Object.new, root: Dir.pwd)
     capture = { surface: surface, payload: {} }
+    cases = [
+      ["violation_found", [{ surface: "master/chat/mobile" }], true, false],
+      ["inconclusive", [{ surface: "master/chat/desktop" }], true, false],
+      ["assessed_clean", [], true, true],
+      ["inconclusive", [], false, true],
+    ]
     Probe.stub(:ok?, true) do
-      assert_equal "violation_found", pass.send(:rendered_status, capture, [{ surface: "master/chat/mobile" }], screenshot_ready: true)
-      assert_equal "assessed_clean", pass.send(:rendered_status, capture, [{ surface: "master/chat/desktop" }], screenshot_ready: true)
-      assert_equal "inconclusive", pass.send(:rendered_status, capture, [], screenshot_ready: false)
+      cases.each do |status, findings, screenshot_ready, visual_clean|
+        assert_equal status, pass.send(:rendered_status, capture, findings, screenshot_ready:, visual_clean:)
+      end
     end
   end
 

@@ -55,14 +55,39 @@ class TestCouncilHarvest < Minitest::Test
   end
 
   def test_incomplete_or_unauthorized_selections_never_become_repairs
-    [[1, "KEEP", false, /1\/10 distinct/], [10, "REJECT", false, /rejected or unreviewed/],
-     [10, "KEEP", true, /rejected or unreviewed/]].each do |count, verdict, invent, reason|
-      value, = run_critique(count:, verdict:, invent:)
+    result, prompts = run_critique(count: 1, expect_error: true)
+    assert result.err?
+    assert_match(/candidate exploration incomplete \(1\/10\)/, result.message)
+    refute prompts.any? { |prompt| prompt.include?(%q{"role": "judge"}) }
+
+    [["REJECT", :first], ["KEEP", :invent]].each do |verdict, selection|
+      value, = run_critique(verdict:, selection:)
 
       assert_equal :inconclusive, value[:status]
       assert_empty value[:cherry_picks]
-      assert_match reason, value[:reason]
+      assert_match(/rejected or unreviewed/, value[:reason])
     end
+  end
+
+  def test_judge_must_report_every_kept_repair
+    value, = run_critique(selection: :omit)
+
+    assert_equal :inconclusive, value[:status]
+    assert_empty value[:cherry_picks]
+    assert_match(/did not report each kept repair exactly once/, value[:reason])
+
+    value, = run_critique(verdict: "REJECT", selection: :omit)
+
+    assert_equal :observed, value[:status], value[:reason]
+    assert_empty value[:cherry_picks]
+  end
+
+  def test_judge_cannot_hide_a_malformed_verdict_among_valid_rows
+    value, = run_critique(selection: :invalid_verdict)
+
+    assert_equal :inconclusive, value[:status]
+    assert_empty value[:cherry_picks]
+    assert_match(/did not assess each candidate exactly once/, value[:reason])
   end
 
   # The prompt was reworded from "Attack each idea ... VERDICT: keep/reject"
@@ -90,15 +115,35 @@ class TestCouncilHarvest < Minitest::Test
 
   private
 
-  def run_critique(count: 10, verdict: "KEEP", invent: false, compare: true, expect_error: false)
+  def run_critique(count: 10, verdict: "KEEP", selection: :first, compare: true, expect_error: false)
+    findings = example_repairs(count)
+    prompts = Queue.new
+    agent = local_critique_agent(prompts) do |prompt|
+      critique_answer(prompt, findings, scenario: { verdict:, selection:, compare: })
+    end
+    critique = Master::Review::Council::Critique
+    result = Master::Fix::UserSimulation.stub(:candidate_count, 10) do
+      source = File.join(Master::ROOT, "lib", "review", "council", "harvest.rb")
+      critique.new(mode: :general, agent:, files: [source], harvest: false).run
+    end
+    received = Array.new(prompts.size) { prompts.pop }
+    return [result, received] if expect_error
+
+    assert result.ok?, (result.message if result.err?)
+    [result.value!, received]
+  end
+
+  def example_repairs(count)
     repairs = ["Reuse the registry", "Freeze the inputs", "Delete the wrapper", "Link two receipts",
                "Partition the batch", "Defer checkout inspection", "Merge the duplicate prompts",
                "Validate at dispatch", "Reuse the stored snapshot", "Limit candidate authors"]
-    findings = repairs.first(count).map do |repair|
+    repairs.first(count).map do |repair|
       { "location" => "MASTER/test/test_council_harvest.rb:1", "evidence" => "The supplied source.",
         "severity" => "warning", "claim" => "The review loses candidate evidence.", "proposed_repair" => repair }
     end
-    prompts = Queue.new
+  end
+
+  def local_critique_agent(prompts, &reply)
     agent = Object.new
     router = Struct.new(:local_models, :local_server_models).new([], ["local:gemma3:4b"])
     agent.define_singleton_method(:model_router) { router }
@@ -107,31 +152,47 @@ class TestCouncilHarvest < Minitest::Test
       raise "source escaped the local lane" unless local_only && model == "local:gemma3:4b"
 
       prompts << prompt
-      answer = JSON.parse(CouncilAnswer.json)
-      answer["position"] = "mixed" if prompt.match?(/"prior_findings"\s*:\s*\[/)
-      if prompt.include?(%q{"role": "judge"})
-        answer["findings"] = [invent ? findings.first.merge("proposed_repair" => "Invent a new repair") : findings.first]
-        answer["position_evidence"] = findings.each_index.map do |index|
-          { "location" => "candidate #{index + 1}", "evidence" => "#{index.zero? ? verdict : 'REJECT'}: cite the stated trade-off" }
-        end
-      else
-        answer["findings"] = findings
-        if compare && prompt.include?("The candidate set is closed")
-          answer["position_evidence"] = findings.each_index.map do |index|
-            { "location" => "candidate #{index + 1}", "evidence" => "KEEP: inspect the source boundary; reject if the contract changes" }
-          end
+      reply.call(prompt)
+    end
+    agent
+  end
+
+  def critique_answer(prompt, findings, scenario:)
+    verdict, selection, compare = scenario.values_at(:verdict, :selection, :compare)
+    answer = JSON.parse(CouncilAnswer.json)
+    answer["position"] = "mixed" if prompt.match?(/"prior_findings"\s*:\s*\[/)
+    if prompt.include?(%q{"role": "judge"})
+      judge_answer(answer, findings, verdict:, selection:)
+    else
+      answer["findings"] = findings
+      if compare && prompt.include?("The candidate set is closed")
+        answer["position_evidence"] = candidate_evidence(findings) do
+          "KEEP: inspect the source boundary; reject if the contract changes"
         end
       end
-      JSON.generate(answer)
     end
-    council = Master::Review::Council
-    critique = council::Critique
-    result = Master::Fix::UserSimulation.stub(:candidate_count, 10) do
-      source = File.join(Master::ROOT, "lib", "review", "council", "harvest.rb")
-      critique.new(mode: :general, agent:, files: [source], harvest: false).run
+    JSON.generate(answer)
+  end
+
+  def judge_answer(answer, findings, verdict:, selection:)
+    answer["findings"] = judge_findings(findings.first, selection) unless selection == :omit
+    answer["position_evidence"] = candidate_evidence(findings) do |index|
+      "#{index.zero? ? verdict : 'REJECT'}: cite the stated trade-off"
     end
-    return [result, Array.new(prompts.size) { prompts.pop }] if expect_error
-    assert result.ok?, (result.message if result.err?)
-    [result.value!, Array.new(prompts.size) { prompts.pop }]
+    if selection == :invalid_verdict
+      answer["position_evidence"] << { "location" => "candidate 1", "evidence" => "MAYBE: uncertain" }
+    end
+  end
+
+  def judge_findings(first, selection)
+    return [first.merge("proposed_repair" => "Invent a new repair")] if selection == :invent
+
+    [first]
+  end
+
+  def candidate_evidence(findings)
+    findings.each_index.map do |index|
+      { "location" => "candidate #{index + 1}", "evidence" => yield(index) }
+    end
   end
 end

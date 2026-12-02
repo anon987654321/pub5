@@ -110,14 +110,11 @@ module Master
             persona = entry[:persona].to_s
             next if persona.empty? || persona == "Judge"
 
-            Array(entry[:position_evidence]).each do |evidence|
-              id = evidence["location"].to_s[/\Acandidate ([1-9]\d*)\z/i, 1]&.to_i
-              verdict = evidence["evidence"].to_s[/\A(KEEP|REJECT):\s*\S/i, 1]
-              next unless coverage.key?(id) && verdict
-
-              votes[[id, persona]] << verdict.upcase
+            Critique::CherryPick.candidate_verdicts(entry[:position_evidence]).each do |id, verdict|
+              votes[[id, persona]] << verdict if coverage.key?(id)
             end
           end
+
           votes.each do |(id, persona), positions|
             coverage.fetch(id) << persona if positions.uniq.size == 1
           end
@@ -128,8 +125,11 @@ module Master
           <<~TEXT
             Arbitrate only the numbered candidates below. For each candidate, provide exactly one position_evidence row
             at location 'candidate N', with evidence starting with 'KEEP:' or 'REJECT:' and a concrete reason.
-            Select only KEEP repairs backed by source and without unresolved critical objections. Copy each selected
-            candidate's location and proposed_repair exactly into findings. Put the issue and justification in claim and evidence.
+            When there are candidates, use position_evidence only for these verdicts.
+
+            Mark KEEP only for compatible repairs backed by source and without unresolved critical objections.
+            For every KEEP, copy the candidate's location and proposed_repair exactly once into findings.
+            Put the issue and justification in claim and evidence.
             Do not invent or combine repairs at this stage. If none qualify, use the no-actionable-issue finding.
             If there are no candidates, use the ordinary contract for position_evidence and report any unresolved evidence.
 

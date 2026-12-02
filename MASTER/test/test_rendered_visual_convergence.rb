@@ -186,7 +186,25 @@ class TestRenderedVisualConvergence < Minitest::Test
     issues = critic.send(:panel_issue_entries, feedback)
 
     assert_equal ["Body text is 13px on mobile."], issues.map { |issue| issue[:summary] }
-    assert(Master::Review::Council::Critique::Modes::TABLE[:ui][:constraints].any? { |c| c.include?("state VISUAL_CLEAN explicitly") },
-           "the ui panel must be able to say the render is clean")
+    constraints = Master::Review::Council::Critique::Modes::TABLE[:ui][:constraints]
+    assert constraints.any? { |clause| clause.include?("evidence with VISUAL_CLEAN:") }
+  end
+
+  def test_clean_visual_review_requires_an_image_and_a_structured_verdict
+    critic = Master::Review::Council::Critique.new(mode: :ui, agent: nil, files: [], harvest: false)
+    finding = { "claim" => "no actionable issue under charge", "evidence" => "No issues here." }
+    judge = { persona: "Judge", structured_findings: [finding] }
+
+    Dir.mktmpdir do |dir|
+      image = File.join(dir, "capture.png")
+      payload = { visual_image: { path: image } }
+      refute critic.send(:build_run_result, payload, [judge]).value![:visual_clean]
+
+      File.binwrite(image, "fixture")
+      refute critic.send(:build_run_result, payload, [judge]).value![:visual_clean]
+
+      finding["evidence"] = "VISUAL_CLEAN: the mobile header preserves its primary action."
+      assert critic.send(:build_run_result, payload, [judge]).value![:visual_clean]
+    end
   end
 end

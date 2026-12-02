@@ -134,6 +134,18 @@ module Master
             finding.values_at("location", "proposed_repair").map { |value| value.to_s.gsub(/\s+/, " ").strip }
           end
 
+          def candidate_verdicts(evidence, exact: false)
+            rows = Array(evidence)
+            verdicts = rows.filter_map do |entry|
+              index = entry["location"].to_s[/\Acandidate ([1-9]\d*)\z/i, 1]&.to_i
+              verdict = entry["evidence"].to_s[/\A(KEEP|REJECT):\s*\S/i, 1]&.upcase
+              [index, verdict] if index && verdict
+            end
+            return [] if exact && verdicts.size != rows.size
+
+            verdicts
+          end
+
           def actionable?(finding) = finding["claim"] != "no actionable issue under charge"
 
           def proposed?(finding)

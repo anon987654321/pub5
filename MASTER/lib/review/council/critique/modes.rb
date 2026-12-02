@@ -36,7 +36,8 @@ module Master
                 "format every actionable UI issue as surface=<id> viewport=<name> selector=<stable-selector> or surface=<id> viewport=<name> visible text=\"<exact visible text>\"",
                 "start each actionable UI issue with its issue number so ideation can preserve the council anchor",
                 "use first-screen composition facts as evidence, but do not confuse a metric threshold with visual quality",
-                "when the render has no actionable defect or evidence-backed improvement, state VISUAL_CLEAN explicitly",
+                "for a clean render use the no-actionable-issue finding and start its evidence with VISUAL_CLEAN: " \
+                "followed by rendered observations",
                 "judge typography, hierarchy, spacing, alignment, density, grouping and composition in the render, not only in CSS",
                 "establish a purpose-led aesthetic direction before suggesting changes; preserve one memorable element instead of making every region compete",
                 "treat genericity signals such as gradients, rounded-card systems, shadow-card systems, pill overload and centered hero patterns as review prompts, not automatic violations",

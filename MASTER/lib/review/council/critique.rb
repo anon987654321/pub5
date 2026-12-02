@@ -56,7 +56,7 @@ module Master
           reason = selection_error(candidates, selected, judge, issues:) if @candidate_limit
           cherry = reason ? [] : selected.map { |finding| format_repair(finding) }.uniq
           ideas = { ideas: candidates.map { |finding| format_repair(finding) }, final: judge[:feedback] }
-          visual_clean = !reason && @mode[:preset_key] == "ui_critique" && issues.empty? && cherry.empty?
+          visual_clean = !reason && issues.empty? && cherry.empty? && clean_visual_review?(payload, judge)
           status = reason ? :inconclusive : :observed
           diversity = { requested: @candidate_limit, distinct: candidates.size, comparison_rounds: judge[:comparison_rounds], method: :anchored_lexical_overlap }
           @bus&.publish(@mode[:done_event], status:, diversity:, cherry_picks: cherry.size, visual_clean:)
@@ -77,26 +77,38 @@ module Master
           })
         end
 
+        def clean_visual_review?(payload, judge)
+          return false unless @mode[:preset_key] == "ui_critique"
+
+          image = payload.dig(:visual_image, :path).to_s
+          return false unless File.file?(image) && File.size?(image)
+
+          Array(judge[:structured_findings]).any? do |finding|
+            !CherryPick.actionable?(finding) && finding["evidence"].to_s.match?(/\AVISUAL_CLEAN:\s*\S/)
+          end
+        end
+
         def selection_error(candidates, selected, judge, issues:)
           if candidates.size < @candidate_limit && (issues.any? || selected.any?)
             return "candidate exploration incomplete: #{candidates.size}/#{@candidate_limit} distinct proposals"
           end
           return if candidates.empty?
 
-          verdicts = Array(judge[:position_evidence]).filter_map do |entry|
-            index = entry["location"].to_s[/\Acandidate ([1-9]\d*)\z/i, 1]&.to_i
-            verdict = entry["evidence"].to_s[/\A(KEEP|REJECT):\s*\S/i, 1]&.upcase
-            [index, verdict] if index && verdict
+          verdicts = CherryPick.candidate_verdicts(judge[:position_evidence], exact: true)
+          unless verdicts.map(&:first).sort == (1..candidates.size).to_a
+            return "judge did not assess each candidate exactly once"
           end
-          ids = (1..candidates.size).to_a
-          return "judge did not assess each candidate exactly once" unless verdicts.map(&:first).sort == ids
 
+          repair_selection_error(candidates, verdicts:, selected:)
+        end
+
+        def repair_selection_error(candidates, verdicts:, selected:)
           eligible = verdicts.filter_map do |index, verdict|
             CherryPick.repair_key(candidates.fetch(index - 1)) if verdict == "KEEP"
           end
-          return "judge selected a rejected or unreviewed repair" unless selected.all? { |finding| eligible.include?(CherryPick.repair_key(finding)) }
-
-          nil
+          reported = selected.map { |finding| CherryPick.repair_key(finding) }
+          return "judge selected a rejected or unreviewed repair" unless (reported - eligible).empty?
+          "judge did not report each kept repair exactly once" unless reported.tally == eligible.tally
         end
 
         def format_repair(finding)

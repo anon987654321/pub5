@@ -285,59 +285,96 @@ module Master
 
       def review_captures(captures, sources, anchors, pass, graph:, coverage:)
         critique, image = run_critique(captures, sources, anchors, graph:)
-        return inconclusive("#{critique.message}") if critique.err?
+        return inconclusive(critique.message) if critique.err?
+
         value = critique.value!
-        return inconclusive(value[:reason].to_s.empty? ? "council did not complete" : value[:reason]) if
-          value[:status].to_s == "inconclusive"
+        if value[:status].to_s == "inconclusive"
+          reason = value[:reason].to_s
+          return inconclusive(reason.empty? ? "council did not complete" : reason)
+        end
 
         artifact = keep_artifact(captures, image, pass)
         findings = anchored_findings(critique, sources, anchors, captures:)
         return findings if findings.is_a?(Result)
-        if findings.empty? && Array(value[:issues]).any?
-          return inconclusive("council raised visual issues without a supported repair")
+
+        visual_clean = value[:visual_clean]
+        return inconclusive(visual_verdict_gap(value)) if findings.empty? && !visual_clean
+
+        review = { visual_clean:, image:, artifact:, pass:, graph:, coverage: }
+        rendered_review_result(captures, findings, review:)
+      end
+
+      def visual_verdict_gap(value)
+        return "council raised visual issues without a supported repair" if Array(value[:issues]).any?
+
+        "council returned no clean render verdict"
+      end
+
+      def rendered_review_result(captures, findings, review:)
+        surfaces = captures.map { |capture| capture.fetch(:surface).id }
+        publish_rendered_review(surfaces, findings:, review:)
+        visual_clean = review[:visual_clean]
+        surface_evidence = captures.map do |capture|
+          rendered_evidence(capture, findings, visual_clean:)
         end
 
-        @bus&.publish("fix_loop:visual_review", pass:, surfaces: captures.map { |c| c[:surface].id }, findings: findings.size, coverage: coverage[:ratio], graph: graph&.context)
-        surface_evidence = captures.map do |capture|
-          screenshot = capture[:screenshot]
-          payload = capture[:payload]
-          screenshot_ready = File.file?(screenshot) && File.size(screenshot).positive?
-          {
-            "id" => capture[:surface].id,
-            "app" => capture[:surface].app,
-            "viewport" => capture[:surface].viewport,
-            "url" => capture[:surface].url,
-            "rendered_status" => rendered_status(capture, findings, screenshot_ready:),
-            "screenshot_sha256" => screenshot_ready ? Digest::SHA256.file(screenshot).hexdigest : nil,
-            "geometry_sha256" => Digest::SHA256.hexdigest(JSON.generate(payload)),
-            "element_count" => Array(payload["elements"]).size,
-            "journey" => capture[:journey_evidence],
-            "platform" => capture[:platform],
-          }.compact
-        rescue StandardError => e
-          {
-            "id" => capture[:surface].id,
-            "app" => capture[:surface].app,
-            "viewport" => capture[:surface].viewport,
-            "rendered_status" => "inconclusive",
-            "reason" => "#{e.class}: #{e.message.to_s.gsub(/\s+/, " ").strip[0, 180]}",
-          }
+        if findings.empty? && surface_evidence.any? { |row| row["rendered_status"] == "inconclusive" }
+          return inconclusive("a selected surface lacks a valid screenshot or geometry")
         end
+
         Result.ok(
           state: findings.empty? ? :clean : :findings,
           findings:,
-          image:,
-          artifact:,
-          coverage: coverage.merge(captured: captures.map { |c| c[:surface].id }),
+          image: review[:image],
+          artifact: review[:artifact],
+          coverage: review.fetch(:coverage).merge(captured: surfaces),
           surface_evidence:,
         )
       end
 
-      def rendered_status(capture, findings, screenshot_ready:)
+      def publish_rendered_review(surfaces, findings:, review:)
+        @bus&.publish("fix_loop:visual_review", pass: review[:pass], surfaces:, findings: findings.size,
+                      coverage: review.dig(:coverage, :ratio), graph: review[:graph]&.context)
+      end
+
+      def rendered_evidence(capture, findings, visual_clean:)
+        identity = surface_identity(capture.fetch(:surface))
+        screenshot = capture[:screenshot]
+        screenshot_ready = File.file?(screenshot) && File.size(screenshot).positive?
+        status = rendered_status(capture, findings, screenshot_ready:, visual_clean:)
+        identity.merge(capture_measurements(capture, screenshot_ready:), "rendered_status" => status).compact
+      rescue StandardError => e
+        (identity || {}).merge(
+          "rendered_status" => "inconclusive",
+          "reason" => "#{e.class}: #{e.message.to_s.gsub(/\s+/, " ").strip[0, 180]}",
+        )
+      end
+
+      def surface_identity(surface)
+        {
+          "id" => surface.id,
+          "app" => surface.app,
+          "viewport" => surface.viewport,
+          "url" => surface.url,
+        }
+      end
+
+      def capture_measurements(capture, screenshot_ready:)
+        payload = capture[:payload]
+        {
+          "screenshot_sha256" => screenshot_ready ? Digest::SHA256.file(capture.fetch(:screenshot)).hexdigest : nil,
+          "geometry_sha256" => Digest::SHA256.hexdigest(JSON.generate(payload)),
+          "element_count" => Array(payload["elements"]).size,
+          "journey" => capture[:journey_evidence],
+          "platform" => capture[:platform],
+        }
+      end
+
+      def rendered_status(capture, findings, screenshot_ready:, visual_clean:)
         return "inconclusive" unless screenshot_ready && Deploy::GeometryProbe.ok?(capture[:payload])
         return "violation_found" if findings.any? { |finding| finding[:surface] == capture[:surface].id }
 
-        "assessed_clean"
+        visual_clean ? "assessed_clean" : "inconclusive"
       end
 
       def keep_artifact(captures, image, pass)
