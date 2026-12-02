@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "digest"
+require "json"
+require "tmpdir"
 require "yaml"
 require_relative "shell_lexer"
 
@@ -44,8 +47,33 @@ module Master
       SSH_VALUE_FLAGS = %w[-b -c -D -E -e -F -I -i -J -L -l -m -O -o -p -Q -R -S -W -w].freeze
       MAX_DEPTH = 4
 
+      # Parsing all of laws.yml cost the shell hook about 290 ms on every Bash call, for one
+      # section; the section is kept as JSON beside the temp dir, keyed by the file's size and mtime.
       def self.load(laws_path)
-        new(YAML.safe_load_file(laws_path, aliases: true).fetch("zsh"))
+        new(cached_section(laws_path))
+      end
+
+      def self.cached_section(laws_path)
+        key = cache_key(laws_path)
+        cache = File.join(Dir.tmpdir, "master-zsh-law-#{Digest::SHA256.hexdigest(laws_path.to_s)[0, 16]}.json")
+        cached = JSON.parse(File.read(cache)) if File.file?(cache)
+        return cached["section"] if cached && cached["key"] == key
+
+        parsed_section(laws_path).tap { |section| write_cache(cache, key, section) }
+      rescue JSON::ParserError, SystemCallError
+        parsed_section(laws_path)
+      end
+
+      def self.cache_key(laws_path)
+        stat = File.stat(laws_path)
+        "#{File.expand_path(laws_path)}:#{stat.size}:#{stat.mtime.to_f}"
+      end
+
+      def self.parsed_section(laws_path) = YAML.safe_load_file(laws_path, aliases: true).fetch("zsh")
+
+      def self.write_cache(cache, key, section)
+        File.write("#{cache}.#{Process.pid}", JSON.generate("key" => key, "section" => section))
+        File.rename("#{cache}.#{Process.pid}", cache)
       end
 
       attr_reader :banned
