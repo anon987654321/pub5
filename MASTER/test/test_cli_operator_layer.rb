@@ -59,7 +59,7 @@ class TestCliOperatorLayer < Minitest::Test
   end
 
   def test_streamed_bridge_footer_does_not_speak_the_reply_twice
-    source = File.read(File.join(Master::ROOT, "lib", "cli", "session", "bridge_run.rb"))
+    source = File.read(File.join(Master::ROOT, "lib", "cli", "session.rb"))
 
     refute_includes source, "Master::Voice::Playback.speak(summary)"
   end

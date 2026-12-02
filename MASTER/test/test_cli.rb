@@ -75,7 +75,7 @@ class TestCLI < Minitest::Test
   end
 
   def test_tts_status_is_one_compact_dmesg_record
-    registry = Master::CLI::CommandRegistry.allocate
+    registry = Object.new.extend(Master::CLI::CommandRegistry)
     status = registry.send(:voice_status)
 
     refute_match(/[\r\n]/, status)
@@ -87,7 +87,7 @@ class TestCLI < Minitest::Test
   end
 
   def test_tts_status_names_the_actual_last_synthesis_engine
-    registry = Master::CLI::CommandRegistry.allocate
+    registry = Object.new.extend(Master::CLI::CommandRegistry)
 
     Master::Voice::Speech.stub(:last_engine, "say") do
       status = registry.send(:voice_status)
