@@ -3,13 +3,33 @@
 require "shared/contracts"
 require "yaml"
 require "pathname"
-require "shared/contracts"
 Shared::Contracts.require_contract("studio")
 
 module Brgen
   # Shared Radio Bergen manifest loader — pub2 index.html archaeology split into data + Rails.
   class RadioBergenManifest
     class << self
+      # The front page asks once per radio slot and the tunnel about eight times a render; each
+      # file is parsed once per change, frozen so no caller can alter the shared copy.
+      def read_yaml(path)
+        @yaml ||= {}
+        mtime = File.mtime(path)
+        cached = @yaml[path.to_s]
+        return cached[1] if cached && cached[0] == mtime
+
+        parsed = deep_freeze(YAML.safe_load(File.read(path), permitted_classes: [], aliases: true) || {})
+        @yaml[path.to_s] = [ mtime, parsed ]
+        parsed
+      end
+
+      def deep_freeze(value)
+        case value
+        when Hash then value.each_value { |item| deep_freeze(item) }
+        when Array then value.each { |item| deep_freeze(item) }
+        end
+        value.freeze
+      end
+
       def manifest_path
         manifest_candidates.find { |path| File.file?(path) }
       end
@@ -53,7 +73,7 @@ module Brgen
         path = sonic_learnings_path
         return {} unless path
 
-        YAML.safe_load(File.read(path), permitted_classes: [], aliases: true) || {}
+        read_yaml(path)
       end
 
       def stream_rotation_weights
@@ -71,7 +91,7 @@ module Brgen
         path = manifest_path
         return {} unless path
 
-        YAML.safe_load(File.read(path), permitted_classes: [], aliases: true) || {}
+        read_yaml(path)
       end
 
       # Exact selection from pub2/mp3/playlist.json. These are metadata and
@@ -172,7 +192,7 @@ module Brgen
         path = lessons_path
         return "ad05242c97ff" unless path
 
-        data = YAML.safe_load(File.read(path), permitted_classes: [], aliases: true) || {}
+        data = read_yaml(path)
         data.dig("pub2", "head") || "ad05242c97ff"
       end
     end
