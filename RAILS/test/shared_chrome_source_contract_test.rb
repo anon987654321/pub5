@@ -37,6 +37,10 @@ class SharedChromeSourceContractTest < Minitest::Test
   def test_buttons_hover_only_under_a_hovering_pointer_and_use_the_main_motion_tokens
     buttons = read("__shared/app/assets/stylesheets/_buttons.scss")
     assert_match(/@media \(hover: hover\) \{\s*\.button:hover \{/, buttons)
+    assert_match(/@media \(hover: hover\) \{\s*\.button\.button-ghost:hover \{/, buttons)
+    amber = read("amber/app/assets/stylesheets/application.scss")
+    assert_match(/@media \(hover: hover\) \{\s*body\[data-surface="luxury"\] \.button:hover \{/, amber)
+    assert_match(/@media \(hover: hover\) \{\s*body\[data-surface="luxury"\] \.item-card-actions :is\(a, button\):hover \{/, amber)
     stylesheets = app_sources("*.scss").map { File.read(_1, encoding: "UTF-8") }.join
     refute_match(/--(?:ease-m3-spring|duration-m3-short)/, stylesheets)
     assert_includes buttons, "transform var(--transition-fast) var(--ease-spring)"
