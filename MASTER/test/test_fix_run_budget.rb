@@ -125,6 +125,23 @@ class TestFixRunBudget < Minitest::Test
     Master::Fix::AutofixGuard.reset!
   end
 
+  def test_forced_abort_terminates_even_if_reporting_and_rollback_raise
+    killed = []
+    run = killable(killed)
+    steps = []
+    run.instance_variable_set(:@say, ->(_text) { raise IOError, "report failed" })
+    run.define_singleton_method(:roll_back_open_pass) do
+      steps << :rollback
+      raise IOError, "rollback failed"
+    end
+    run.define_singleton_method(:discard_unproven_writes) { steps << :discard }
+
+    assert_raises(IOError) { run.abort_run!("watchdog failed", force: true) }
+    assert_equal [:rollback, :discard], steps
+    assert_equal ["watchdog failed"], killed
+    assert_equal :infrastructure, run.stop_category
+  end
+
   # The MASTER abort of 2026-10-23 left the model's half-applied edit to bin/loops in the tree. The
   # open pass goes back with the abort; a file another writer saved since is theirs and stays.
   def test_an_abort_rolls_back_the_open_pass_and_leaves_another_writers_file
