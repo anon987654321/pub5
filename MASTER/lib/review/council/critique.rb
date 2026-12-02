@@ -99,6 +99,12 @@ module Master
             return "judge did not assess each candidate exactly once"
           end
 
+          unsupported = verdicts.filter_map do |index, verdict|
+            votes = judge.fetch(:comparison_votes, {}).fetch(index, {})
+            index if verdict == "KEEP" && votes.values.count("KEEP") < 2
+          end
+          return "judge kept candidates without two supporting specialists: #{unsupported.join(', ')}" if unsupported.any?
+
           repair_selection_error(candidates, verdicts:, selected:)
         end
 
