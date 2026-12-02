@@ -2786,8 +2786,10 @@
     border: 1px solid transparent;
   }
 
-  body[data-surface="luxury"] .item-card-actions :is(a, button):hover {
-    background: var(--amber-lilac);
+  @media (hover: hover) {
+    body[data-surface="luxury"] .item-card-actions :is(a, button):hover {
+      background: var(--amber-lilac);
+    }
   }
 
   body[data-surface="luxury"] .item-detail-section {
@@ -2802,9 +2804,11 @@
     color: var(--amber-ink);
   }
 
-  body[data-surface="luxury"] .button:hover {
-    background: var(--amber-lilac);
-    text-decoration: none;
+  @media (hover: hover) {
+    body[data-surface="luxury"] .button:hover {
+      background: var(--amber-lilac);
+      text-decoration: none;
+    }
   }
 
   body[data-surface="luxury"] .button-danger {
