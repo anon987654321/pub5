@@ -919,3 +919,18 @@ Runtime suites NOT_RUN: local Ruby 3.3.8 available; git ls-remote returned
 migrated and receipt deduplication remains bounded; actual predictive
 benefit and cross-generation convergence remain unverified. No TODO closed,
 external model request or production operation.
+
+2026-12-02: Shared embed recovery: pending records carry a separate
+pending_since timestamp without claiming a provider fetch. The existing
+daily refresh retries abandoned pending records after a day; legacy
+pending records without a timestamp are immediately eligible. Successful
+or failed resolution clears pending_since. The monthly refresh fixture
+now explicitly supplies cached-thumbnail state, and a lost-job integration
+fixture was added. Commits `1f72eea`, `ad36a98`, `40cc7dd`, `f019ee1`;
+four changed source/test files read back. Local Ruby 3.3.8 isolated
+transcribed Record smoke with stubbed provider/match: 2 tests, 12
+assertions, zero failures/errors. Repository suites NOT_RUN: git ls-remote
+failed GitHub DNS resolution. Daily refresh remains capped at 200 queued
+records per run; duplicate enqueue prevention and cross-tenant sweep
+fairness remain unverified. No TODO closed, external model request or
+production operation.
