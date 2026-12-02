@@ -238,6 +238,8 @@ module Master
               write_disk_cache(cache_key, parsed)
               parsed
             end
+          rescue Detector::SemanticAssessmentInconclusive
+            raise
           rescue StandardError => e
             offline = e.message.to_s.match?(OFFLINE_ERRORS_PATTERN)
             limited = note_model_failure(e)
@@ -661,7 +663,7 @@ module Master
 
             rows.map do |row|
               match = row.match(/\A(\d+):(.+)\z/)
-              pair = pairs[match[1].to_i] if match
+              pair = match && pairs[match[1].to_i]
               unless pair && !match[2].strip.empty?
                 raise Detector::SemanticAssessmentInconclusive, "comment drift INCONCLUSIVE: invalid pair record"
               end
