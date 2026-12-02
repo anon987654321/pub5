@@ -192,6 +192,9 @@ module Operator
       return reuse_baseline(key, cached) if cached
 
       status, changed = with_pre_repair_budget { measure_pre_repair_baseline(selected:, trees:) }
+      unless key == baseline_key(target)
+        raise BaselineMutation, "pre-repair proof inputs changed during measurement; retry against the current checkout"
+      end
       persist_pre_repair_baseline(key:, selected:, status:, changed:)
     end
 
@@ -254,7 +257,7 @@ module Operator
 
     def persist_pre_repair_baseline(key:, selected:, status:, changed:)
       snapshot = CheckRegression.snapshot(@last_results)
-      incomplete = Array(@last_results).any? { |result| result.state == "skipped" }
+      incomplete = ![0, 1].include?(status) || Array(@last_results).any? { |result| result.state == "skipped" }
       write_baseline(key, snapshot) unless incomplete
       outcome = case status
                 when 0 then "clean baseline"
@@ -737,7 +740,7 @@ module Operator
       key = scan_only && rails_checks_key(fixed)
       kept = key && @rails_checks_kept&.fetch(key, nil)
       if kept
-        Master::Trace::Dmesg.status("check0", "rails checks reused, RAILS unchanged since they ran")
+        Master::Trace::Dmesg.status("check0", "rails checks reused, proof inputs unchanged since they ran")
         return kept
       end
 
@@ -746,7 +749,9 @@ module Operator
                 chdir: File.join(ROOT, "RAILS"), env: fixed.merge(progress),
                 timeout_s: (pre_repair ? [child_timeout_s, 90].min : nil))
       end
-      keep_rails_checks(key, reading) unless reading.last == 124 || pre_repair_incomplete?
+      if key && [0, 1].include?(reading.last) && !pre_repair_incomplete? && key == rails_checks_key(fixed)
+        keep_rails_checks(key, reading)
+      end
       reading
     end
 
