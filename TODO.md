@@ -64,17 +64,17 @@ Owner: [MASTER/convergence.yml](MASTER/convergence.yml).
 
 - [ ] `ops_alert_channel` — Heartbeat FAILs leave the box through one operator-owned relay with an allowlisted endpoint and a secret held outside the tree, instead of relying on the operator looking
 
-### partial (42)
+### partial (33)
 
 - [ ] `studio_provenance` — Media provenance through every generation stage
 - [ ] `security_capability_graph` — Capability ownership and least-privilege graph
 - [ ] `event_replay` — Canonical event vocabulary, provenance and replay
-- [ ] `task_scoped_prediction` — Keep event prediction streams separate across correlated tasks
-- [ ] `prediction_evaluation` — Compare contextual event prediction with a shared-stream baseline using walk-forward scoring
-- [ ] `self_model_calibration` — Measure capability outcomes and confidence calibration from explicit evidence
-- [ ] `cognition_measurement` — Report workspace activity and saved-state restoration completeness without consciousness claims
+- [x] `task_scoped_prediction` — Keep event prediction streams separate across correlated tasks
+- [x] `prediction_evaluation` — Compare contextual event prediction with a shared-stream baseline using walk-forward scoring
+- [x] `self_model_calibration` — Measure capability outcomes and confidence calibration from explicit evidence
+- [x] `cognition_measurement` — Report workspace activity and saved-state restoration completeness without consciousness claims
 - [ ] `task_outcome_learning` — Per-target /fix outcome prediction from hashed terminal receipts, scored before learning
-- [ ] `cognition_learning_benchmark` — Prequential outcome benchmark with a no-learning ablation and a constant baseline
+- [x] `cognition_learning_benchmark` — Prequential outcome benchmark with a no-learning ablation and a constant baseline
 - [ ] `browser_proof` — Rendered geometry, accessibility and performance evidence
 - [ ] `search_quality` — Search relevance, explanations and quality corpus
 - [ ] `moderation_governance` — Moderation evidence, appeals and audit
@@ -83,14 +83,14 @@ Owner: [MASTER/convergence.yml](MASTER/convergence.yml).
 - [ ] `unified_command_language` — One semantic command surface across CLI web voice and device
 - [ ] `media_effects` — Ruby-native analog audio and image processing
 - [ ] `outbound_http_transport` — Shared outbound HTTP transport pins DNS resolution, bounds response bytes and time, rejects private destinations and never follows redirects with inherited authority
-- [ ] `brgen_feed_ranking_deterministic` — Deterministic recency-plus-engagement feed ranking in the dating ranked_for shape
+- [x] `brgen_feed_ranking_deterministic` — Deterministic recency-plus-engagement feed ranking in the dating ranked_for shape
 - [ ] `amber_similarity_right_sized` — Wears-well-with from typed attribute vectors by brute-force cosine at wardrobe scale
 - [ ] `master_face_breath` — The live stipple field gathers over 5.2 seconds and retains one deterministic identity carrier
 - [ ] `master_voice_browser_dsp` — The browser builds the declared character presets - ring-mod aeval shapes, WaveShaper acrusher bits, the asetrate idiom as one modulated-delay shifter
 - [ ] `master_voice_cooler_default` — Doubler and the room ship on as the default voice; ionosphere, midnight and shortwave are one env var away
-- [ ] `master_fleet_panel` — The dashboard renders the fleet - sibling health, load and the resource_guard order
-- [ ] `dilla_corpus_measures` — Sourced J Dilla microtiming, non-four-bar form, Bach/Satie lineage and Donuts sample-source notes are surfaced in the Dilla voice brief without becoming generator settings; exact chord transcription remains a listening gate
-- [ ] `free_compute_design_of_record` — Provider and model configuration own the available routing and quota defaults; live provider reachability and commercial limits remain measurement-dependent
+- [x] `master_fleet_panel` — The dashboard renders the fleet - sibling health, load and the resource_guard order
+- [x] `dilla_corpus_measures` — Sourced J Dilla microtiming, non-four-bar form, Bach/Satie lineage and Donuts sample-source notes are surfaced in the Dilla voice brief without becoming generator settings; exact chord transcription remains a listening gate
+- [x] `free_compute_design_of_record` — Provider and model configuration own the available routing and quota defaults; live provider reachability and commercial limits remain measurement-dependent
 - [x] `inconclusive_aging` — An INCONCLUSIVE that outlives its operation's review window reopens as FAIL carrying the receipt that first dated it, so tri-state evidence cannot settle into permanent amber
 - [ ] `constitution_self_budget` — The constitution measures itself: laws.yml carries a line ceiling under the same only-ratchets-down contract the scan budgets charge the code
 - [x] `documentation_completeness` — A public contract is paired with its exact reader-facing document, and the delivery gate requires both paths in the same commit
@@ -957,3 +957,19 @@ assertions), test_fix_plan_evidence (15 tests, 70 assertions), and
 test_fix_loop_committer (46 tests, 131 assertions); zero failures,
 errors or skips. Canonical workstream accepted in `4d32147`.
 JSON binary-string encoding deprecation warnings remain for a future sweep.
+
+2026-12-02: Second acceptance batch. Checked nine additional convergence
+workstreams after executing their specified focused tests, not merely reading
+source. Canonical registry commit `4836eae`. At `ca142a8`: cognition
+(27 tests, 74 assertions), outcome benchmark (19 tests, 45 assertions).
+At `67834f7`: affect/calibration (15 tests, 40 assertions), dashboard
+(13 tests, 78 assertions), quota forecast (18 tests, 48 assertions),
+cognition feedback (14 tests, 27 assertions), Dilla corpus focused case
+(1 test, 50 assertions), and deterministic Brgen feed ranking
+(6 tests, 36 assertions; private bundle sqlite3 2.9.4 exposed to bare Ruby).
+All these runs passed with no failures/errors/skips. Fixed stale fixture
+contracts for raw terminal telemetry, dashboard failure isolation, and
+asynchronous quota refresh in `edb1fff`, `35f8d9f`, `67834f7`.
+Initial failing runs were retained as diagnostics. The whole voice suite
+still fails its playback diagnostic test; live provider, browser, musical
+listening and full-suite proof remain distinct open gates.
