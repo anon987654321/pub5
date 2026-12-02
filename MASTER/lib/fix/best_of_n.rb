@@ -448,13 +448,22 @@ module Master
         tests = test_paths_for(path)
         return result_rows(sources, :unavailable, "no focused test path exists for this surface") if tests.empty?
 
-        @commands_remaining = tests.length * (sources.length + 1)
-        # Assign first: a bare `reason` earlier in the same statement would
-        # parse as the reason(error) method call, not this local.
-        blocked_reason = budget_block_reason
-        return budget_blocked_rows(path, sources, relative, blocked_reason) if blocked_reason
+        with_simulation_lock do
+          capacity = candidate_trial_capacity(sources.length, tests.length)
+          if capacity.zero?
+            @commands_remaining = tests.length * 2
+            next budget_blocked_rows(path, sources, relative, budget_block_reason)
+          end
 
-        with_simulation_lock { evaluate_candidates_locked(path:, original:, sources:, tests:, writer:, relative:) }
+          admitted = sources.first(capacity)
+          deferred = sources.drop(capacity)
+          @commands_remaining = tests.length * (admitted.length + 1)
+          rows = evaluate_candidates_locked(path:, original:, sources: admitted, tests:, writer:, relative:)
+          if deferred.any?
+            rows += budget_blocked_rows(path, deferred, relative, "focused test budget exhausted for remaining candidates")
+          end
+          rows
+        end
       rescue RestoreFailure
         raise
       rescue StandardError => e
@@ -485,6 +494,10 @@ module Master
 
         baseline = tests.map { |test_path| execute_test(test_path) }
         verify_unchanged_source!(path, original, relative, "focused baseline tests")
+        unless baseline.all? { |row| %i[pass fail].include?(row[:state]) }
+          return sources.map { result(:blocked, tests, baseline, [], reason: "focused baseline tests did not establish a verdict") }
+        end
+
         sources.map do |source|
           simulate_candidate(path:, original:, source:, tests:, baseline:, writer:, relative:)
         end
@@ -504,7 +517,7 @@ module Master
         rescue RestoreFailure
           raise
         rescue StandardError => e
-          row = result(:blocked, tests, baseline, candidate_results || [], reason(e))
+          row = result(:blocked, tests, baseline, candidate_results || [], reason: reason(e))
         ensure
           restore_candidate_source!(path:, original:, source:, writer:, relative:)
         end
