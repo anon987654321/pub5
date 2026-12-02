@@ -186,12 +186,17 @@ class BestOfNTest < Minitest::Test
   def test_synthesized_candidate_requires_an_explicit_second_selection
     require_relative "../lib/review/council/tribunal"
     tribunal = Master::Review::Council::Tribunal
-    selection = ->(number) do
-      Master::Result.ok([{ persona: "Judge", structured_findings: [
-        { "location" => "candidate #{number}", "proposed_repair" => "select candidate #{number}" }
+    selection = ->(number, latest = "KEEP") do
+      location = "candidate #{number}"
+      peers = %w[Architect Designer].flat_map do |persona|
+        [ { persona:, round: 1, position_evidence: [{ "location" => location, "evidence" => "KEEP: earlier proposal" }] },
+          { persona:, round: 2, position_evidence: [{ "location" => location, "evidence" => "#{latest}: current evidence" }] } ]
+      end
+      Master::Result.ok(peers + [{ persona: "Judge", structured_findings: [
+        { "location" => location, "proposed_repair" => "select candidate #{number}" }
       ] }])
     end
-    [selection.call(1), Master::Result.ok([]), Master::Result.err("council: veto from Security", category: :validation)].each_with_index do |second, i|
+    [selection.call(1), selection.call(1, "REJECT"), Master::Result.ok([]), Master::Result.err("council: veto from Security", category: :validation)].each_with_index do |second, i|
       replies = [selection.call(1), second]
       fake = Object.new
       fake.define_singleton_method(:review) { |**| replies.shift }
