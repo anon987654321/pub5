@@ -35,8 +35,9 @@ module Master
       end
 
       def render_session_receipt(session:)
-        key = session.current_key
-        messages = session.messages(key)
+        snapshot = session.receipt_snapshot
+        key = snapshot.fetch(:key)
+        messages = snapshot.fetch(:messages)
         transcript = transcript_fingerprint(key)
         activity = session_event_summary("activity")
         evidence = session_event_summary("evidence")
@@ -60,6 +61,7 @@ module Master
 
         [
           "session receipt0: #{status} (read-only; message text and event payloads omitted)",
+          "scope0: transcript=conversation telemetry=process-session (bounded sample)",
           "transcript0: #{transcript_line(transcript, messages.size)}",
           "messages0: total=#{messages.size} user=#{roles.fetch("user", []).size} assistant=#{roles.fetch("assistant", []).size} execution=#{execution} time=#{time_range}",
           "activity0: #{event_summary_line(activity)}",
