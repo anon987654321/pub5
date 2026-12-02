@@ -177,9 +177,14 @@ module Master
         cache_key = cache_key_for(messages.last[:content], messages[0...-1], selected_model, system, temperature)
         result = breaker_for(selected_model).call(estimate_cost(messages.last[:content], selected_model)) do
           with_progress_deadline(selected_model, stream:, progress: -> { last_progress }) do
-            @cache.fetch(cache_key, selected_model) do
+            request = lambda do
               provider_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
               send_llm_request(selected_model, messages, system:, stream:, image:, temperature:, format:, local_only:, &stream_handler)
+            end
+            if Fiber[:master_fresh_semantic]
+              request.call
+            else
+              @cache.fetch(cache_key, selected_model, &request)
             end
           end
         end
