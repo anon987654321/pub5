@@ -184,11 +184,13 @@ module Operator
       out = +""
       state = :code
       escape = false
+      # Index characters once; UTF-8 String#[] repeatedly walks the prefix.
+      chars = source.chars
       i = 0
 
-      while i < source.length
-        char = source[i]
-        nxt = source[i + 1]
+      while i < chars.length
+        char = chars[i]
+        nxt = chars[i + 1]
 
         case state
         when :code
