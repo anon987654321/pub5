@@ -307,6 +307,15 @@ module Master
       # existing reader expects the same array identity it always got.
       def messages(key = nil) = @mutex.synchronize { conversation(key || current_key)[:messages] }
 
+      # A read-only view for diagnostics, pinned to the effective conversation.
+      # Do not expose the private key resolver or create a conversation on read.
+      def receipt_snapshot
+        @mutex.synchronize do
+          key = current_key
+          { key:, messages: Array(@conversations.dig(key, :messages)).map(&:dup) }
+        end
+      end
+
       # Opaque per-conversation token; persistence and forks omit it.
       def gateway_affinity_id
         @mutex.synchronize { conversation(current_key)[:gateway_affinity_id] ||= SecureRandom.hex(16) }
