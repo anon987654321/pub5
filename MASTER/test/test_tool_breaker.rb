@@ -66,6 +66,18 @@ class TestToolBreaker < Minitest::Test
     refute Breaker.refuse?("OTHER", @violation, Breaker.state_of(@violation))
   end
 
+  def test_identical_diagnostics_at_different_locations_have_independent_fuses
+    state = Breaker.state_of(@violation)
+    first = @violation.merge(line: 1, fingerprint: "first")
+    second = @violation.merge(line: 2, fingerprint: "first")
+    third = @violation.merge(line: 1, fingerprint: "second")
+    capture_io { 3.times { Breaker.record("TEST_RULE", first, state, :rejected) } }
+
+    assert Breaker.refuse?("TEST_RULE", first, state)
+    refute Breaker.refuse?("TEST_RULE", second, state)
+    refute Breaker.refuse?("TEST_RULE", third, state)
+  end
+
   def test_outages_and_applied_fixes_do_not_count
     state = Breaker.state_of(@violation)
     5.times { Breaker.record("TEST_RULE", @violation, state, :model_failed) }
