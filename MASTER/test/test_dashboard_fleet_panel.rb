@@ -67,9 +67,9 @@ class TestDashboardFleetPanel < Minitest::Test
   def test_the_payload_carries_the_fleet_and_the_quota_facts
     controller = File.read(CONTROLLER)
 
-    assert_includes controller, "fleet: FleetPanel.read(root: root)"
-    assert_includes controller, "model_quota: Master::Io::ModelQuota.snapshot"
-    assert_includes controller, "cache_efficiency: Master::Trace::CacheEfficiency.snapshot"
+    assert_includes controller, 'fleet: panel_value("fleet", {}) { FleetPanel.read(root:) }'
+    assert_includes controller, 'model_quota: panel_value("quota.models", {}) { Master::Io::ModelQuota.snapshot }'
+    assert_includes controller, 'cache_efficiency: panel_value("quota.cache", {}) { Master::Trace::CacheEfficiency.snapshot }'
     assert_includes controller, 'require_relative "../services/fleet_panel"'
   end
 
