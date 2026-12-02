@@ -93,7 +93,9 @@ module Master
         # A repeat must actually invoke the scanner, not replay its memo.
         # Corroboration is repeat evidence, not proof of independent models.
         def fresh_scan(path)
-          result = Master::Result.wrap(@scanner.scan(path))
+          raise "confirmation scanner does not support fresh measurement" unless @scanner.respond_to?(:scan_fresh)
+
+          result = Master::Result.wrap(@scanner.scan_fresh(path))
           raise "confirmation scan failed for #{path}: #{result.message}" unless result.ok?
 
           result.value!
