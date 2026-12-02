@@ -64,7 +64,7 @@ Owner: [MASTER/convergence.yml](MASTER/convergence.yml).
 
 - [ ] `ops_alert_channel` — Heartbeat FAILs leave the box through one operator-owned relay with an allowlisted endpoint and a secret held outside the tree, instead of relying on the operator looking
 
-### partial (44)
+### partial (43)
 
 - [ ] `studio_provenance` — Media provenance through every generation stage
 - [ ] `security_capability_graph` — Capability ownership and least-privilege graph
@@ -91,7 +91,7 @@ Owner: [MASTER/convergence.yml](MASTER/convergence.yml).
 - [ ] `master_fleet_panel` — The dashboard renders the fleet - sibling health, load and the resource_guard order
 - [ ] `dilla_corpus_measures` — Sourced J Dilla microtiming, non-four-bar form, Bach/Satie lineage and Donuts sample-source notes are surfaced in the Dilla voice brief without becoming generator settings; exact chord transcription remains a listening gate
 - [ ] `free_compute_design_of_record` — Provider and model configuration own the available routing and quota defaults; live provider reachability and commercial limits remain measurement-dependent
-- [ ] `inconclusive_aging` — An INCONCLUSIVE that outlives its operation's review window reopens as FAIL carrying the receipt that first dated it, so tri-state evidence cannot settle into permanent amber
+- [x] `inconclusive_aging` — An INCONCLUSIVE that outlives its operation's review window reopens as FAIL carrying the receipt that first dated it, so tri-state evidence cannot settle into permanent amber
 - [ ] `constitution_self_budget` — The constitution measures itself: laws.yml carries a line ceiling under the same only-ratchets-down contract the scan budgets charge the code
 - [ ] `documentation_completeness` — A public contract is paired with its exact reader-facing document, and the delivery gate requires both paths in the same commit
 - [ ] `conversation_quality_replay` — Representative conversations are replayed for answer-first behavior, continuity and interruption quality
@@ -934,3 +934,19 @@ failed GitHub DNS resolution. Daily refresh remains capped at 200 queued
 records per run; duplicate enqueue prevention and cross-tenant sweep
 fairness remain unverified. No TODO closed, external model request or
 production operation.
+
+2026-12-02: Resolved checkout/runtime blocker using the existing Vercel
+project's ephemeral sandbox (persistent snapshot storage quota exceeded).
+HTTPS apt sources and GCC/G++ native dependencies enabled Ruby 3.3.8 and
+pinned Bundler 4.0.20. No production deployment or external model request.
+At `e701ab347b2d`, actual checked-out suites passed:
+RAILS shared link_embed_test (22 tests, 187 assertions), privacy contract
+(5 tests, 41 assertions), and MASTER test_convergence_proof (15 tests,
+25 assertions); no failures, errors or skips in these three suites.
+Receipt aging now uses actual timestamps, rejects corrupt/future proof,
+orders equal-time verdicts conservatively, and publishes complete receipts
+atomically. Source/test commits `9ea8041`, `608a067`, `63d9ac0`, `e701ab3`.
+Canonical `inconclusive_aging` accepted in `970b21a`; checked here.
+Constitutional budget failed (7087 lines against 6542; 545 over).
+Rails integration/browser proof, full suites and device/provider seams
+remain open. Ephemeral sandbox is not a durable replacement for the Mac.
