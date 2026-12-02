@@ -80,6 +80,44 @@ class TestStallWatch < Minitest::Test
     end
   end
 
+  def test_advancing_heartbeat_does_not_extend_phase_deadline
+    Dir.mktmpdir do |dir|
+      now = 0.0
+      wall = 1000.0
+      path = File.join(dir, "pulse.json")
+      observer = Operator::StallWatch::Heartbeat.new(
+        pid: 42, target: "RAILS", root: dir, started_at: wall,
+        clock: -> { now }, wall: -> { wall + now }, limit: 10, phase_limit: 20
+      )
+      pulse = { pid: 42, host: Socket.gethostname, target: "RAILS", started_at: wall,
+                phase: "regression baseline", run_id: nil }
+
+      [0, 5, 10, 15].each do |seconds|
+        now = seconds.to_f
+        File.write(path, JSON.generate(pulse.merge(updated_at: wall + now, phase_elapsed_s: now)))
+        observer.observe(path)
+        assert_nil observer.failure
+      end
+
+      now = 20.0
+      File.write(path, JSON.generate(pulse.merge(updated_at: wall + now, phase_elapsed_s: 0)))
+      observer.observe(path)
+      assert_match(/phase deadline exceeded: regression baseline/, observer.failure)
+
+      now = 21.0
+      File.write(path, JSON.generate(pulse.merge(updated_at: wall + now, phase: "corpus collection", phase_elapsed_s: 0)))
+      observer.observe(path)
+      assert_nil observer.failure
+    end
+  end
+
+  def test_phase_deadline_configuration_is_positive
+    assert_equal 5400, Operator::StallWatch.phase_limit({})
+    assert_equal 30, Operator::StallWatch.phase_limit("MASTER_FIX_PHASE_MAX_S" => "30")
+    assert_equal 5400, Operator::StallWatch.phase_limit("MASTER_FIX_PHASE_MAX_S" => "0")
+    assert_equal 5400, Operator::StallWatch.phase_limit("MASTER_FIX_PHASE_MAX_S" => "bad")
+  end
+
   def test_read_only_without_a_budget_does_not_require_heartbeat
     now = 0.0
     observer = Operator::StallWatch::Heartbeat.new(
