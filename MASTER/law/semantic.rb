@@ -123,8 +123,10 @@ module Master
           include NeedsModel
 
           def check(code, path:)
-            return [] if quota_paused?
             return [] unless (lang = language(path))
+            if quota_paused?
+              raise Detector::SemanticAssessmentInconclusive, "adversarial assessment INCONCLUSIVE: quota paused for #{path}"
+            end
 
             prompt = complete_source_prompt(
               format(PROMPT_TEMPLATE, path: File.basename(path), lang:, code:),
@@ -132,7 +134,9 @@ module Master
             )
             response = ask_without_tools(prompt, operation: :scan_adversarial)
 
-            parse_findings(response)
+            parse_findings(response, line_count: code.lines.size)
+          rescue Detector::SemanticAssessmentInconclusive
+            raise
           rescue StandardError => e
             # Missing credentials/capability and an exhausted provider are explicit
             # non-results. Unexpected model/parser faults are measurement failures:
@@ -151,13 +155,20 @@ module Master
 
           private
 
-          def parse_findings(response)
-            response_normalized = response.strip.upcase
-            return [] if response_normalized.start_with?("CLEAN")
+          def parse_findings(response, line_count:)
+            rows = response.to_s.lines.map(&:strip).reject(&:empty?)
+            return [] if rows == ["CLEAN"]
 
-            response.lines.filter_map do |line|
-              match = line.strip.match(/\AISSUE:(\d+):(.+)\z/)
-              next unless match
+            if rows.empty?
+              raise Detector::SemanticAssessmentInconclusive, "adversarial assessment INCONCLUSIVE: empty response"
+            end
+
+            rows.map do |row|
+              match = row.match(/\AISSUE:(\d+):(.+)\z/)
+              unless match && (1..line_count).cover?(match[1].to_i) && !match[2].strip.empty?
+                raise Detector::SemanticAssessmentInconclusive, "adversarial assessment INCONCLUSIVE: invalid issue record"
+              end
+
               finding(line: match[1].to_i, message: "adversarial: #{match[2].strip}")
             end
           end
@@ -222,7 +233,7 @@ module Master
               prompt = complete_source_prompt(build_prompt(code, path, scoped, mode: stream), path:)
               response = ask_without_tools(prompt, operation:)
 
-              parsed = parse_findings(response, scoped, mode: stream)
+              parsed = parse_findings(response, scoped, mode: stream, line_count: code.lines.size)
               @cache[cache_key] = parsed
               write_disk_cache(cache_key, parsed)
               parsed
@@ -289,7 +300,7 @@ module Master
             require "digest"
             stat = File.stat(path) if File.file?(path)
             file_stamp = stat && [stat.size, stat.ino, stat.mtime.to_r]
-            [path, file_stamp, Digest::SHA256.hexdigest(code), @laws_mtime].join(":")
+            ["semantic-v2", path, file_stamp, Digest::SHA256.hexdigest(code), @laws_mtime].join(":")
           end
 
           # Disk-backed verdict cache. JSONL of {"key" => ..., "findings" => [...]}
@@ -488,7 +499,7 @@ module Master
           # of them: a model handed a css frame that answers RAILS_VIEW_PURITY has
           # invented a rule for this file, and accepting it would put the scope
           # back where it was.
-          def parse_findings(response, scoped, mode: nil)
+          def parse_findings(response, scoped, mode: nil, line_count: nil)
             stream = (mode || :violation).to_sym
 
             expected_empty = stream == :opportunity ? "NONE" : "CLEAN"
@@ -510,7 +521,9 @@ module Master
 
               axiom = scoped.fetch(law_id)
               line = Integer(match[2])
-              raise Detector::SemanticAssessmentInconclusive, "semantic assessment INCONCLUSIVE: non-positive finding line for #{law_id}" unless line.positive?
+              unless line.positive? && (!line_count || line <= line_count) && !match[3].strip.empty?
+                raise Detector::SemanticAssessmentInconclusive, "semantic assessment INCONCLUSIVE: invalid finding anchor for #{law_id}"
+              end
 
               Finding.build(
                 law: law_id,
@@ -560,24 +573,22 @@ module Master
 
           def check(code, path:)
             return [] unless path.end_with?(".rb")
-            return [] if quota_paused?
             pairs = extract_pairs(code)
             return [] if pairs.empty?
-            response = @agent.ask(build_prompt(pairs, path), operation: :scan_comment_drift).to_s
+            if quota_paused?
+              raise Detector::SemanticAssessmentInconclusive, "comment drift INCONCLUSIVE: quota paused for #{path}"
+            end
+            response = ask_without_tools(build_prompt(pairs, path), operation: :scan_comment_drift)
 
             parse_findings(response, pairs)
+          rescue Detector::SemanticAssessmentInconclusive
+            raise
           rescue StandardError => e
             # An absent CLI and an exhausted provider are explicit non-results.
             # A present but broken model is a measurement failure and must not
             # become a false clean scan.
-            return [] if note_model_failure(e)
-
-            if absent_capability?(e)
-              return [] if @capability_absent
-
-              @capability_absent = true
-              Master::Ground::Swallow.log(e, context: "CommentDriftLaw", severity: :cosmetic, path:)
-              return []
+            if note_model_failure(e) || absent_capability?(e) || e.message.to_s.match?(OFFLINE_ERRORS_PATTERN)
+              raise Detector::SemanticAssessmentInconclusive, "comment drift INCONCLUSIVE: model unavailable for #{path}"
             end
 
             Master::Ground::Swallow.log(e, context: "CommentDriftLaw", severity: :load_bearing, path:)
@@ -642,13 +653,18 @@ module Master
           end
 
           def parse_findings(response, pairs)
-            return [] if response.strip.upcase == "CLEAN"
-            response.lines.filter_map do |line|
-              match = line.strip.match(/\A(\d+):(.+)\z/)
-              next unless match
-              pair_index = match[1].to_i
-              pair = pairs[pair_index]
-              next unless pair
+            rows = response.to_s.lines.map(&:strip).reject(&:empty?)
+            return [] if rows == ["CLEAN"]
+            if rows.empty?
+              raise Detector::SemanticAssessmentInconclusive, "comment drift INCONCLUSIVE: empty response"
+            end
+
+            rows.map do |row|
+              match = row.match(/\A(\d+):(.+)\z/)
+              pair = pairs[match[1].to_i] if match
+              unless pair && !match[2].strip.empty?
+                raise Detector::SemanticAssessmentInconclusive, "comment drift INCONCLUSIVE: invalid pair record"
+              end
 
               finding(line: pair[:line], message: "comment drift - #{match[2].strip}")
             end
