@@ -32,10 +32,10 @@ module Operator
     end
 
     def render(json: false)
-      payload = build
+      payload = build.merge(tests: suite_summary)
       return JSON.pretty_generate(payload) if json
 
-      render_status_lines(payload).join("\n")
+      render_status_lines(payload).insert(-2, "tests: #{payload[:tests]}").join("\n")
     end
 
     def render_status_lines(payload)
@@ -86,6 +86,26 @@ module Operator
         next_command: Environment.next_command_for,
         domain_signals: domain_signal_lines,
       }
+    end
+
+    # The last full suite run (rake test), from the report its supervised runner writes: one
+    # line saying how red the tree was and how long ago, instead of a dozen commands.
+    def suite_summary
+      path = File.join(@root, "MASTER", ".master", "check", "suite-report.json")
+      return "no full run recorded (run: cd MASTER && bundle exec rake test)" unless File.file?(path)
+
+      report = JSON.parse(File.read(path))
+      age = ((Time.now - File.mtime(path)) / 3600).round
+      "#{report["status"]}; #{suite_totals(report)} (#{age}h ago)"
+    rescue JSON::ParserError, SystemCallError => e
+      "suite report unreadable (#{e.class})"
+    end
+
+    def suite_totals(report)
+      totals = %w[runs failures errors].to_h do |key|
+        [key, Array(report["workers"]).sum { |worker| worker.dig("summary", key).to_i }]
+      end
+      "#{totals["runs"]} runs, #{totals["failures"]} failures, #{totals["errors"]} errors"
     end
 
     def domain_signal_lines

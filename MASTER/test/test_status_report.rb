@@ -27,6 +27,25 @@ class TestStatusReport < Minitest::Test
     refute lines.any? { |line| line.match?(/ {2,}/) && line.match?(/\A(?:service0|port0):/) }
   end
 
+# One line for how red the last full suite run was, summed over its workers, and how long ago.
+def test_the_tests_line_sums_the_last_suite_report
+  Dir.mktmpdir do |root|
+    check = File.join(root, "MASTER", ".master", "check")
+    FileUtils.mkdir_p(check)
+    workers = [{ "summary" => { "runs" => 10, "failures" => 1, "errors" => 0 } },
+               { "summary" => { "runs" => 5, "failures" => 2, "errors" => 3 } }]
+    File.write(File.join(check, "suite-report.json"), JSON.generate("status" => "failed", "workers" => workers))
+
+    line = Operator::StatusReport.new(root:).send(:suite_summary)
+
+    assert_equal "failed; 15 runs, 3 failures, 3 errors (0h ago)", line
+  end
+end
+
+def test_no_suite_report_says_how_to_make_one
+  Dir.mktmpdir { |root| assert_match(/no full run recorded/, Operator::StatusReport.new(root:).send(:suite_summary)) }
+end
+
   def test_service_status_uses_native_rcctl
     source = File.read(File.expand_path("../lib/operator/status_report.rb", __dir__))
     assert_includes source, '["doas", "-n", "/usr/sbin/rcctl", "check", service]'
