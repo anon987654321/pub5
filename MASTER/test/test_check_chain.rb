@@ -447,6 +447,31 @@ class TestCheckChain < Minitest::Test
     G.instance_variable_set(:@last_results, previous)
   end
 
+  def test_baseline_refuses_changed_proof_inputs_even_when_checkout_looks_clean
+    stage = G::Stage.new(name: "source", purpose: "measurement", mutates: false, run: -> {})
+    keys = ["before", "after"]
+    stubs = {
+      verification_stages: [stage], trees_for_target: ["RAILS"], baseline_key: ->(*) { keys.shift },
+      read_baseline: nil, measure_pre_repair_baseline: [0, []],
+      write_baseline: ->(*) { flunk "mixed-input proof was cached" }
+    }
+
+    with_stubs(G, stubs) do
+      error = assert_raises(G::BaselineMutation) { G.baseline(target: "RAILS") }
+      assert_match(/proof inputs changed/, error.message)
+    end
+  end
+
+  def test_inconclusive_baseline_status_is_never_cached_even_without_skipped_rows
+    previous = G.instance_variable_get(:@last_results)
+    G.instance_variable_set(:@last_results, [])
+    G.stub(:write_baseline, ->(*) { flunk "inconclusive proof was cached" }) do
+      assert_empty G.persist_pre_repair_baseline(key: "test", selected: [], status: 3, changed: [])
+    end
+  ensure
+    G.instance_variable_set(:@last_results, previous)
+  end
+
   def test_pre_repair_baseline_names_its_read_only_phase_and_subsequent_repair
     stage = G::Stage.new(name: "lexical", purpose: "measurement", mutates: false, run: -> {})
     captured = nil
