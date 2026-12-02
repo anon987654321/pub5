@@ -32,8 +32,11 @@ module Master
 
         label = fix_target_label(target)
         prediction = cognition.predict_outcome(context: "target=#{label}", action: "/fix")
-        guarded = incremental && prediction[:status] == :learned &&
-                  prediction[:success_probability].to_f < 0.5
+        prior = prior_receipt(prediction, target: label)
+        return { incremental:, prediction: nil } unless prior
+
+        guarded = incremental && prior[:status] == "learned" &&
+                  prior[:success_probability] < 0.5
         if prediction[:samples].to_i.positive?
           action = guarded ? "full-scope collection after low prior success" : "requested scope retained"
           Master::Trace::Dmesg.status(
@@ -53,7 +56,7 @@ module Master
 
         probability = prediction[:success_probability]
         samples = prediction[:samples]
-        return unless probability.is_a?(Numeric) && probability.between?(0.0, 1.0)
+        return unless probability.is_a?(Numeric) && probability.real? && probability.finite? && probability.between?(0.0, 1.0)
         return unless samples.is_a?(Integer) && samples >= 0
         return unless %i[learned insufficient_data].include?(prediction[:status])
 
