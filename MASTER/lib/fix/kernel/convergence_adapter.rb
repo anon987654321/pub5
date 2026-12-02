@@ -286,6 +286,7 @@ module Master
         incremental = requested ? false : guidance.fetch(:incremental)
         @fix_plan_incremental = incremental
         @outcome_prior = guidance[:prediction]
+        @convergence_discipline.outcome_prior = @outcome_prior if @convergence_discipline.respond_to?(:outcome_prior=)
         Master::Io::LaneSelection.announce
         current_phase = :corpus
         RunBudget.current&.phase!("corpus collection", target:)
