@@ -113,6 +113,49 @@ class TestRepairLoopPolicy < Minitest::Test
     refute loop.send(:visual_source?, "/repo/MASTER/web/public/face.css")
   end
 
+  def test_prewrite_baseline_cannot_overwrite_new_source
+    Dir.mktmpdir do |root|
+      path = File.join(root, "sample.rb")
+      File.write(path, "violation\n")
+      loop = build_loop(root:, bus: FakeBus.new, scanner: RecordingScanner.new, agent: Agent.new)
+      loop.define_singleton_method(:scan_all) do |file|
+        File.write(file, "other writer\n")
+        []
+      end
+      result = loop.send(:apply, path, "clean\n", { law: "TEST_RULE", file: path, line: 1 })
+      assert_equal :stale, result
+      assert_equal "other writer\n", File.read(path)
+    end
+  end
+
+  def test_exception_before_write_does_not_restore_over_new_source
+    Dir.mktmpdir do |root|
+      path = File.join(root, "sample.rb")
+      File.write(path, "violation\n")
+      loop = build_loop(root:, bus: FakeBus.new, scanner: RecordingScanner.new, agent: Agent.new)
+      loop.define_singleton_method(:scan_all) do |file|
+        File.write(file, "other writer\n")
+        raise IOError, "baseline failed"
+      end
+      refute loop.send(:apply, path, "clean\n", { law: "TEST_RULE", file: path, line: 1 })
+      assert_equal "other writer\n", File.read(path)
+    end
+  end
+
+  def test_exception_after_write_restores_only_attempted_source
+    Dir.mktmpdir do |root|
+      path = File.join(root, "sample.rb")
+      File.write(path, "violation\n")
+      loop = build_loop(root:, bus: FakeBus.new, scanner: RecordingScanner.new, agent: Agent.new)
+      error = IOError.new("check failed")
+      refute loop.send(:restore_after_error, path, "original\n", error, expected: "candidate\n")
+      assert_equal "violation\n", File.read(path)
+      File.write(path, "candidate\n")
+      assert loop.send(:restore_after_error, path, "original\n", error, expected: "candidate\n")
+      assert_equal "original\n", File.read(path)
+    end
+  end
+
   # apply passed `encoding:` to write_atomic, which takes no such keyword, so
   # every model fix raised at the write, was logged as a write error, and
   # nothing a model proposed was ever applied.
