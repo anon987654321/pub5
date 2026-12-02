@@ -175,6 +175,38 @@ class TestRunJournalLifecycle < Minitest::Test
     end
   end
 
+  def test_reaped_wrapper_terminalizes_phase_without_discarding_transaction_recovery
+    Dir.mktmpdir("fix-reaped-phase") do |root|
+      spawned_at = Time.now.to_f
+      pid = fork do
+        journal = Master::Fix::RunJournal.new(root:)
+        id = start_journal(root, nil).fetch("id")
+        journal.phase_start(id, "budget")
+        journal.phase_finish(id, "budget")
+        journal.phase_start(id, "plan")
+        journal.pass_start(id, 1, transaction_id: "tx")
+        exit! 0
+      end
+      assert Process.wait2(pid).last.success?
+
+      journal = Master::Fix::RunJournal.new(root:)
+      target = File.join(root, "MASTER")
+      refute journal.reconcile_reaped_run!(pid:, target: File.join(root, "RAILS"), spawned_at:)
+      refute journal.reconcile_reaped_run!(pid:, target:, spawned_at: spawned_at + 60)
+      assert journal.reconcile_reaped_run!(pid:, target:, spawned_at:)
+      row = journal.history.last
+      assert_equal "crashed", row.fetch("state")
+      assert_equal "interrupted", row.dig("phase", "state")
+      assert_equal "budget", row.dig("last_completed_phase", "name")
+      assert_equal "tx", journal.active_pass(row).fetch("transaction_id")
+      refute journal.reconcile_reaped_run!(pid:, target:, spawned_at:)
+
+      resumed = start_journal(root, nil)
+      assert_equal row.fetch("id"), resumed.fetch("id")
+      assert_equal "tx", journal.active_pass(resumed).fetch("transaction_id")
+    end
+  end
+
   def test_new_process_interrupts_abandoned_phase_before_replaying_it
     Dir.mktmpdir("fix-phase-resume") do |root|
       pid = fork do
