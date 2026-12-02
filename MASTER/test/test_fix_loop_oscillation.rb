@@ -211,6 +211,34 @@ def publish_pending! = :nothing_to_publish
     assert_empty committer.calls
   end
 
+  def test_changed_severity_is_not_an_identical_snapshot
+    loop, committer = build_loop([])
+    runner = loop.instance_variable_get(:@pass_runner)
+    finding = { law: "TEST_RULE", file: "dummy.yml", line: 1, severity: :error }
+    revised = finding.merge(severity: :warning)
+    seen = Set.new([runner.send(:violation_snapshot, [finding])])
+
+    refute runner.send(:stagnant?, [], seen, Hash.new(0), [revised], 2, progressed: true)
+    assert_empty committer.calls
+  end
+
+  def test_progress_resets_consecutive_stagnation_windows
+    loop, committer = build_loop([])
+    runner = loop.instance_variable_get(:@pass_runner)
+    finding = { law: "TEST_RULE", file: "dummy.yml", line: 1 }
+    history = [1, 1, 1, 1]
+    recurring = Hash.new(0)
+    recurring[runner.send(:violation_key, finding)] = 4
+    seen = Set.new
+
+    refute runner.send(:stagnant?, history, seen, recurring, [finding], 5, progressed: true)
+    assert_empty history
+    assert_empty recurring
+    refute runner.send(:stagnant?, history, seen, recurring, [finding.merge(line: 2)], 6)
+    assert_equal [1], history
+    assert_empty committer.calls
+  end
+
   def test_oscillation_does_not_fire_when_violations_clear
     # Empty violation set -> clean path, no oscillation.
     loop, = build_loop([])
