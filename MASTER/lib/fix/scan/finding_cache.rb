@@ -152,7 +152,12 @@ module Master
           return unless File.file?(path)
 
           entry = JSON.parse(File.read(path, encoding: "UTF-8"))
-          FindingCodec.decode(entry.fetch("findings")) if entry["key"] == key
+          return unless entry["key"] == key
+
+          findings = FindingCodec.decode(entry.fetch("findings"))
+          return unless findings.is_a?(Array) && findings.all? { |row| row.is_a?(Hash) || row.is_a?(Master::Review::Scan::Finding) }
+
+          findings
         rescue StandardError => e
           Master::Trace::Dmesg.status("scan0", "finding cache entry unreadable, rescanning: #{e.message[0, 80]}")
           nil
