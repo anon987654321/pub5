@@ -98,13 +98,36 @@ class TestReplayReader < Minitest::Test
 
   def test_session_command_dispatches_the_read_only_receipt
     session = Trace::Session.new(root: @dir)
+    session.add_message(role: :user, content: "PRIVATE COMMAND RECEIPT SENTINEL")
     session.save!
 
     output = Master::CLI::CommandRegistry.dispatch_session(session, ctx: { args: "receipt" })
 
     assert_includes output, "session receipt0: OBSERVED"
     assert_includes output, "read-only"
-    refute_includes output, "message text"
+    assert_includes output, "message text and event payloads omitted"
+    refute_includes output, "PRIVATE COMMAND RECEIPT SENTINEL"
+  end
+
+  def test_receipt_snapshot_does_not_create_a_conversation_and_respects_fiber_scope
+    session = Trace::Session.new(root: @dir)
+    session.add_message(role: :user, content: "local")
+    previous = Fiber[:master_conversation]
+    Fiber[:master_conversation] = "receipt-fixture"
+
+    before = session.conversation_keys
+    empty = session.receipt_snapshot
+    assert_equal "receipt-fixture", empty.fetch(:key)
+    assert_empty empty.fetch(:messages)
+    assert_equal before, session.conversation_keys
+
+    session.add_message(role: :user, content: "scoped")
+    snapshot = session.receipt_snapshot
+    assert_equal ["scoped"], snapshot.fetch(:messages).map { |message| message[:content] }
+    snapshot.fetch(:messages).clear
+    assert_equal 1, session.receipt_snapshot.fetch(:messages).size
+  ensure
+    Fiber[:master_conversation] = previous
   end
 
   def test_session_receipt_is_inconclusive_when_transcript_telemetry_is_corrupt
