@@ -141,16 +141,18 @@ class TestConvergenceWorkstreams < Minitest::Test
 
   # The architecture review names two rows that now have source and focused
   # proof, but their current pinned-host test acceptance remains unverified.
-  IMPLEMENTED_UNVERIFIED = %w[inconclusive_aging constitution_self_budget documentation_completeness].freeze
+  # All three landed on 2026-12-02 after focused pinned-bundle proof (970b21a66 and its neighbours).
+  IMPLEMENTED_LANDED = %w[inconclusive_aging constitution_self_budget documentation_completeness].freeze
   REVIEW_DESIGN_OF_RECORD = %w[ops_alert_channel].freeze
 
-  def test_implemented_review_rows_remain_partial_until_current_host_proof_runs
+  # A landed row keeps naming what implements and what proves it.
+  def test_landed_review_rows_keep_their_implementation_and_proof
     items = Master::Convergence::Workstreams.items(root: Master::ROOT)
-    rows = IMPLEMENTED_UNVERIFIED.map { |id| items.find { |item| item[:id] == id } }
+    rows = IMPLEMENTED_LANDED.map { |id| items.find { |item| item[:id] == id } }
 
     rows.each do |row|
       refute_nil row, "an implemented workstream was deleted from convergence.yml"
-      assert_equal "partial", row[:state], "#{row[:id]} has source/tests but remains unverified here"
+      assert_equal "landed", row[:state], "#{row[:id]} was accepted after its pinned-host proof"
       refute_empty row[:implementation], "#{row[:id]} names no implementation"
       refute_empty row[:proof], "#{row[:id]} names no proof"
     end

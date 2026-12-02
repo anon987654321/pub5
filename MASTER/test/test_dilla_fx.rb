@@ -35,13 +35,17 @@ class TestDillaFx < Minitest::Test
     assert_equal [:christopher], Policy.rotation_keys
     assert_equal :christopher, Policy.language_voices.fetch("en")
     assert_equal :christopher, Master::Voice::Speech.default_voice if ENV["MASTER_TTS_VOICE"].to_s.empty?
-    # Unhurried by operator order, 2026-10-20, superseded by the cheerful
-    # house register, 2026-11-07 (Johann: deep, clear and cheerful by
-    # default) — data/voice.yml is the source of truth for both values.
-    assert_equal "-14%", Policy.default_rate
-    assert_equal "-28Hz", Policy.default_pitch
     %w[single_voice neural].each { |key| refute_match(/jenny/i, Policy::FALLBACK.fetch(key)) }
     refute_includes Policy::FALLBACK.fetch("rotation"), "jenny"
+  end
+
+  # data/voice.yml is the source of truth for the house rate and pitch; the operator retunes them by ear.
+  def test_the_house_rate_and_pitch_come_from_voice_yml
+    voice = YAML.safe_load_file(File.join(Master::ROOT, "data", "voice.yml"), aliases: true)
+    house = voice.values.find { |section| section.is_a?(Hash) && section.key?("default_rate") }
+
+    assert_equal house.fetch("default_rate"), Policy.default_rate
+    assert_equal house.fetch("default_pitch"), Policy.default_pitch
   end
 
   def test_gender_and_language_locks_stay_coherent

@@ -233,7 +233,8 @@ class TestResearchSourceTools < Minitest::Test
       },
     })
     response = Struct.new(:code, :body).new("200", body)
-    tool.define_singleton_method(:http) { |_uri, _address| response }
+    # The fetch goes through SsrfGuard in Gist#get; the test never reaches the network.
+    tool.define_singleton_method(:get) { |_url| response }
 
     result = tool.call(url: "https://gist.github.com/alice/0123456789abcdef")
 
