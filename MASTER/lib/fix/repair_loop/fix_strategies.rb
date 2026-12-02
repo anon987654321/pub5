@@ -390,10 +390,9 @@ module Master
           end
           return if viable.empty?
 
-          remaining = @file_deadline && (@file_deadline.to_f - Time.now.to_f).floor
-          budget = remaining ? [remaining / 3, 120].min : 120
+          budget = candidate_council_budget
           refine = lambda do |row, critique|
-            next if @file_deadline && Time.now >= @file_deadline
+            next if @file_deadline && Process.clock_gettime(Process::CLOCK_MONOTONIC) >= @file_deadline
 
             request = candidate_prompt(violation:, src: original, path:, style: :file, index: 0,
               suffix: "Council critique (advisory):\n#{critique}\nSelected change:\n#{BestOfN.change_signature(original, row.fetch(:source)).join("\n")}\nReturn one improved complete source, preserving all contracts.")
@@ -477,6 +476,15 @@ module Master
         rescue StandardError => e
           Master::Ground::Swallow.log(e, context: "RepairLoop.best_candidate", rule: @law.id)
           nil
+        end
+
+        # The file deadline is monotonic. Reserve time for focused and final proof.
+        def candidate_council_budget
+          return 120 unless @file_deadline
+
+          remaining = @file_deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          available = remaining - UserSimulation::POST_SIMULATION_RESERVE_S
+          [available / 3, 120].min.clamp(0, 120)
         end
 
         def rescan_candidate(candidate, path)
