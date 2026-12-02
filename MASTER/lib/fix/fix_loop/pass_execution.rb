@@ -239,6 +239,7 @@ module Master
 
           transaction_id = "#{run_id}-pass-#{pass}"
           @run_journal.pass_start(run_id, pass, transaction_id:)
+          RunBudget.current&.phase!("repair pass #{pass}", target:, run_id:)
           @homeostat&.observe(:tool_call) # a pass is loop overhead distinct from the LLM call inside it
 
           result = @pass_runner.run_pass(
