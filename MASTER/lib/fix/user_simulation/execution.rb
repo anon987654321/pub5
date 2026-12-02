@@ -81,6 +81,9 @@ module Master
         if raw.is_a?(Hash)
           row = raw.transform_keys(&:to_sym)
           state = row.fetch(:state).to_sym
+          unless %i[pass fail blocked timeout].include?(state)
+            return { path: test_path, state: :blocked, signature: "invalid-runner-state", detail: "unrecognized focused test verdict" }
+          end
           signature = row[:signature].to_s
           return { path: test_path, state:, signature:, detail: row[:detail].to_s[0, 160] }
         end
@@ -181,6 +184,16 @@ module Master
         Integer(ENV.fetch("MASTER_FIX_SIMULATION_TEST_TIMEOUT_S", DEFAULT_TIMEOUT_S.to_s)).clamp(MIN_TEST_TIMEOUT_S, 300)
       rescue ArgumentError
         DEFAULT_TIMEOUT_S
+      end
+
+      # One baseline and every admitted candidate must have a complete test set.
+      # Deferred candidates keep their original slots but receive no proof.
+      def candidate_trial_capacity(count, test_count)
+        return count unless @deadline
+
+        remaining = @deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        available = remaining - POST_SIMULATION_RESERVE_S
+        ((available / (test_count * MIN_TEST_TIMEOUT_S)).floor - 1).clamp(0, count)
       end
 
       def budget_block_reason
