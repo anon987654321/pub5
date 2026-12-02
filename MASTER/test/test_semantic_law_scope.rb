@@ -68,7 +68,7 @@ class TestSemanticLawScope < Minitest::Test
       end
     end
     semantic = Master::Review::Scan::Laws::SemanticLaw.new(agent:)
-    findings = semantic.check("class PostsController; end\n", path: "posts_controller.rb")
+    findings = semantic.check("class PostsController\n  def index; end\nend\n", path: "posts_controller.rb")
 
     assert_equal %i[scan_semantic_violations scan_semantic_opportunities], observations.map(&:first)
     assert_includes observations[0][1], "SEMANTIC VIOLATIONS"
@@ -110,6 +110,15 @@ class TestSemanticLawScope < Minitest::Test
     assert_equal ruby, css
     assert_includes ruby, "RAILS_THIN_CONTROLLER_SEMANTIC"
     assert_includes ruby, "AESTHETIC_FLAT_SEMANTIC"
+  end
+
+  def test_semantic_anchor_must_be_within_reviewed_source
+    laws = rule.send(:laws_for, "ruby")
+    id = laws.keys.first
+    assert_raises(Master::Review::Scan::Detector::SemanticAssessmentInconclusive) do
+      rule.send(:parse_findings, "#{id}:4:outside source", laws, line_count: 3)
+    end
+    assert_equal 3, rule.send(:parse_findings, "#{id}:3:valid anchor", laws, line_count: 3).first.line
   end
 
   def test_malformed_or_unrequested_law_output_is_inconclusive
