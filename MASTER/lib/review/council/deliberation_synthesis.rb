@@ -105,16 +105,21 @@ module Master
 
         def candidate_comparison_coverage(candidates, feedback)
           coverage = (1..candidates.size).to_h { |id| [id, []] }
+          votes = Hash.new { |rows, key| rows[key] = [] }
           feedback.each do |entry|
             persona = entry[:persona].to_s
             next if persona.empty? || persona == "Judge"
 
             Array(entry[:position_evidence]).each do |evidence|
               id = evidence["location"].to_s[/\Acandidate ([1-9]\d*)\z/i, 1]&.to_i
-              next unless coverage.key?(id) && evidence["evidence"].to_s.match?(/\A(?:KEEP|REJECT):\s*\S/i)
+              verdict = evidence["evidence"].to_s[/\A(KEEP|REJECT):\s*\S/i, 1]
+              next unless coverage.key?(id) && verdict
 
-              coverage.fetch(id) << persona unless coverage.fetch(id).include?(persona)
+              votes[[id, persona]] << verdict.upcase
             end
+          end
+          votes.each do |(id, persona), positions|
+            coverage.fetch(id) << persona if positions.uniq.size == 1
           end
           coverage
         end
