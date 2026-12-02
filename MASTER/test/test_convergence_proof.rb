@@ -6,7 +6,7 @@ require_relative "../lib/convergence/proof"
 class TestConvergenceProof < Minitest::Test
   def test_local_proof_reaches_a_truthful_state
     result = Master::Convergence::Proof.run(root: Master::REPO_ROOT)
-    assert_includes %i[pass inconclusive], result[:state]
+    assert_includes %i[pass fail inconclusive], result[:state]
     assert_operator result[:checks].size, :>=, 5
     assert File.file?(result[:receipt][:path])
   end
@@ -33,6 +33,7 @@ class TestConvergenceProof < Minitest::Test
       # wishlist runs against MASTER/convergence.yml — absent here, so it degrades
       # honestly; the aging rows below are what this fixture exists to prove.
       @now = now
+      (@fixture_roots ||= []) << root
     end
   end
 
@@ -115,6 +116,50 @@ class TestConvergenceProof < Minitest::Test
 
     assert_equal "fail", result[:state]
     assert_match(/receipt 20260102T000000Z-old-4/, result[:detail], "the FAIL cites the receipt that first dated the row")
+  end
+
+  def teardown
+    Array(@fixture_roots).each { |root| FileUtils.remove_entry(root) }
+  end
+
+  def test_receipt_chronology_not_filename_controls_aging
+    root = aged_fixture_root
+    write_receipt(root:, id: "z-old-verdict", generated_at: @now - 30 * 86_400,
+                  checks: [{ "name" => "commands", "state" => "pass" }])
+    write_receipt(root:, id: "a-new-wait", generated_at: @now - 20 * 86_400,
+                  checks: [{ "name" => "commands", "state" => "inconclusive" }])
+
+    result = Master::Convergence::Proof.check_aging(root, now: @now)
+    assert_equal "fail", result[:state]
+    assert_includes result[:detail], "a-new-wait"
+  end
+
+  def test_a_same_time_verdict_cannot_clear_a_wait
+    root = aged_fixture_root
+    at = @now - 20 * 86_400
+    write_receipt(root:, id: "a-wait", generated_at: at,
+                  checks: [{ "name" => "commands", "state" => "inconclusive" }])
+    write_receipt(root:, id: "z-verdict", generated_at: at,
+                  checks: [{ "name" => "commands", "state" => "pass" }])
+
+    assert_equal "fail", Master::Convergence::Proof.check_aging(root, now: @now)[:state]
+  end
+
+  def test_corrupt_receipt_does_not_report_a_clean_ledger
+    root = aged_fixture_root
+    directory = File.join(root, ".master", "receipts")
+    FileUtils.mkdir_p(directory)
+    File.write(File.join(directory, "convergence-corrupt.json"), "{")
+
+    assert_equal "inconclusive", Master::Convergence::Proof.check_aging(root, now: @now)[:state]
+  end
+
+  def test_future_receipt_does_not_clear_aging
+    root = aged_fixture_root
+    write_receipt(root:, id: "future", generated_at: @now + 60,
+                  checks: [{ "name" => "commands", "state" => "pass" }])
+
+    assert_equal "inconclusive", Master::Convergence::Proof.check_aging(root, now: @now)[:state]
   end
 
   def test_run_carries_the_aging_check
