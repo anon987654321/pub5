@@ -406,10 +406,13 @@ module Master
         end
 
         def anchor_for(pick, files)
-          file = file_anchor(pick, files)
+          # A structured judge pick has location, claim and repair. References
+          # in the latter two cannot relocate the selected source anchor.
+          location = pick.split(" — ", 2).first
+          file = file_anchor(location, files)
           return [nil, nil] unless file
 
-          [file, line_anchor(pick, file) || symbol_line(pick, file)]
+          [file, line_anchor(location, file) || symbol_line(location, file)]
         end
 
         def rotating_files(files, pass)
