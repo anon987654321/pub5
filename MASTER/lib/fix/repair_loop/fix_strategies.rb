@@ -390,6 +390,7 @@ module Master
           end
           return if viable.empty?
 
+          viable.sort_by! { |row| [row.fetch(:findings), row.fetch(:diff_bytes)] }
           budget = candidate_council_budget
           refine = lambda do |row, critique|
             next if @file_deadline && Process.clock_gettime(Process::CLOCK_MONOTONIC) >= @file_deadline
@@ -428,9 +429,10 @@ module Master
             # A mapped test that could not provide a verdict cannot qualify a
             # candidate. Missing coverage is a separate source-only fallback,
             # always reported as unverified rather than passed.
-            unavailable_with_tests = status == :unavailable && Array(proof[:test_paths]).any?
-            missing_proof = proof[:reason].to_s == "candidate has no simulation result"
-            if %i[regression blocked].include?(status) || unavailable_with_tests || missing_proof
+            source_only = status == :unavailable && Array(proof[:test_paths]).empty? &&
+              proof[:reason] == "no focused test path exists for this surface"
+            measured = %i[pass improved no_regression].include?(status) && Array(proof[:test_paths]).any?
+            unless source_only || measured
               @bus&.publish(
                 "repair_loop:candidate_rejected",
                 law: @law.id, file: path, candidate: index + 1,
@@ -440,7 +442,7 @@ module Master
             end
 
             [
-              [row.fetch(:findings), UserSimulation.rank(status), row.fetch(:diff_bytes)],
+              [UserSimulation.rank(status), row.fetch(:findings), row.fetch(:diff_bytes)],
               row.fetch(:source),
               proof,
               row.fetch(:author_models),
@@ -466,7 +468,7 @@ module Master
             law: @law.id, file: path, candidates: viable.size,
             status: proof_status, tests: proof.fetch(:test_paths),
             reason: proof_status == :unavailable ? proof[:reason] : nil,
-            remaining_findings: selected[0][0], diff_bytes: selected[0][2],
+            remaining_findings: selected[0][1], diff_bytes: selected[0][2],
             regressions: proof.fetch(:regressions).length,
             improvements: proof.fetch(:improvements).length
           )
