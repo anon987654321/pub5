@@ -711,3 +711,18 @@ Local Ruby 3.3.8 isolated transcribed parser smoke with stubbed finding builder:
 comment coverage beyond the existing bounded sample, and end-to-end cache
 performance remain unverified. No TODO checkbox closed on partial evidence;
 no external model calls or production operations.
+
+2026-12-02: Repair source-custody sweep: scanner and repair now share an
+exact SHA-256 source-byte fingerprint rather than structural counts. Apply
+rechecks source after baseline verification and before accepting the repair.
+Exception recovery and rejection restore only bytes matching the attempted
+write; pre-write refusals no longer rewrite source. Matching-key finding-cache
+entries with invalid payload shapes are misses. Regression coverage added in
+three test files. Commits `0931232`, `9770f2b`, `2ea4484`, `457f06c`, `9b4161d`,
+`6556179`, `e079e61`, `19dd4a0`; all six affected files read back. Local Ruby
+3.3.8 isolated smoke of transcribed fingerprint and source-custody logic:
+3 tests, 16 assertions, zero failures/errors. Repository suite NOT_RUN:
+GitHub DNS resolution failed. Byte comparisons narrow the overwrite window
+but do not provide filesystem-level compare-and-swap against concurrent
+writers. Cache regression fixture not executed. No TODO checkbox closed on
+partial evidence; no production operation or external model call.
