@@ -2115,6 +2115,33 @@ module Master
           raise
         end
 
+        # A reaped wrapper child cannot finish its phase. Preserve the run and
+        # pass identities for transaction recovery, but stop reporting it active.
+        def reconcile_reaped_run!(pid:, target:, spawned_at:)
+          return false unless pid.is_a?(Integer) && pid.positive? && spawned_at.is_a?(Numeric)
+
+          with_lock do
+            next false if process_alive?(pid)
+
+            data = load
+            run = data["runs"].reverse.find do |entry|
+              entry["state"] == "active" && entry["pid"] == pid && entry["target"] == relative(target)
+            end
+            next false unless run
+
+            claimed_at = Time.iso8601(run["resumed_at"] || run["started_at"]).to_f
+            next false if claimed_at < spawned_at.floor
+
+            interrupt_active_phase!(run)
+            run["state"] = "crashed"
+            run["error"] = "wrapper reaped process without a terminal lifecycle receipt"
+            run["finished_at"] = Time.now.utc.iso8601
+            persist(data, run_id: run["id"])
+            emit("fix:interrupted", run_id: run["id"], target: run["target"], previous_state: "active")
+            true
+          end
+        end
+
         def active_pass(run)
           latest_pass_receipts(run).find { |row| %w[active delivery_failed].include?(row["state"].to_s) }
         end
