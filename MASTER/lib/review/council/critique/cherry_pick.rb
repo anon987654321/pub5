@@ -146,6 +146,29 @@ module Master
             verdicts
           end
 
+          # Only one unambiguous vote per specialist and candidate counts.
+          def candidate_votes(count, feedback)
+            coverage = (1..count).to_h { |id| [id, {}] }
+            votes = Hash.new { |rows, key| rows[key] = [] }
+            feedback.each do |entry|
+              persona = entry[:persona].to_s
+              next if persona.empty? || persona == "Judge"
+
+              candidate_verdicts(entry[:position_evidence]).each do |id, verdict|
+                votes[[id, persona]] << verdict if coverage.key?(id)
+              end
+            end
+
+            votes.each do |(id, persona), positions|
+              coverage.fetch(id)[persona] = positions.first if positions.uniq.size == 1
+            end
+            coverage
+          end
+
+          def supported_candidates(votes)
+            votes.filter_map { |id, positions| id if positions.values.count("KEEP") >= 2 }
+          end
+
           def actionable?(finding) = finding["claim"] != "no actionable issue under charge"
 
           def proposed?(finding)
