@@ -140,7 +140,7 @@ module Master
           def local_server_for(model_id) = local_server_index[model_id.to_s]
 
           def start_pool_probes
-            return {} if ENV["MASTER_NO_POOL_PROBES"] == "1" || ENV["MASTER_LOCAL_ONLY"] == "1"
+            return {} if ENV["MASTER_NO_POOL_PROBES"] == "1" || Master::Io::LaneState.local_only?
 
             # A login probe cannot rehabilitate a lane the canonical quota record
             # has excluded; don't spend boot work on it outside its explicit canary.

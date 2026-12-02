@@ -148,14 +148,19 @@ module Master
       end
     end
 
-    def default_model
-      if ENV["MASTER_GATEWAY_MODE"] == "oxllm" && ENV["MASTER_LOCAL_ONLY"] != "1"
-        gateway = %w[gateway:basic gateway:strong].find do |id|
-          endpoint = Master::Io::LaneSelection.hosted_endpoint_for(id)
-          endpoint && (!free_only? || endpoint[:key].nil?)
-        end
-        return gateway if gateway
+    # The oxllm gateway lane, when it is the mode and local-only is not.
+    def gateway_default
+      return unless ENV["MASTER_GATEWAY_MODE"] == "oxllm" && !Master::Io::LaneState.local_only?
+
+      %w[gateway:basic gateway:strong].find do |id|
+        endpoint = Master::Io::LaneSelection.hosted_endpoint_for(id)
+        endpoint && (!free_only? || endpoint[:key].nil?)
       end
+    end
+
+    def default_model
+      gateway = gateway_default
+      return gateway if gateway
 
       # MASTER_FREE_ONLY asks no lane that needs a key, so the keyed floors
       # below and incidental hosted discovery are skipped.

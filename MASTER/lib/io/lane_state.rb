@@ -33,6 +33,29 @@ module Master
 
       module_function
 
+      # The lane switches, in the environment so child processes inherit them: MASTER_LOCAL_ONLY=1
+      # keeps every call on this machine; MASTER_FIX_LANES names the remote lanes /fix may reach for
+      # its one command. Fourteen sites read the first and two the second, each its own way.
+      def local_only?(env: ENV) = env["MASTER_LOCAL_ONLY"] == "1"
+
+      # The /fix allowlist in force, or [] when none is (every lane allowed).
+      def fix_lanes(env: ENV) = env["MASTER_FIX_LANES"].to_s.split(",").map(&:strip).reject(&:empty?)
+
+      # A local model is always allowed; a remote one only on a listed lane while /fix holds a list.
+      def fix_lane_allowed?(model, env: ENV)
+        allowed = fix_lanes(env:)
+        allowed.empty? || LaneHealth.local_model?(model.to_s) || allowed.include?(ModelId.quota_lane(model))
+      end
+
+      # Runs the block with /fix's allowlist in force, then restores what was there.
+      def with_fix_lanes(lanes)
+        previous = ENV.fetch("MASTER_FIX_LANES", nil)
+        ENV["MASTER_FIX_LANES"] = Array(lanes).join(",")
+        yield
+      ensure
+        ENV["MASTER_FIX_LANES"] = previous
+      end
+
       # `sources:` narrows the question for a site that must keep something the
       # other stores refuse; each such site says why beside the call.
       def verdict(model, sources: SOURCES)

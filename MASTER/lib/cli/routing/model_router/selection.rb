@@ -323,7 +323,7 @@ module Master
           end
 
           def local_only?
-            ENV["MASTER_LOCAL_ONLY"] == "1"
+            Master::Io::LaneState.local_only?
           end
 
           def local_only_chain(task_type:)

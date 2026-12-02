@@ -99,7 +99,7 @@ module Master
       # two in step, which is a list where the next model swapped in one place
       # leaves the other voting with a model nothing else routes to.
       def self.default_models
-        return Master.three_mirror_pool unless ENV["MASTER_LOCAL_ONLY"] == "1"
+        return Master.three_mirror_pool unless Master::Io::LaneState.local_only?
 
         Array(Master.models_config(root: Master::ROOT).dig("models", "local"))
           .filter_map { |row| row["id"].to_s unless row["id"].to_s.end_with?(":cloud", "-cloud") }

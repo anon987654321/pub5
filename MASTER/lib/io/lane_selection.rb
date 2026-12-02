@@ -430,16 +430,9 @@ module Master
 
       def fix_lanes = Array(config.fetch("fix_lanes", [])).map(&:to_s)
 
-      # /fix publishes MASTER_FIX_LANES for its one command; unset, every lane is
-      # allowed. A local model is always allowed, a remote one only on a listed lane.
-      def fix_lane_allowed?(model, env: ENV)
-        allowed = env["MASTER_FIX_LANES"].to_s.split(",").map(&:strip).reject(&:empty?)
-        allowed.empty? || LaneHealth.local_model?(model.to_s) || allowed.include?(LaneQuota.lane_of(model))
-      end
-
       def alive?(model)
         id = model.to_s
-        fix_lane_allowed?(id) && !Master::Io::ModelQuota.over_quota?(id) && lane_alive?(id)
+        LaneState.fix_lane_allowed?(id) && !Master::Io::ModelQuota.over_quota?(id) && lane_alive?(id)
       end
 
       def lane_alive?(id)

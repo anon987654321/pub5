@@ -98,7 +98,7 @@ module Master
         # On development Macs, use the compact local panel; full deployments
         # use the complete council panel. MASTER_COUNCIL_LOCAL overrides either default.
         def self.local_posture?
-          return true if ENV["MASTER_LOCAL_ONLY"] == "1"
+          return true if Master::Io::LaneState.local_only?
           ENV.fetch("MASTER_COUNCIL_LOCAL") { RUBY_PLATFORM.include?("darwin") ? "1" : "0" } == "1"
         end
 
@@ -641,7 +641,7 @@ module Master
 
         def candidate_models_for(_persona)
           return local_candidates if @local_only
-          if ENV["MASTER_LOCAL_ONLY"] == "1"
+          if Master::Io::LaneState.local_only?
             router = @agent.respond_to?(:model_router) ? @agent.model_router : nil
             return Array(router.local_models) + Array(router.local_server_models) if router
           end
@@ -701,11 +701,12 @@ module Master
         # panel is spread over the live providers (Io::LaneSelection.spread),
         # dead lanes and free models excluded while a live lane exists. nil
         # leaves the choice to the agent, as for an agent with no lane list.
+        # :reek:ManualDispatch -- council test doubles carry no candidate list.
         def lane_for(persona, image: nil)
           if @local_only
             return Io::LaneSelection.spread(@personas.map(&:name), local_candidates(image:))[persona.name]
           end
-          return if ENV["MASTER_LOCAL_ONLY"] == "1" || !@agent.respond_to?(:candidate_models)
+          return if Master::Io::LaneState.local_only? || !@agent.respond_to?(:candidate_models)
 
           @lane_candidates_lock.synchronize { @lane_candidates ||= Array(@agent.candidate_models(task_type: :review)) }
           names = (@personas.map(&:name) | [persona.name])

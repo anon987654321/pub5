@@ -361,14 +361,13 @@ module Master
         Master::Fix::Kernel.with_settings_lock do
           previous = fix_state_before
           begin
-            ENV["MASTER_FIX_LANES"] = Master::Io::LaneSelection.fix_lanes.join(",")
             ENV["MASTER_SKIP_TTS"] = "1"
             Master::Fix::AutofixGuard.mode = overrides[:autofix_mode] if overrides[:autofix_mode]
             Master::Fix::RunLedger.max_files = overrides[:max_files] if overrides[:max_files]
             apply_check_focus(overrides)
             Master::Fix::WorkLane.set!(overrides.fetch(:lane))
             Master::Fix::CritiquePin.set!(critique_pin_focus(overrides))
-            yield
+            Master::Io::LaneState.with_fix_lanes(Master::Io::LaneSelection.fix_lanes) { yield }
           ensure
             Master::Fix::CritiquePin.clear
             restore_fix_state(previous)
@@ -392,13 +391,11 @@ module Master
           plan: Master::Fix::CheckFocus.plan?,
           until_checks: Master::Fix::CheckFocus.until_checks?,
           lane: Master::Fix::WorkLane.current,
-          fix_lanes: ENV["MASTER_FIX_LANES"],
           skip_tts: ENV["MASTER_SKIP_TTS"],
         }
       end
 
       def restore_fix_state(previous)
-        ENV["MASTER_FIX_LANES"] = previous[:fix_lanes]
         ENV["MASTER_SKIP_TTS"] = previous[:skip_tts]
         Master::Fix::AutofixGuard.restore_mode_override(previous[:mode])
         Master::Fix::RunLedger.restore_max_files_override(previous[:max_files])

@@ -642,7 +642,7 @@ module Master
                      []
                    end
           models = models.select { |model| Master::Io::LaneSelection.alive?(model) }
-          if ENV["MASTER_LOCAL_ONLY"] == "1"
+          if Master::Io::LaneState.local_only?
             models.select! { |model| Master::Io::LaneHealth.local_model?(model) }
           elsif models.empty?
             models = Master::Io::LaneSelection.catalogue.select do |model|

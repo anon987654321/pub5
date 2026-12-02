@@ -32,7 +32,7 @@ module Master
 
         # Local-only repair may proceed without a model. Model stages own their
         # availability checks; deterministic repairs retain their proof gates.
-        return if env["MASTER_LOCAL_ONLY"] == "1"
+        return if Master::Io::LaneState.local_only?(env:)
 
         rows = routes(agent, env:)
         explain_skipped(env:)

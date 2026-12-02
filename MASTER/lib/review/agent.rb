@@ -133,7 +133,7 @@ module Master
       private
 
       def local_only?
-        ENV["MASTER_LOCAL_ONLY"] == "1"
+        Master::Io::LaneState.local_only?
       end
 
       def local_consensus_models

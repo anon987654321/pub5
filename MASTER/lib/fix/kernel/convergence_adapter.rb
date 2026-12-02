@@ -710,7 +710,7 @@ module Master
       end
 
       def visual_model_available?
-        return true unless ENV["MASTER_LOCAL_ONLY"] == "1"
+        return true unless Master::Io::LaneState.local_only?
 
         selection = Master::Io::LaneSelection
         router = @agent.model_router if @agent.respond_to?(:model_router)

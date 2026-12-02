@@ -56,8 +56,10 @@ module Master
         @http = http || method(:post)
       end
 
+      LOCAL_ONLY_SKIP = "MASTER_LOCAL_ONLY forbids log publication"
+
       def publish(run_id:, log_text:, env: ENV)
-        return Result.new(skipped: "MASTER_LOCAL_ONLY forbids log publication") if env["MASTER_LOCAL_ONLY"] == "1"
+        return Result.new(skipped: LOCAL_ONLY_SKIP) if Master::Io::LaneState.local_only?(env:)
 
         setting = env["PUB5_FIX_LOG_PUBLISH"].to_s.strip.downcase
         if DISABLE_VALUES.include?(setting)

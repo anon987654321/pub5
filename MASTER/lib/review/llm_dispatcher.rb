@@ -137,7 +137,7 @@ module Master
         call_started = false
         completed_result = nil
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        local_only ||= ENV["MASTER_LOCAL_ONLY"] == "1" || Fiber[:master_fresh_semantic] == true
+        local_only ||= Master::Io::LaneState.local_only? || Fiber[:master_fresh_semantic] == true
         selected_model = answering_model(selected_model, image) unless local_only
         refusal = local_only_refusal(selected_model, required: true) if local_only
         refusal ||= refusal_before_send(selected_model)
@@ -409,14 +409,14 @@ module Master
       end
 
       def local_only_refusal(model, required: false)
-        return unless required || ENV["MASTER_LOCAL_ONLY"] == "1"
+        return unless required || Master::Io::LaneState.local_only?
         return if local_model_id?(model)
 
         Result.err("local-only mode rejects non-local model #{model}", category: :offline)
       end
 
       def fix_lane_refusal(model)
-        return if Io::LaneSelection.fix_lane_allowed?(model)
+        return if Io::LaneState.fix_lane_allowed?(model)
 
         Result.err("/fix lane allowlist rejects #{model}", category: :offline)
       end
