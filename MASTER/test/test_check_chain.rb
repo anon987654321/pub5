@@ -687,6 +687,23 @@ class TestCheckChain < Minitest::Test
     G.instance_variable_set(:@rails_checks_kept, nil)
   end
 
+  def test_inconclusive_rails_reading_is_not_reused
+    old = ENV["MASTER_PROOF_STORE"]
+    ENV["MASTER_PROOF_STORE"] = "1"
+    G.instance_variable_set(:@rails_checks_kept, nil)
+    calls = 0
+    capture = ->(*, **) { calls += 1; [false, ["inconclusive"], 3] }
+    G.stub(:baseline_key, "same-bytes") do
+      G.stub(:capture, capture) do
+        2.times { assert_equal 3, G.rails_checks(scan_only: true, strict_inconclusive: true).last }
+      end
+    end
+    assert_equal 2, calls
+  ensure
+    ENV["MASTER_PROOF_STORE"] = old
+    G.instance_variable_set(:@rails_checks_kept, nil)
+  end
+
   def test_pre_repair_timeout_is_bounded_and_not_reused_as_final_proof
     previous = ENV["MASTER_PROOF_STORE"]
     ENV["MASTER_PROOF_STORE"] = "1"
