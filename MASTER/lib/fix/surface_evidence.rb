@@ -492,9 +492,13 @@ module Master
       # contract, plus the eligibility checks and manifest helpers they share.
       private
 
+      # The apps that mount the shared engine, from apps.yml in the real checkout (a fixture root
+      # carries no registry).
+      def engine_apps = RailsApp.engine_apps(repo_root: Master::REPO_ROOT)
+
       def target_has_tests?(inventory)
         if @target_label == "RAILS/__shared" || @target_label.start_with?("RAILS/__shared/")
-          return %w[amber brgen bsdports].any? do |name|
+          return engine_apps.any? do |name|
             File.directory?(File.join(@root, "RAILS", name, "test"))
           end
         end
@@ -943,14 +947,8 @@ module Master
       def rails_app_test_targets(label, paths)
         return [] unless rails_target?
 
-        app_names = []
-        if label == "RAILS"
-          app_names = %w[amber brgen bsdports]
-        elsif label == "RAILS/__shared" || label.start_with?("RAILS/__shared/")
-          app_names = %w[amber brgen bsdports]
-        else
-          app_names = [target_app_name]
-        end
+        shared = label == "RAILS" || label == "RAILS/__shared" || label.start_with?("RAILS/__shared/")
+        app_names = shared ? engine_apps : [target_app_name]
         app_names.filter_map do |name|
           app_dir = app_dir(name)
           test_path = File.join(app_dir, "test")
@@ -1182,7 +1180,7 @@ module Master
 
       def rails_runtime_app_targets(unavailable)
         app_names = if @target_label == "RAILS" || @target_label == "RAILS/__shared" || @target_label.start_with?("RAILS/__shared/")
-                      %w[amber brgen bsdports]
+                      engine_apps
                     else
                       [target_app_name]
                     end

@@ -29,6 +29,7 @@ require_relative "../lib/io/exec"
 # runs frontend_auditor, which belongs to layout_suite, so requiring its own
 # composite loaded three of the four and left the fourth undefined at line 152.
 require "yaml"
+require_relative "support/fleet"
 
 RELEASE_CHECK_CLASSES = %w[
   Deploy::DomainAlignmentCheck
@@ -57,7 +58,7 @@ YAML.safe_load_file(manifest_path, aliases: true).then { |manifest| manifest["ch
 
 # RAILS/, where the apps, the shared engine and the contract tests live.
 ROOT = File.expand_path("../../RAILS", __dir__)
-APPS = %w[amber brgen bsdports].freeze
+APPS = Fleet.engine_apps.freeze
 FAILURES = [] # scan: intentional — this script's accumulator, appended to by every step below
 STEP_TIMEOUT = Integer(ENV.fetch("RELEASE_CHECK_STEP_TIMEOUT", "180"))
 

@@ -4,6 +4,7 @@ require_relative "../lib/operator/baseline_ratchet"
 
 require "set"
 require_relative "../checks/support/brgen_vertical_surfaces"
+require_relative "../checks/support/fleet"
 
 module Operator
   # CSS drift, in both directions.
@@ -29,7 +30,7 @@ module Operator
   #     exactly the caveat the register entry records.
   module CssCoverageLint
     RAILS_ROOT = File.expand_path("../../RAILS", __dir__)
-    APPS = %w[amber brgen bsdports].freeze
+    APPS = Fleet.engine_apps.freeze
     TREES = (APPS + %w[__shared]).freeze
     OPT_OUT = "css_coverage: ok"
 

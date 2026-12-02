@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../../support/check_result"
+require_relative "../../support/fleet"
 
 module Deploy
   # Every view-owned content_for value must have a consumer in the layout that
@@ -8,7 +9,7 @@ module Deploy
   # it is also perfectly valid dead code: the view fills a slot nobody reads.
   class ContentForYieldCheck
     ROOT = File.expand_path("../../../..", __dir__)
-    APPS = %w[amber brgen bsdports].freeze
+    APPS = Fleet.engine_apps.freeze
     PRODUCER = /<%=?\s*(?:content_for|provide)\s*(?:\(\s*)?:([a-zA-Z_][a-zA-Z0-9_]*)|<%=?\s*(?:content_for|provide)\s*(?:\(\s*)?["']([a-zA-Z_][a-zA-Z0-9_]*)["']/
 
     # A consumer is a `yield :key` or `content_for(:key)` anywhere inside an ERB tag, not only

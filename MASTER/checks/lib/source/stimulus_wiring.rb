@@ -4,6 +4,7 @@ require "set"
 require_relative "../../support/check_result"
 require_relative "../../support/brgen_vertical_surfaces"
 require_relative "stimulus_components"
+require_relative "../../support/fleet"
 
 module Deploy
   # Resolves every Stimulus reference in ERB against something that exists.
@@ -37,7 +38,7 @@ module Deploy
     ROOT = File.expand_path("../../../..", __dir__)
 
     RAILS_ROOT = File.join(ROOT, "RAILS")
-    APPS = %w[amber brgen bsdports].freeze
+    APPS = Fleet.engine_apps.freeze
 
     # stimulus_boot.js holds what every app registers. stimulus_boot_social.js
     # (brgen + amber, not bsdports), stimulus_boot_brgen.js and

@@ -5,6 +5,7 @@ require_relative "../lib/operator/baseline_ratchet"
 require "set"
 require_relative "../checks/support/brgen_vertical_surfaces"
 require_relative "../lib/trace/dmesg"
+require_relative "../checks/support/fleet"
 
 module Operator
   # The other half of css_coverage_lint: a stylesheet asking for a *file* that is
@@ -32,7 +33,7 @@ module Operator
   #     files deliberately absent, `local()` + fallback carries the surface).
   module AssetUrlLint
     RAILS_ROOT = File.expand_path("../../RAILS", __dir__)
-    APPS = %w[amber brgen bsdports].freeze
+    APPS = Fleet.engine_apps.freeze
     TREES = (APPS + %w[__shared]).freeze
 
     # The baseline is what is left after the one live bug this lint found was

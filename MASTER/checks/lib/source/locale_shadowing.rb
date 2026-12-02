@@ -4,6 +4,7 @@
 
 require "yaml"
 require_relative "../../support/check_result"
+require_relative "../../support/fleet"
 
 module Deploy
   # An app overriding a shared translation, counted so each override is chosen.
@@ -29,7 +30,7 @@ module Deploy
   class LocaleShadowingCheck
     ROOT = File.expand_path("../../../..", __dir__)
 
-    APPS = %w[amber brgen bsdports].freeze
+    APPS = Fleet.engine_apps.freeze
     BUDGET = File.join(__dir__, "../../data/locale_shadowing.yml")
 
     # runner.rb calls the class, not an instance — `klass.run` at runner.rb:132.

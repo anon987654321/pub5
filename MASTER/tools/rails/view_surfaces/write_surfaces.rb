@@ -14,13 +14,14 @@ text = File.read(yaml_path)
 text = text.sub(/#{Regexp.escape(BEGIN_MARK)}.*?#{Regexp.escape(END_MARK)}\n/m, "")
 config = YAML.safe_load(text)
 require_relative File.expand_path("../support/brgen_vertical_surfaces", File.dirname(yaml_path))
+require_relative "../../../checks/support/fleet"
 
 declared = Array(config["surfaces"]).map { |s| [s["app"], s["host"].to_s.sub(/\Abrgen\.no\z/, ""), s["path"]] }
 Deploy::BrgenVerticalSurfaces::SURFACES.each { |s| declared << ["brgen", s[:host].sub(/\Abrgen\.no\z/, ""), s[:path]] }
 labels = Hash.new { |h, k| h[k] = Array(config["surfaces"]).select { |s| s["app"] == k }.map { |s| s["label"] } }
 Deploy::BrgenVerticalSurfaces::SURFACES.each { |s| labels["brgen"] << s[:label] }
 
-rows = %w[amber bsdports brgen].flat_map do |app|
+rows = Fleet.engine_apps.flat_map do |app|
   File.readlines(File.join(dir, "probed_#{app}.jsonl")).map { |l| JSON.parse(l) }
       .select { |r| r["kind"] == "page" }.map { |r| r.merge("app" => app) }
 end

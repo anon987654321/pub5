@@ -16,6 +16,7 @@
 require "open3"
 require "rbconfig"
 require_relative "../lib/operator/ruby_runner"
+require_relative "../checks/support/fleet"
 
 module Acceptance
   ROOT = File.expand_path("../..", __dir__)
@@ -87,8 +88,7 @@ module Acceptance
   # spellings (RAILS/brgen) and pub5's (rails/brgen); the app dir is found
   # either way, so the half does not answer pending on the case of $cwd.
   def round_trips(root)
-    app_roots = %w[brgen amber bsdports].filter_map { |app| app_root(root, app) }
-    booted = app_roots.select { |dir| File.file?(File.join(dir, "bin", "rails")) }
+    booted = booted_apps(root)
     return Report.new("export/import round-trip", "pending", "no app trees under #{root}") if booted.empty?
 
     fails = booted.filter_map do |dir|
@@ -100,6 +100,12 @@ module Acceptance
       "#{app}: #{detail}"
     end
     Report.new("export/import round-trip", fails.empty? ? "pass" : "fail", fails.empty? ? "" : fails.join("\n"))
+  end
+
+  # The engine apps under root that carry their own bin/rails.
+  def booted_apps(root)
+    app_roots = Fleet.engine_apps.filter_map { |app| app_root(root, app) }
+    app_roots.select { |dir| File.file?(File.join(dir, "bin", "rails")) }
   end
 
   # pub4 spells the app trees RAILS/<app>; pub5 spells them rails/<app>.

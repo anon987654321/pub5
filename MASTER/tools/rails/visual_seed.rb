@@ -28,11 +28,12 @@ require "time"
 require "yaml"
 require_relative "../../lib/io/exec"
 require_relative "../../lib/operator/ruby_runner"
+require_relative "../../checks/support/fleet"
 
 module Deploy
   class VisualSeed
     ROOT = File.expand_path("../../..", __dir__)
-    APPS = %w[brgen amber bsdports].freeze
+    APPS = Fleet.engine_apps.freeze
     SCALE = 2
     TIMEOUT = Integer(ENV.fetch("VISUAL_SEED_TIMEOUT", "900"))
 

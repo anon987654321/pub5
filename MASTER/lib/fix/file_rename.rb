@@ -230,12 +230,12 @@ module Master
       # emitted into the CSS and changes its bytes without changing a rule.
       # Dart Sass through npx, the way the face bundles build with esbuild.
       module CssBuild
-        APPS = %w[amber brgen bsdports].freeze
+        def self.apps = RailsApp.engine_apps(repo_root: Master::REPO_ROOT)
         SASS = "sass@1.93.2"
 
         def self.rules(repo_root)
           rails = File.join(repo_root, "RAILS")
-          APPS.to_h do |app|
+          apps.to_h do |app|
             out, err, status = Master::Io::Exec.capture3("npx", "--yes", SASS, "--no-source-map", "--quiet",
                                               "--load-path=#{app}/app/assets/stylesheets",
                                               "--load-path=__shared/app/assets/stylesheets",

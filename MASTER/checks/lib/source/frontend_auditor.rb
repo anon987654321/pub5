@@ -2,6 +2,7 @@
 
 require "pathname"
 require_relative "../../support/check_result"
+require_relative "../../support/fleet"
 
 module Deploy
   class FrontendAuditorCheck
@@ -11,7 +12,7 @@ module Deploy
     # face shell inlines its boot script and owns its <main> by its own boot
     # contract (MASTER/web/CLAUDE.md), so every finding there would be the
     # model misapplied rather than a defect.
-    APPS = %w[amber brgen bsdports].freeze
+    APPS = Fleet.engine_apps.freeze
     SHARED = Pathname.new(File.join(ROOT, "RAILS", "__shared"))
 
     # CHECK_AUDITOR_STRICT=1 fails on warnings. Without it only :error findings

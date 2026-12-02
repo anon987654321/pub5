@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
 require_relative "../../support/check_result"
+require_relative "../../support/fleet"
 
 module Deploy
   class SharedWiringCheck
     ROOT = File.expand_path("../../../..", __dir__)
     RAILS_ROOT = File.join(ROOT, "RAILS")
-    APPS = %w[amber brgen bsdports].freeze
+    APPS = Fleet.engine_apps.freeze
 
     REQUIRED_ROUTE_FILES = %w[auth.rb fleet.rb social.rb legal.rb].freeze
     REQUIRED_PUBLIC_FILES = %w[404.html 422.html 500.html styles/errors.css].freeze

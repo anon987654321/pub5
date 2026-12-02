@@ -14,10 +14,11 @@
 # directory; the YAML is the only thing written in the tree.
 require_relative "../../../lib/io/exec"
 require "tmpdir"
+require_relative "../../../checks/support/fleet"
 
 HERE = __dir__
 RAILS = File.expand_path("../../../../RAILS", HERE)
-APPS = %w[amber bsdports brgen].freeze
+APPS = Fleet.engine_apps.freeze
 
 def run!(*cmd, chdir:, out: nil)
   stdout, stderr, status = Master::Io::Exec.capture3(*cmd, chdir:)

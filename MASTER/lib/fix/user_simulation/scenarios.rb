@@ -282,7 +282,7 @@ module Master
         when %r{\AMASTER/}
           [File.join(@root, "MASTER", "test")]
         when %r{\ARAILS/__shared/}
-          %w[brgen amber bsdports].map { |app| File.join(@root, "RAILS", app, "test") }
+          RailsApp.engine_apps(repo_root: Master::REPO_ROOT).map { |app| File.join(@root, "RAILS", app, "test") }
         when %r{\ARAILS/brgen/engines/}
           [File.join(@root, "RAILS", "brgen", "test")]
         when %r{\ARAILS/(brgen|amber|bsdports)/}
