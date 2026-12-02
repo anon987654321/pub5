@@ -847,3 +847,20 @@ live arbitration NOT_RUN; no repository checkout available in this session.
 Persona diversity is not independent model-family diversity, and lexical
 deduplication is not proof of material diversity. No TODO checkbox closed,
 external model request or production operation.
+
+2026-12-02: Candidate diversity and synthesis: the lexical duplicate
+heuristic preserves explicit contrasting operators, numeric thresholds,
+negation, direction, code literals, reversed operand order and case-sensitive
+file anchors. Directional specialist vote accounting now has one owner
+(CherryPick); code-candidate preference and synthesized revisions require
+two unambiguous KEEP votes in the latest specialist round. Older approvals
+cannot override current rejection, and judge-only suggestions cannot elevate
+a candidate. The existing mechanical and runtime gates remain authoritative.
+Commits `93c292a`, `3c6dff8`, `9b2ae70`, `067371e`, `9573c87`,
+`9ad8413`, `8fecdc3`, `3b69e51`; six source/test files read back.
+Local Ruby 3.3.8 isolated transcribed candidate-rule smoke: 2 tests, 16
+assertions, zero failures/errors. Full council and synthesis suites NOT_RUN:
+git ls-remote still fails GitHub DNS resolution. Text heuristics do not
+establish mechanism diversity, persona votes do not establish model-family
+independence, and actual synthesis quality remains unverified. No TODO
+checkbox closed, external model request or production operation.
