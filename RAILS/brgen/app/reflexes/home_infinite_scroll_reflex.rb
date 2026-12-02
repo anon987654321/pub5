@@ -3,6 +3,9 @@
 class HomeInfiniteScrollReflex < Shared::InfiniteScrollReflex
   renders "posts/post", as: :post, wrap_in: :li
 
+  def append_selector = "#home-feed"
+  def position = "beforeend"
+
   private
 
   def scope
