@@ -86,7 +86,7 @@ module Master
         end
         return text[RETRY_AFTER_RE, 1].to_i if text[RETRY_AFTER_RE, 1]
 
-        clock_wait(text, now)
+        daily_reset(text, now) || clock_wait(text, now)
       end
 
       # "resets 5pm (Europe/Oslo)", "resets 5:30pm", "resets at 17:00": the next

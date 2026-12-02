@@ -158,28 +158,33 @@ module Master
       end
     end
 
+    # MASTER_FREE_ONLY asks no lane that needs a key, so the keyed floors and incidental hosted
+    # discovery are skipped.
     def default_model
-      gateway = gateway_default
-      return gateway if gateway
+      return gateway_default || openrouter_default if free_only?
 
-      # MASTER_FREE_ONLY asks no lane that needs a key, so the keyed floors
-      # below and incidental hosted discovery are skipped.
-      return openrouter_default if free_only?
+      gateway_default || declared_default || keyed_default || Master::Io::LaneSelection.live_lanes.first ||
+        (keyless_llm_enabled? ? "web-chat:grok" : openrouter_default)
+    end
 
-      # An explicit provider credential is an operator's chosen floor. It
-      # must not lose to an anonymously discovered lane that happened to be
-      # reachable during startup.
-      return "grok-4.3" if api_key_present?("XAI_API_KEY") && !api_key_present?("OPENROUTER_API_KEY")
-      return free_primary_model if api_key_present?("OPENROUTER_API_KEY")
+    # The declared tiers first, in their order, as the router walks them: the boot default
+    # and the router named different lanes for the same checkout (GLM against OpenRouter's
+    # free floor) because the key ladder ran before the catalogue was asked. A free lane does
+    # not lead here: an explicit key still outranks the anonymous free floor.
+    def declared_default
+      lanes = Master::Io::LaneSelection
+      lanes.live_lanes.find { |id| lanes.kind(id) != :free }
+    end
+
+    # An explicit provider credential is an operator's chosen floor. It must not lose to an
+    # anonymously discovered lane that happened to be reachable during startup.
+    def keyed_default
+      openrouter = api_key_present?("OPENROUTER_API_KEY")
+      return "grok-4.3" if api_key_present?("XAI_API_KEY") && !openrouter
+      return free_primary_model if openrouter
       return "deepseek-flash" if api_key_present?("DEEPSEEK_API_KEY")
-      return "gemini-2.5-flash" if api_key_present?("GOOGLE_API_KEY") || api_key_present?("GEMINI_API_KEY")
 
-      lane = Master::Io::LaneSelection.live_lanes.first
-      return lane if lane
-
-      return "web-chat:grok" if keyless_llm_enabled?
-
-      openrouter_default
+      "gemini-2.5-flash" if api_key_present?("GOOGLE_API_KEY") || api_key_present?("GEMINI_API_KEY")
     end
 
     # MASTER_FREE_ONLY: no lane that needs a key is asked. Subscription CLI
