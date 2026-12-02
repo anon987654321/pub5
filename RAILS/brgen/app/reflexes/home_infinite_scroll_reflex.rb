@@ -14,7 +14,7 @@ class HomeInfiniteScrollReflex < Shared::InfiniteScrollReflex
       authenticated: Current.user.present? && !Current.user.guest?,
       sort: element.dataset["sort"]
     )
-    scope = scope.includes(:user, :community, :votes)
+    scope = scope.includes(:user, :community, :viewer_vote)
     scope = scope.where(neighborhood_id: element.dataset["neighborhood-id"]) if element.dataset["neighborhood-id"].present?
     scope = scope.with_attached_image.with_attached_images
     Shared::LiveSearch.call(scope, query: element.dataset["q"], columns: %w[title content])

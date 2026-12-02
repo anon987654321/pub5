@@ -14,7 +14,7 @@ class BookmarksInfiniteScrollReflex < Shared::InfiniteScrollReflex
   # per row on every appended page.
   def scope
     Current.user.bookmarked_posts.kept
-           .includes(:user, :community, :votes)
+           .includes(:user, :community, :viewer_vote)
            .order(created_at: :desc)
   end
 end

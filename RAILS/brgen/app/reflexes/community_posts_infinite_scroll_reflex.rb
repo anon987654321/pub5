@@ -21,7 +21,7 @@ class CommunityPostsInfiniteScrollReflex < Shared::InfiniteScrollReflex
     # with_attached_images alongside image: the card partial reads both, and
     # the profile scope's image-only preload left one attachment query per
     # multi-image post on every appended page.
-    scope = posts.with_attached_image.with_attached_images.includes(:user, :community, :votes)
+    scope = posts.for_feed
     flair = element.dataset["flair"].to_s
     flair.present? ? scope.where(flair:) : scope
   end

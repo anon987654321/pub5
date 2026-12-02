@@ -285,6 +285,25 @@ end
     end
   end
 
+  # Feeds preload only the viewer's vote: every vote ever cast on a page's posts was built
+  # to answer how one person voted.
+  test "voted_by uses the preloaded viewer vote without loading every vote" do
+    ActsAsTenant.with_tenant(@city) do
+      seed_posts(1)
+      author = User.order(:id).last
+      Current.user = author
+      post = Post.includes(:viewer_vote).order(:id).last
+
+      queries = count_queries { post.voted_by?(author) }
+
+      assert_equal 0, queries, "voted_by? must use the preloaded viewer vote"
+      assert_equal post.votes.find_by(user: author)&.value, post.voted_by?(author)
+      refute post.votes.loaded?
+    ensure
+      Current.user = nil
+    end
+  end
+
   # Every test above this one renders as a guest, and the layout's expensive work
   # is behind `if Current.user`. So the whole authenticated chrome — the unread
   # badge, the turbo_stream_from subscriptions, the push controller — was outside

@@ -22,7 +22,7 @@ gem "geocoder"
 gem "faker", require: false
 gem "pundit"
 gem "rotp"
-gem "rqrcode"
+gem "rqrcode", require: false
 gem "omniauth"
 gem "omniauth-google-oauth2"
 gem "omniauth-github"

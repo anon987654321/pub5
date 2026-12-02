@@ -8,6 +8,10 @@ module Shared
 
     included do
       has_many :votes, as: :votable, dependent: :destroy, strict_loading: false, inverse_of: :votable
+      # A feed preloading :votes built one Vote per vote ever cast on its posts to answer one
+      # question per post: how did the viewer vote. Preload this instead where the row has a score.
+      has_one :viewer_vote, -> { where(user_id: Current.user&.id) }, class_name: "Vote", as: :votable,
+                                                                      inverse_of: false
     end
 
     # Every one of these used to issue SQL unconditionally. `votes.sum(:value)`,
@@ -40,6 +44,7 @@ module Shared
 
     def voted_by?(user)
       return nil unless user
+      return viewer_vote&.value if association(:viewer_vote).loaded? && user == Current.user
 
       vote = votes.loaded? ? votes.find { |v| v.user_id == user.id } : votes.find_by(user:)
       vote&.value

@@ -155,6 +155,8 @@ class Post < ApplicationRecord
     end
   }
   scope :hot,    -> { kept.order(HOT_SQL) }
+  # What a feed card reads: author, community, the viewer's own vote and both image attachments.
+  scope :for_feed, -> { includes(:user, :community, :viewer_vote).with_attached_image.with_attached_images }
   scope :fresh,  -> { kept.order(created_at: :desc, id: :desc) }
   scope :top,    -> { kept.order(TOP_SQL) }
   # The following lane is chronological ON PURPOSE: ranking what chosen people

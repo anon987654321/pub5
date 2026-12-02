@@ -36,10 +36,8 @@ class CommunitiesController < ApplicationController
       return
     end
 
-    scope = @community.posts.hot.with_attached_image.includes(:user, :community, :votes)
-    scope = scope.where(flair: params[:flair]) if params[:flair].present?
     @flair = params[:flair]
-    @pagy, @posts = pagy(scope)
+    @pagy, @posts = pagy(community_feed)
     @other_communities = Community.visible_to(Current.user).popular.where.not(id: @community.id).limit(6)
     @moderator = @community.moderator?(Current.user) || @community.owner?(Current.user)
   end
@@ -77,6 +75,13 @@ class CommunitiesController < ApplicationController
   end
 
   private
+
+  # The community's posts, hottest first, preloaded for the card: one Vote per post at most.
+  def community_feed
+    hot = @community.posts.hot
+    scope = hot.with_attached_image.includes(:user, :community, :viewer_vote)
+    @flair.present? ? scope.where(flair: @flair) : scope
+  end
 
   # The pager has counted the community's kept posts already; the header
   # reuses that unless a flair narrowed it.

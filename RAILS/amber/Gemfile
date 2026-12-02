@@ -26,7 +26,7 @@ gem "jbuilder"
 gem "bcrypt", "~> 3.1.7"
 gem "pundit"
 gem "rotp"
-gem "rqrcode"
+gem "rqrcode", require: false
 gem "omniauth"
 gem "omniauth-google-oauth2"
 gem "omniauth-github"
@@ -85,7 +85,7 @@ end
 gem "pagy"
 # Shared::Llm is the single RubyLLM/OpenRouter provider boundary used by Amber
 # and the shared seed scraper. Replaced ruby-openai on 2026-08-25.
-gem "ruby_llm", "~> 2.1.0"
+gem "ruby_llm", "~> 2.1.0", require: false
 gem "ruby-vips", ">= 2.2.1", "< 3"
 gem "falcon"
 gem "ferrum"

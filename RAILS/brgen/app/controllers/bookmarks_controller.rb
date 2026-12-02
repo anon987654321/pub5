@@ -7,7 +7,7 @@ class BookmarksController < ApplicationController
   def index
     @pagy, @posts = pagy(
       Current.user.bookmarked_posts.kept
-                  .includes(:user, :community, :votes)
+                  .includes(:user, :community, :viewer_vote)
                   .order(created_at: :desc)
     )
   end

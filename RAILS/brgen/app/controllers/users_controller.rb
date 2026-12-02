@@ -41,7 +41,7 @@ class UsersController < ApplicationController
   # which reads post.image.attached? (one query per post without them).
   # Shared with the reflex, so page two follows from page one.
   def self.profile_page_scope(readable)
-    cards = readable.includes(:user, :community, :votes)
+    cards = readable.includes(:user, :community, :viewer_vote)
     # images too: the card's media block reads post.images.attached?, which
     # an image-only preload still paid one query per post on every profile.
     cards.with_attached_image.with_attached_images.order(created_at: :desc)

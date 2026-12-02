@@ -44,7 +44,7 @@ class PostCatchUpsController < ApplicationController
     public_posts = without_blocked(Post.kept.visible_to(nil))
     fresh = public_posts.where(posts: { id: (after_id + 1).. }).order(:id).limit(FEED_LIMIT)
     with_media = fresh.with_attached_image.with_attached_images
-    with_media.includes(:user, :community, :votes)
+    with_media.includes(:user, :community, :viewer_vote)
   end
 
   # The reader's blocks, as HomeFeed applies them to the feed. A post with no

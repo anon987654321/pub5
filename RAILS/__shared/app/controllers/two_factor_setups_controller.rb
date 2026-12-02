@@ -51,8 +51,9 @@ class TwoFactorSetupsController < ::ApplicationController
 
   private
 
+  # Required here, not at boot: only this page draws a QR code.
   def build_qr(uri)
-    return unless defined?(RQRCode::QRCode)
+    require "rqrcode"
 
     RQRCode::QRCode.new(uri).as_svg(module_size: 4)
   end
