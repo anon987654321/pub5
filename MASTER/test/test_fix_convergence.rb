@@ -1516,7 +1516,7 @@ end
         Master::CLI::CommandRegistry.stub(:observe, ->(*) { "clean" }) do
           Master::CLI::CommandRegistry.dispatch_fix(
             scanner:, fix_loop:, deliberation: nil, root: Master::ROOT, bus: nil,
-            ctx: { args: "RAILS --no-aesthetic --no-critique" }
+            ctx: { args: "RAILS --no-aesthetic --no-critique --trace" }
           )
         end
       end
