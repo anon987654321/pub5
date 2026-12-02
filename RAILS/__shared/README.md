@@ -97,6 +97,10 @@ app begins by loading the engine's `stack`, which forwards the minimal base, the
 tokens, the animations, the buttons and the components, and then writes its own
 rules below. The button partial's position is a cascade contract and not an
 ordering convenience.
+Button size follows semantic action groups, not a size class in markup.
+Compact padding and type retain the 44px minimum touch target in both axes.
+Hover-only fills are confined to hover-capable pointers; keyboard focus remains
+independent of hover.
 
 On the Ruby side the engine holds the concerns that models and controllers share:
 reactions, votes, comments, notifications, activity tracking, geolocation, strict
