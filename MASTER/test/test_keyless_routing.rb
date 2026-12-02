@@ -14,17 +14,17 @@ class TestKeylessRouting < Minitest::Test
       XAI_API_KEY OPENROUTER_API_KEY ANTHROPIC_API_KEY OPENAI_API_KEY
       DEEPSEEK_API_KEY GOOGLE_API_KEY GEMINI_API_KEY MISTRAL_API_KEY LLM7_API_KEY
       ZAI_API_KEY REPLICATE_API_TOKEN REPLICATE_API_KEY MASTER_MODEL
-      MASTER_KEYLESS MASTER_WEB_CHAT MASTER_NO_WEB_CHAT MASTER_LOCAL_ONLY MASTER_NO_GROK_CLI MASTER_NO_AGY_CLI MASTER_NO_OLLAMA MASTER_OLLAMA_ENABLED
+      MASTER_KEYLESS MASTER_WEB_CHAT MASTER_NO_WEB_CHAT MASTER_LOCAL_ONLY MASTER_NO_GROK_CLI MASTER_NO_AGY_CLI
+      MASTER_NO_CLAUDE_CLI MASTER_NO_CODEX_CLI MASTER_NO_OLLAMA MASTER_OLLAMA_ENABLED
       MASTER_NO_POOL_PROBES MASTER_NO_KEYLESS MASTER_LOCAL_SERVERS MASTER_LLM_GATEWAY_URL
       MASTER_LLM_GATEWAY_KEY FREELLMPOOL_PROXY_KEY MASTER_GATEWAY_MODE MASTER_FREE_ONLY
     ].to_h { |key| [key, ENV[key]] }
     @saved_env.each_key { |key| ENV.delete(key) }
-    # Neutralize both local subscription CLIs so these tests grade keyless and
+    # Neutralize the local subscription CLIs so these tests grade keyless and
     # API-key routing in isolation from whichever CLI binary happens to be
     # installed on the machine running them. agy's own routing is covered by
     # test_agy_reachability.
-    ENV["MASTER_NO_GROK_CLI"] = "1"
-    ENV["MASTER_NO_AGY_CLI"] = "1"
+    %w[GROK AGY CLAUDE CODEX].each { |cli| ENV["MASTER_NO_#{cli}_CLI"] = "1" }
     # The Ollama daemon too: this Mac serves granite and qwen models that no
     # tier names, and they led chains these tests grade. Ollama tests opt in.
     ENV["MASTER_NO_OLLAMA"] = "1"
@@ -59,16 +59,10 @@ class TestKeylessRouting < Minitest::Test
     resolver.define_singleton_method(:hosted_models) { ["ovh:gpt-oss-120b"] }
     resolver.define_singleton_method(:hosted_endpoint_for) { |id| id == "ovh:gpt-oss-120b" ? { key: nil } : nil }
 
-    # The tier head is the claude-cli subscription lane; a host that has `claude`
-    # installed would win before any keyless hosted lane, so this test turns it off.
-    previous = ENV["MASTER_NO_CLAUDE_CLI"]
-    ENV["MASTER_NO_CLAUDE_CLI"] = "1"
     Master::CLI::Routing::ModelRouter.stub(:hosted_resolver, resolver) do
       assert_equal "ovh:gpt-oss-120b", Master.default_model
     end
     assert Master.keyless_llm_enabled?
-  ensure
-    previous.nil? ? ENV.delete("MASTER_NO_CLAUDE_CLI") : ENV["MASTER_NO_CLAUDE_CLI"] = previous
   end
 
   def test_discovered_keyless_hosted_lane_is_reachable_without_an_api_key

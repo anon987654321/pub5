@@ -10,14 +10,13 @@ class TestFixFreshCheckoutModels < Minitest::Test
   def setup
     @env_keys = %w[
       OLLAMA_API_KEY ZAI_API_KEY OPENROUTER_API_KEY MASTER_MODEL MASTER_NO_GROK_CLI
-      MASTER_NO_AGY_CLI MASTER_NO_OLLAMA MASTER_NO_POOL_PROBES
+      MASTER_NO_AGY_CLI MASTER_NO_CLAUDE_CLI MASTER_NO_CODEX_CLI MASTER_NO_OLLAMA MASTER_NO_POOL_PROBES
     ]
     @saved_env = @env_keys.to_h { |key| [key, ENV[key]] }
     ENV.delete("OLLAMA_API_KEY")
     ENV["ZAI_API_KEY"] = "zai-" + ("a" * 48)
     ENV["OPENROUTER_API_KEY"] = "sk-or-v1-" + ("a" * 64)
-    ENV["MASTER_NO_GROK_CLI"] = "1"
-    ENV["MASTER_NO_AGY_CLI"] = "1"
+    %w[GROK AGY CLAUDE CODEX].each { |cli| ENV["MASTER_NO_#{cli}_CLI"] = "1" }
     ENV["MASTER_NO_OLLAMA"] = "1"
     ENV["MASTER_NO_POOL_PROBES"] = "1"
     @router = Master::CLI::Routing::ModelRouter.new(

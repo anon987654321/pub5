@@ -29,8 +29,6 @@ module Master
       extend self
 
       MODELS = File.expand_path("../../data/models.yml", __dir__)
-      CLI_BINARIES = { "claude-cli" => "claude", "grok-cli" => "grok", "llama-cli" => "llama-cli",
-                       "zai-cli" => "zai-chat" }.freeze
       KIND_RANK = { remote: 0, paid_tail: 1, nsfw: 2, local: 2, free: 3 }.freeze
       FREE_CLASS_KINDS = %i[free local].freeze
       # Where a suspended floor rides in the selection sort: the same rank
@@ -458,7 +456,7 @@ module Master
         return nsfw_alive?(id) if nsfw_model?(id)
         return false if ollama_model?(id) && !ollama_enabled?
 
-        binary = CLI_BINARIES[LaneQuota.lane_of(id)]
+        binary = config.dig("cli_lanes", LaneQuota.lane_of(id), "binary")
         return cli_alive?(id, binary) if binary
         return Master.agy_cli_available? if provider(id) == "agy"
         return ollama_alive?(id) if id.start_with?("ollama:")

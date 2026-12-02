@@ -335,11 +335,8 @@ module Master
 
         def put_back(path)
           File.binwrite(path, original(path))
-          @mutex.synchronize do
-            @written.reject! { |item| File.expand_path(item) == path }
-            @written_digests.delete(path)
-            @originals.delete(path)
-          end
+          @mutex.synchronize { @written.reject! { |item| File.expand_path(item) == path } }
+          settle!([path])
         end
 
         def pattern_name(pattern) = pattern.source[0, 40]

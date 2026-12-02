@@ -134,7 +134,7 @@ module Master
 
       # Fixed + failed + rejected, for the machine heartbeat and the exit summary.
       def counts
-        @lock.synchronize { { fixed: @fixes[:ok], failed: @errored, rejected: @rejected, attempts: @model_ok + @rejected + @errored } }
+        @lock.synchronize { { fixed: @fixes[:ok], failed: @errored, rejected: @rejected, attempts: attempts_total } }
       end
 
       # The one-line heartbeat a script can split on whitespace and `=`.
@@ -162,24 +162,26 @@ module Master
 
       private
 
-      # One model attempt reached an end: stamped for the finish window, and the
-      # first one starts the no-yield clock.
       # A model fix landed: the no-yield clock and its attempt count start over.
       def model_fixed
         attempted do
           count_fix(:ok)
           @model_ok += 1
           @last_yield_at = @clock.call
-          @attempts_at_yield = @model_ok + @rejected + @errored
+          @attempts_at_yield = attempts_total
         end
       end
 
+      # One model attempt reached an end: stamped for the finish window, and the
+      # first one starts the no-yield clock.
       def attempted
         yield
         @first_attempt_at ||= @clock.call
         @finished << @clock.call
         @finished.shift while @finished.size > 500
       end
+
+      def attempts_total = @model_ok + @rejected + @errored
 
       # Called from the heartbeat, never from an event handler: finishing a
       # call happens inside the dispatcher that already holds runtime locks.
@@ -203,7 +205,7 @@ module Master
       # failing for 4.8 hours.
       def no_yield(now)
         since = @last_yield_at || @first_attempt_at
-        attempts = @model_ok + @rejected + @errored - @attempts_at_yield.to_i
+        attempts = attempts_total - @attempts_at_yield.to_i
         minimum = Integer(ENV.fetch("MASTER_FIX_NOYIELD_ATTEMPTS", NOYIELD_ATTEMPTS.to_s), exception: false) || NOYIELD_ATTEMPTS
         limit = Integer(ENV.fetch("MASTER_FIX_NOYIELD_S", NOYIELD_SECONDS.to_s), exception: false) || NOYIELD_SECONDS
         return unless since && attempts >= minimum && now - since >= limit
