@@ -143,7 +143,7 @@ module Master
           names = changed_signatures(original_src, proposed_src)
           return "" if names.empty?
 
-          sites = names.flat_map { |name| call_sites(name) }.uniq
+          sites = names.flat_map { |name| call_sites(name) }.uniq.sort
           listing = sites.empty? ? "(no lexical matches; dynamic calls remain unresolved)" : sites.first(CALLER_LINES).join("\n")
           omitted = sites.size - CALLER_LINES
           listing += "\n... #{omitted} additional lexical matches omitted" if omitted.positive?
@@ -165,18 +165,20 @@ module Master
           return src.scan(DEF_LINE).group_by(&:first).transform_values { |rows| rows.map(&:last) } unless tree
 
           signatures = Hash.new { |hash, name| hash[name] = [] }
-          visit = lambda do |node|
+          visit = lambda do |node, owners|
             return unless node.is_a?(Array)
 
             case node.first
+            when :class, :module, :sclass
+              owners = owners + [[node.first, signature_shape(node[1])]]
             when :def
-              signatures[node[1][1]] << [:instance, signature_shape(node[2])]
+              signatures[node[1][1]] << [owners, :instance, signature_shape(node[2])]
             when :defs
-              signatures[node[3][1]] << [:singleton, signature_shape(node[1]), signature_shape(node[4])]
+              signatures[node[3][1]] << [owners, :singleton, signature_shape(node[1]), signature_shape(node[4])]
             end
-            node.each { |child| visit.call(child) if child.is_a?(Array) }
+            node.each { |child| visit.call(child, owners) if child.is_a?(Array) }
           end
-          visit.call(tree)
+          visit.call(tree, [])
           signatures
         end
 
@@ -188,15 +190,20 @@ module Master
         end
 
         def call_sites(name)
-          out, status = Master::Io::Exec.capture2e("git", "-C", Master::REPO_ROOT, "grep", "-n", "-w", "-I",
-                                                   "-e", name, "--", "*.rb", "*.rake", timeout: 30)
-          return [] unless status&.success?
+          root, status = Master::Io::Exec.capture2e("git", "-C", @root, "rev-parse", "--show-toplevel", timeout: 10)
+          raise IOError, "caller search repository unavailable" unless status&.success?
 
-          out.dup.force_encoding(Encoding::UTF_8).scrub.lines.map(&:strip)
-             .reject { |line| line.match?(/:\s*def\s+(?:self\.)?#{Regexp.escape(name)}(?!\w)/) }
-        rescue StandardError => e
-          Master::Ground::Swallow.log(e, context: "RepairLoop.call_sites")
-          []
+          out, err, status = Master::Io::Exec.capture3("git", "-C", root.strip, "grep", "-n", "-F", "-I",
+                                                      "-e", name, "--", "*.rb", "*.rake", timeout: 30)
+          return [] if status.is_a?(Process::Status) && status.exitstatus == 1 && out.empty? && err.empty?
+          raise IOError, "caller search failed for #{name}" unless status&.success? && err.empty?
+
+          token = /(?<!\w)#{Regexp.escape(name)}(?![\w!?=])/
+          declaration = /\A\s*def\s+(?:self\.)?#{Regexp.escape(name)}(?![\w!?=])/
+          out.dup.force_encoding(Encoding::UTF_8).scrub.lines.map(&:strip).select do |line|
+            source = line.split(":", 3).last.to_s
+            source.match?(token) && !source.match?(declaration)
+          end
         end
 
         REVIEW_DIFF_LINES = 400
@@ -210,9 +217,10 @@ module Master
           raise "git could not diff the proposal against the original" unless out
 
           lines = out.lines.drop_while { |line| !line.start_with?("@@") }
-          return lines.join if lines.size <= REVIEW_DIFF_LINES
+          raise IOError, "proposal has no reviewable diff hunks" if lines.empty?
+          raise IOError, "proposal exceeds complete review diff budget (#{lines.size}/#{REVIEW_DIFF_LINES} lines)" if lines.size > REVIEW_DIFF_LINES
 
-          "#{lines.first(REVIEW_DIFF_LINES).join}... #{lines.size - REVIEW_DIFF_LINES} more lines of diff\n"
+          lines.join
         end
 
         # Only SAFE approves. A reply that was neither word, a refusal, a rambling
