@@ -306,11 +306,21 @@ module Shared
     def thumbnail_file(digest)
       return unless digest.to_s.match?(/\A[0-9a-f]{32}\z/)
 
-      THUMBNAIL_TYPES.values.each do |extension|
+      THUMBNAIL_TYPES.each do |type, extension|
         path = thumbnail_cache_dir.join("#{digest}#{extension}")
-        return path if File.file?(path) && !File.symlink?(path)
+        return path if valid_thumbnail_file?(path, type)
       end
       nil
+    end
+
+    def valid_thumbnail_file?(path, type)
+      return false if File.symlink?(path) || !File.file?(path)
+
+      File.open(path, "rb") do |file|
+        file.size <= THUMBNAIL_MAX_BODY && thumbnail_signature?(file.read(12), type)
+      end
+    rescue IOError, SystemCallError
+      false
     end
 
     def thumbnail_cached?(url)
