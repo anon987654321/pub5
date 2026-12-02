@@ -545,7 +545,7 @@ module Master
           end.uniq
           return [] unless trees.one? && MasterPaths::TREES.include?(trees.first)
 
-          Operator::PolishLens.findings_for_paths(root: @root, paths: scoped)
+          ::Operator::PolishLens.findings_for_paths(root: @root, paths: scoped)
             .select { |finding| finding.path.split("/").first == trees.first }
             .first(3)
             .map do |finding|
