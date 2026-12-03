@@ -318,6 +318,10 @@ High-risk repair candidates require valid approval votes from at least two model
 
 The Kernel serializes a run, records its lifecycle, and delegates convergence and Law-level repair. Runs are bounded and resumable; a stopped or interrupted run is not a successful one. Ordinary per-file repairs use `Fix::Transaction` for staged writes, rollback and delivery. Multi-file restructuring uses the explicit snapshot, proof and undo path in `Fix::Restructure`. Those are distinct recovery contracts; do not describe one as the other. The canonical execution owners are the Ruby implementations under `lib/core/`, `lib/fix/kernel/` and `lib/execution.rb`; tests pin the public ownership and recovery boundaries.
 
+`lib/fix/restructure/proof.rb` owns the shared evidence inventory and the proof
+strategies for MASTER, Rails, and the script trees. They compare results from
+before and after the proposed restructure.
+
 The run journal records budget startup and plan binding before either begins.
 A phase completes after its work returns. Crash and restart preserve the latest
 interrupted phase and the last completed phase for diagnosis. Transaction and

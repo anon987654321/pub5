@@ -728,6 +728,18 @@ class TestRestructure < Minitest::Test
     assert_includes Master::Fix::RestructureSweep::Contracts.for("STUDIO"), "canonical media and production source tree"
   end
 
+  def test_proof_includes_tracked_unicode_paths
+    proof = Restructure::ScriptProof.new(repo_root: @repo, tree: "MASTER")
+    sh("git", "config", "core.quotePath", "true", chdir: @repo)
+    before = proof.scorecard.fetch("files")
+    path = "MASTER/lib/år.rb"
+    write(path, "class Calendar; end\n")
+    sh("git", "add", "--", path, chdir: @repo)
+
+    assert_equal before + 1, proof.scorecard.fetch("files")
+    assert_includes proof.contract_snapshot.fetch("public_constants"), "#{path}:Calendar"
+  end
+
   def test_rails_proof_includes_mounted_engine_tests
     # A nested Takeaway engine is proved through its Brgen host suite.
     FileUtils.mkdir_p(File.join(@repo, "RAILS/brgen/test"))
