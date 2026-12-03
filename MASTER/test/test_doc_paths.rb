@@ -78,14 +78,13 @@ class TestDocPaths < Minitest::Test
     refute File.exist?(File.join(REPO, "MASTER/lib/fix/README.md"))
   end
 
-  def test_openbsd_runbook_explains_the_required_first_release_broker_bootstrap
+  # The pub5-admin broker and its one-time bootstrap were retired (3fc99d43b);
+  # a mirror-only change is still planned, applied and verified by hand.
+  def test_openbsd_runbook_explains_the_mirror_only_plan_apply_verify
     runbook = File.read(File.join(REPO, "OPENBSD/RUNBOOK.md"))
 
-    assert_includes runbook, "One-time broker bootstrap"
-    assert_includes runbook, "OPENBSD/OPERATOR.sh --plan"
-    assert_includes runbook, "OPENBSD/OPERATOR.sh --apply"
-    assert_includes runbook, "OPENBSD/OPERATOR.sh --verify"
-    assert_includes runbook, "initial durable run receipt"
+    assert_includes runbook, "retired `pub5-admin` broker"
+    %w[--plan --apply --verify].each { |step| assert_includes runbook, "OPENBSD/OPERATOR.sh #{step}" }
   end
 
   def test_fix_workflow_is_consolidated_in_master_readme
