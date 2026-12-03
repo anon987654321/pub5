@@ -57,14 +57,14 @@ class TestStateMatrix < Minitest::Test
   def test_the_plan_is_every_state_at_390_then_narrower_widths_and_stops_at_the_cap
     cells = SM.plan(CONFIG)
 
-    assert_equal 15, cells.size
+    assert_equal CONFIG["cells_per_component"], cells.size
     states = %w[default hover focus-visible active disabled loading error empty long-text]
 
     assert_equal states, cells.first(9).map(&:state)
     assert(cells.first(9).all? { |cell| cell.width == 390 })
-    assert_equal [360, 320, 768], cells.drop(9).first(3).map(&:width)
+    assert_equal [360, 320, 768, 1024, 1440, 1920], cells.drop(9).first(6).map(&:width)
     assert_equal ["default 640px x2 nb light", "default 390px en light", "default 390px nb dark"],
-                 cells.drop(12).map(&:label)
+                 cells.drop(15).map(&:label)
   end
 
   def test_zoom_cell_uses_desktop_mode_and_scales_both_viewport_dimensions
@@ -147,7 +147,8 @@ class TestStateMatrix < Minitest::Test
       sheet = Deploy::PixelMatch.read(SM.composite(rows, out: File.join(dir, "sheet.png")))
 
       assert_includes cdp.calls, [:clip, { x: 8.0, y: 92.0, width: 136.0, height: 60.0 }]
-      assert_equal [16, 12], sheet.size
+      # Four 4 px tiles to a row, one row per four cells.
+      assert_equal [16, 4 * rows.size.fdiv(4).ceil], sheet.size
     end
   end
 end

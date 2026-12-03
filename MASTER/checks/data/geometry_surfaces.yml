@@ -246,7 +246,9 @@ reflow_priority:
 # state that renders identically to default is a finding, as is a cell whose
 # component overflows its box or the viewport.
 state_matrix:
-  cells_per_component: 15
+  # 9 states at the first width + 6 other widths + zoom + second locale + dark.
+  # At 15 the seven widths filled the cap and zoom, en and dark never ran.
+  cells_per_component: 18
   widths: [390, 360, 320, 768, 1024, 1440, 1920]
   zoom: { width: 1280, factor: 2 }
   states: [hover, focus-visible, active, disabled, loading, error, empty, long-text]
