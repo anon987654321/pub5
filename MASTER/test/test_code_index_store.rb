@@ -40,33 +40,37 @@ class TestCodeIndexStore < Minitest::Test
 
   def test_repeated_async_build_requests_share_the_active_build
     with_tree do |root|
-      entered = Queue.new
-      release = Queue.new
-      original_parse = Prism.method(:parse)
-      count = 0
-      Prism.define_singleton_method(:parse) do |source, *arguments|
-        count += 1
-        entered << true
-        release.pop
-        original_parse.call(source, *arguments)
+      holding_first_parse do |entered, release, count|
+        index = Index.new(root:)
+        index.build_async
+        entered.pop
+        active = index.instance_variable_get(:@build_thread)
+        index.build_async
+
+        assert_same active, index.instance_variable_get(:@build_thread)
+        release << true
+        index.wait_for_build
+        assert index.complete?
+        assert_equal 2, count.call, "one shared build parses each of the two files once"
       end
-
-      index = Index.new(root:)
-      index.build_async
-      entered.pop
-      active = index.instance_variable_get(:@build_thread)
-      index.build_async
-
-      assert_same active, index.instance_variable_get(:@build_thread)
-      release << true
-      index.wait_for_build
-      assert index.complete?
-      assert_equal 1, count
-    ensure
-      release << true if release
-      Prism.define_singleton_method(:parse, original_parse) if original_parse
-      index&.wait_for_build
     end
+  end
+
+  # Holds only the first parse: the tree has two files and is released once.
+  def holding_first_parse
+    entered = Queue.new
+    release = Queue.new
+    original = Prism.method(:parse)
+    count = 0
+    Prism.define_singleton_method(:parse) do |source, *arguments|
+      count += 1
+      (entered << true) && release.pop if count == 1
+      original.call(source, *arguments)
+    end
+    yield entered, release, -> { count }
+  ensure
+    release << true
+    Prism.define_singleton_method(:parse, original)
   end
 
   def test_async_index_build_slot_is_released_for_a_later_refresh
@@ -140,7 +144,7 @@ class TestCodeIndexStore < Minitest::Test
     Dir.mktmpdir do |root|
       root = File.realpath(root)
       File.write(File.join(root, "part_a.rb"), "module Shared\n  class Widget; end\nend\n")
-      File.write(File.join(root, "part_b.rb"), "module Shared\n  class Widget; end\n")
+      File.write(File.join(root, "part_b.rb"), "module Shared\n  class Widget; end\nend\n")
 
       index = Index.new(root:, persist: true).build
       definitions = index.find("Shared::Widget").select { |symbol| symbol.type == :class }
@@ -165,16 +169,21 @@ class TestCodeIndexStore < Minitest::Test
         end
       RUBY
 
-      cold = Index.new(root:, persist: true).build
-      expected = ["include:IncludedMethods", "prepend:PriorityMethods"]
-      assert_equal expected, cold.query("Widget").first.fetch(:includes)
-      assert_includes cold.summary, "[include:IncludedMethods, prepend:PriorityMethods]"
-
-      warm = Index.new(root:, persist: true).build
-      assert_equal expected, warm.query("Widget").first.fetch(:includes)
-      assert_equal cold.summary, warm.summary
+      cold, warm = 2.times.map { Index.new(root:, persist: true).build }
+      [cold, warm].each { |index| assert_equal MIXINS, index.query("Widget").first.fetch(:includes) }
+      assert_includes cold.summary(focus: WIDGET), "[#{MIXINS.join(", ")}]"
+      assert_equal cold.summary(focus: WIDGET), warm.summary(focus: WIDGET)
     end
   end
+
+  def error_kind(index, path) = index.errors.find { |entry| entry[:path] == path }&.fetch(:kind)
+
+  # lookup falls back to a substring match, so a gone name can still "hit".
+  def exact?(index, name) = index.find(name).any? { |symbol| symbol.fqn == name }
+
+  MIXINS = ["include:IncludedMethods", "prepend:PriorityMethods"].freeze
+  # The summary is a bounded orientation; mixins show in the slice a turn names.
+  WIDGET = "`Widget`"
 
   def test_public_symbol_and_reference_views_cannot_mutate_the_live_graph
     with_tree do |root|
@@ -310,15 +319,16 @@ class TestCodeIndexStore < Minitest::Test
       assert index.partial?
       assert index.lookup("Outside"), "a scoped rebuild must retain out-of-scope symbols"
       assert index.lookup("RevisedInside")
-      assert_nil index.lookup("Inside")
+      # lookup falls back to a substring match, which RevisedInside satisfies.
+      refute exact?(index, "Inside")
 
       File.write(File.join(root, "outside.rb"), "def incomplete(\n")
       index.build
-      assert_equal :parse, index.errors.find { |entry| entry[:path] == "outside.rb" }.fetch(:kind)
+      assert_equal :parse, error_kind(index, "outside.rb")
 
       File.write(File.join(root, "lib", "inside.rb"), "class FinalInside; end\n")
       index.build(path: "lib")
-      assert_equal :parse, index.errors.find { |entry| entry[:path] == "outside.rb" }.fetch(:kind),
+      assert_equal :parse, error_kind(index, "outside.rb"),
                    "a scoped success must not erase an out-of-scope parse failure"
       assert index.lookup("FinalInside")
     end
