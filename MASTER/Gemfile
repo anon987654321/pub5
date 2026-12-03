@@ -2,9 +2,8 @@
 
 source "https://rubygems.org"
 
-# One supported-range rule with OPENBSD/lib/environment.rb and the
-# boot floor: the shared floor is Ruby 3.2.
-ruby ">= 3.2"
+# The Ruby floor (3.2) is enforced by bin/ruby and Operator::Environment, not
+# here: a `ruby` line makes Bundler pin the locking host's patch in the lock.
 
 gem "fiddle"
 gem "psych"

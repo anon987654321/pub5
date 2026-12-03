@@ -138,12 +138,16 @@ class TestBinRuby < Minitest::Test
       stale = File.join(dir, "Cellar", "ruby", "4.0.5", "bin", "ruby")
       FileUtils.mkdir_p(File.dirname(stale))
 
-      Operator::RubyRunner.stub(:config, nil) do
-        RbConfig.stub(:ruby, stale) do
-          selected = Operator::RubyRunner.best_available_ruby(root: master)
+      # Only the checkout's .tools Ruby may answer: no host PATH or rbenv Ruby.
+      runner = Operator::RubyRunner
+      runner.stub(:path_ruby_candidates, []) do
+        runner.stub(:rbenv_root_for, File.join(dir, "no-rbenv")) do
+          RbConfig.stub(:ruby, stale) do
+            selected = runner.best_available_ruby(root: master)
 
-          assert_equal File.join(master, ".tools", "ruby", "bin", "ruby"), selected.fetch(:path)
-          refute selected.fetch(:current)
+            assert_equal File.join(master, ".tools", "ruby", "bin", "ruby"), selected.fetch(:path)
+            refute selected.fetch(:current)
+          end
         end
       end
     end
@@ -270,14 +274,12 @@ class TestBinRuby < Minitest::Test
   end
 
   def test_verbose_mode_restores_the_interpreter_diagnostic
-    old = ENV["MASTER_VERBOSE"]
-    ENV["MASTER_VERBOSE"] = "1"
-    out, err, status = unbundled { Open3.capture3(BIN, "-e", "exit 0") }
+    # Passed to the child: with_unbundled_env restores the environment Bundler
+    # saw at load, so a variable set in ENV here never reached bin/ruby.
+    _out, err, status = unbundled { Open3.capture3({ "MASTER_VERBOSE" => "1" }, BIN, "-e", "exit 0") }
 
     assert status.success?, err
     assert_match(/ruby0: using installed Ruby/, err)
-  ensure
-    old.nil? ? ENV.delete("MASTER_VERBOSE") : ENV["MASTER_VERBOSE"] = old
   end
 
   private

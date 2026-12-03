@@ -413,7 +413,9 @@ module Master
         return ok_result("deploy bundle clean", changed: false, bundle: true, output:) if ok && native_ok
 
         output = join_output(output, native_stdout, native_stderr)
-        return unless File.writable?(path)
+        # A bundle this user can write may be repaired in place; one it cannot
+        # write fails loudly here. The guard was inverted and did the opposite.
+        return if File.writable?(path)
 
         fail_result(
           "deploy bundle at #{path} does not satisfy #{File.join(@root, 'Gemfile.lock')} " \
@@ -1069,6 +1071,9 @@ module Master
           if remaining <= 0
             stop_result = kill_capture_group(pid)
             _waited, status = Process.waitpid2(pid, 0)
+            # Until reaped, the killed leader is a zombie that still counts as a
+            # group member, so the group is confirmed gone only after the wait.
+            stop_result = :stopped if stop_result == :unconfirmed && !capture_group_alive?(Integer(pid))
             return [status, true, stop_result]
           end
 
@@ -1080,7 +1085,9 @@ module Master
       # Bound draining even after the parent timed out; never call Thread#value
       # on a reader that could still be waiting for an escaped descendant.
       def drain_capture_readers(reader_ios, threads, pid, killed, stop_result)
-        drained = !killed && threads[0].join(CAPTURE_DRAIN_SECONDS) && threads[1].join(CAPTURE_DRAIN_SECONDS)
+        # Drained either way: a deadline kill closes the pipes, and requiring
+        # !killed here reported every deadline kill as a pipe-drain stall.
+        drained = threads[0].join(CAPTURE_DRAIN_SECONDS) && threads[1].join(CAPTURE_DRAIN_SECONDS)
         return [killed, "deadline", stop_result] if drained
 
         stop_result = kill_capture_group(pid)

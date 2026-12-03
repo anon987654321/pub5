@@ -108,8 +108,10 @@ class CheckContractSpec < Minitest::Test
     refute_includes environment, "SUPPORTED_RUBY_MAX"
     refute_includes deploy_environment, "OPENBSD_RUBY_PATTERN"
     assert_includes entrypoint, "Operator::RubyRunner.best_available_ruby"
-    assert_includes wrapper, "GENERIC_RUBY=$(command -v ruby"
-    assert_includes gemfile, 'ruby ">= 3.2"'
+    # The wrapper walks PATH for the first compatible generic Ruby.
+    assert_includes wrapper, 'add_candidate "$directory/ruby"'
+    # The floor lives in the wrapper and Environment; a Gemfile ruby line would pin the lock.
+    refute_match(/^ruby\s/, gemfile)
   end
 
   def test_ruby_runner_openbsd_method_is_real_ruby_source
@@ -172,14 +174,16 @@ class CheckContractSpec < Minitest::Test
     body.scan(/"([A-Z_]+)"\s*=>\s*"([^"]*)"/).to_h
   end
 
+  # Operator commands are CLI-only: the web face publishes an empty command list
+  # and keeps only its own local controls, while the CLI surface stays whole.
   def test_web_command_palette_matches_the_slash_surface
     require_relative "../lib/cli/command_registry/help"
     surface = Master::CLI::CommandRegistry.command_surface
     view = File.read(File.expand_path("../../MASTER/web/app/views/chat/index.html.erb", __dir__))
     chat = File.read(File.expand_path("../../MASTER/web/public/chat.js", __dir__))
 
-    assert_includes view, "window.MASTER_COMMANDS"
-    assert_includes view, "CommandRegistry.command_surface"
+    assert_includes view, "window.MASTER_COMMANDS = [];"
+    refute_includes view, "CommandRegistry.command_surface"
     assert_equal Master::CLI::CommandRegistry.slash_commands.sort, surface.map { |row| row.fetch(:cmd) }.sort
     assert_includes chat, "(window.MASTER_COMMANDS || [])"
     assert_includes chat, "fetch('/chat/skills')"

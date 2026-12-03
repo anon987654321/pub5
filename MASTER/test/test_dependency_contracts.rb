@@ -2,6 +2,7 @@
 
 require_relative "test_helper"
 require_relative "../lib/boot/dependency_manager"
+require_relative "../lib/operator/environment"
 
 class TestDependencyContracts < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
