@@ -149,9 +149,19 @@ class TestRatchetCache < Minitest::Test
     end
   end
 
+  def test_cold_cache_only_does_not_fingerprint_the_checkout
+    with_repo do
+      @cache.stub(:key_for, ->(*) { flunk "fingerprinted a missing receipt" }) do
+        rows = @cache.fetch("selftest", trees: %w[MASTER], row_class: Row, cache_only: true) { flunk "audit launched" }
+        assert Operator::Ratchets.inconclusive?(rows)
+      end
+    end
+  end
+
   def test_cache_only_does_not_measure_with_disabled_or_broken_cache
     with_repo do
       fetch = -> { @cache.fetch("selftest", trees: %w[MASTER], row_class: Row, cache_only: true) { flunk "audit launched" } }
+      measure([])
       @cache.stub(:key_for, ->(*) { raise Cache::FingerprintError, "git unavailable" }) do
         assert Operator::Ratchets.inconclusive?(fetch.call)
       end

@@ -42,6 +42,12 @@ module Operator
         return yield
       end
 
+      stored = read[group]
+      stored = nil unless stored.is_a?(Hash) && stored["runtime"] == runtime_key
+      stored = nil unless stored && valid_rows?(stored["rows"], row_class)
+      # With no usable receipt, hashing the checkout cannot change the answer.
+      return deferred(group, row_class, "no exact receipt") if cache_only && !stored
+
       begin
         key = key_for(trees)
       rescue FingerprintError => error
@@ -50,9 +56,6 @@ module Operator
         Master::Trace::Dmesg.status("measure0", "#{group}: #{error.message}; measuring without cache", io: $stderr)
         return yield
       end
-      stored = read[group]
-      stored = nil unless stored.is_a?(Hash) && stored["runtime"] == runtime_key
-      stored = nil unless stored && valid_rows?(stored["rows"], row_class)
       if cache_only
         return stored["rows"].map { |row| revive(row, row_class) } if stored && stored["key"] == key
 

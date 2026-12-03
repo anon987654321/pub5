@@ -178,13 +178,36 @@ module Operator
       data_files
     end
 
+    # Join with a non-word separator: ordinary keys cannot match across
+    # files, and the boundary at a file end stays a word boundary. Keys
+    # containing the separator retain the original per-file matching path.
+    # Build the word-list index once rather than looking it up for every key
+    # in every source file.
+    def name_lookup(sources)
+      corpus = sources.join("\0")
+      words = sources.each_with_object(Set.new) { |src, all| all.merge(word_lists[src]) }
+      answers = {}
+      ->(key) do
+        name = key.to_s
+        answers.fetch(name) do
+          answers[name] = if name.include?("\0")
+                            sources.any? { |src| names?(name, src) }
+                          else
+                            words.include?(name) || corpus.match?(/["':]#{Regexp.escape(name)}\b/)
+                          end
+        end
+      end
+    end
+
     def unnamed
-      check_corpus!(Dir.glob(File.join(MASTER_DIR, "data", "*.yml")).sort).flat_map do |path|
+      files = check_corpus!(Dir.glob(File.join(MASTER_DIR, "data", "*.yml")).sort)
+      named = name_lookup(code_files.values)
+      files.flat_map do |path|
         doc = document(path)
         next [] unless doc.is_a?(Hash)
 
         doc.keys.filter_map do |key|
-          "#{File.basename(path)}##{key}" unless named_anywhere?(key)
+          "#{File.basename(path)}##{key}" unless named.call(key)
         end
       end
     end

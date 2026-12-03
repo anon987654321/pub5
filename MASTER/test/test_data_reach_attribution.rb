@@ -109,6 +109,25 @@ class TestDataReachAttribution < Minitest::Test
     end
   end
 
+  def test_batch_name_lookup_matches_the_original_file_by_file_rule
+    sources = [
+      "state['alpha']; :beta; %w[gamma delta]",
+      "prefix:thing-with-dash; \"quoted\"; :x",
+      "before:'", "split_word", "at_end:edge", ":edge_extra",
+      "%i[symbol_list]; %W[interpolated]; 'punctuation!'",
+      ":éclair", ":alphaé", "colon:"
+    ]
+    lookup = Tool.name_lookup(sources)
+    keys = %w[alpha beta gamma delta thing-with-dash quoted x split_word edge edge_extra
+              symbol_list interpolated punctuation! punctuation éclair alphaé missing]
+    keys += ["", "before:\0split_word", "colon\0", :alpha]
+    keys.each do |key|
+      expected = sources.any? { |source| Tool.names?(key, source) }
+      assert_equal expected, lookup.call(key), key.inspect
+      assert_equal expected, lookup.call(key), "cached #{key.inspect}"
+    end
+  end
+
   def test_attributed_requires_the_yaml_basename_in_the_same_file
     Tool.instance_variable_set(:@code_files, {
       "phase.rb" => "state['success_criteria']",
