@@ -242,8 +242,16 @@ class TestLaneFailover < Minitest::Test
   def test_state_survives_a_fresh_process
     Quota.clock = -> { Time.now.to_f }
     Quota.note("grok-cli:x", GROK)
-    ruby = 'require "./lib/master"; Master::Io::LaneQuota.path = ARGV[0]; print Master::Io::LaneQuota.dead?("grok-cli:opus")'
-    out, = Open3.capture2e(RbConfig.ruby, "-e", ruby, Quota.path, chdir: File.expand_path("..", __dir__))
+
+    ruby = <<~RUBY
+      require "./lib/master"
+      Master::Io::LaneQuota.path = ARGV.fetch(0)
+      print Master::Io::LaneQuota.dead?("grok-cli:opus")
+    RUBY
+    root = File.expand_path("..", __dir__)
+    out, status = Open3.capture2e(RbConfig.ruby, "-rbundler/setup", "-e", ruby, Quota.path, chdir: root)
+
+    assert_predicate status, :success?, out
     assert_equal "true", out.lines.last.to_s.strip
   end
 

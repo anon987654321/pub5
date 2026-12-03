@@ -570,7 +570,9 @@ The near horizon is self-maintenance: `/fix` holding this repository's suites an
 
 - Execution contracts: `lib/execution.rb` and its tests.
 - Mobile support: `data/mobile.yml`, `bin/master-mobile-install` and `test/test_mobile.rb`.
-- Provider routing and quotas: `data/providers.yml`, `data/models.yml` and `lib/io/model_quota.rb`.
+- Provider routing and quotas use `data/providers.yml`, `data/models.yml`, and `lib/io/model_quota.rb`.
+  `lib/cli/routing/model_router.rb` holds intent classification, escalation, failover settings,
+  routing diagnostics, and privacy posture.
 - Native-tool fallback: `lib/review/llm_dispatcher/ruby_llm_sender.rb` retries unexecuted tool-call text through `ReactLoop` once, preserving the registry and subagent/elevation policies; it does not replay after a native action or stream partial output.
 - Lovdata access limits: `lib/io/lovdata.rb`, `lib/io/llm.rb` and their tool contract tests.
 - Scope expectations and vocabulary: `data/expectations.yml` and `data/synonyms.yml`.

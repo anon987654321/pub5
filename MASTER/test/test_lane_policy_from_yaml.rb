@@ -26,7 +26,8 @@ class TestLanePolicyFromYaml < Minitest::Test
   end
 
   def test_subscription_lanes_come_from_models_yml
-    assert_equal %w[grok-cli codex-cli agy zai-cli], Selection.subscription_lanes
+    declared = Master.models_config(root: Master::ROOT).fetch("subscription_lanes")
+    assert_equal declared, Selection.subscription_lanes
   end
 
   # Operator, 2026-11-16: a /fix run reaches the paid DeepSeek API and the
