@@ -56,41 +56,41 @@ class TestMacUptimeWatch < Minitest::Test
 
   def test_vm23_cpu_saturation_notifies_after_three_five_minute_samples
     2.times { tick("200", "PUB5_TEST_VMSTAT" => vmstat_sample(75, 10, 15)) }
-    refute_includes File.read(@notifications), "SATURATED"
+    refute_includes notices, "SATURATED"
 
     assert_equal 1, tick("200", "PUB5_TEST_VMSTAT" => vmstat_sample(75, 10, 15))
-    assert_includes File.read(@notifications), "vm23 CPU busy 85% for 3 five-minute checks"
+    assert_includes notices, "vm23 CPU busy 85% for 3 five-minute checks"
     assert_includes File.read(File.join(@home, ".pub5", "vm23_cpu.log")), "busy=85% state=warning"
   end
 
   def test_vm23_cpu_critical_notifies_after_two_95_percent_samples
     tick("200", "PUB5_TEST_VMSTAT" => vmstat_sample(90, 8, 2))
-    refute_includes File.read(@notifications), "CRITICAL"
+    refute_includes notices, "CRITICAL"
 
     assert_equal 1, tick("200", "PUB5_TEST_VMSTAT" => vmstat_sample(90, 8, 2))
-    assert_includes File.read(@notifications), "vm23 CPU busy 98% for 2 five-minute checks"
+    assert_includes notices, "vm23 CPU busy 98% for 2 five-minute checks"
   end
 
   def test_vm23_cpu_recovery_notifies_after_three_quiet_samples
     3.times { tick("200", "PUB5_TEST_VMSTAT" => vmstat_sample(75, 10, 15)) }
-    assert_includes File.read(@notifications), "SATURATED"
+    assert_includes notices, "SATURATED"
 
     2.times { tick("200", "PUB5_TEST_VMSTAT" => vmstat_sample(10, 5, 85)) }
-    refute_includes File.read(@notifications), "RECOVERED"
+    refute_includes notices, "RECOVERED"
 
     tick("200", "PUB5_TEST_VMSTAT" => vmstat_sample(10, 5, 85))
-    assert_includes File.read(@notifications), "vm23 CPU recovered to 15%"
+    assert_includes notices, "vm23 CPU recovered to 15%"
   end
 
   def test_vm23_ssh_probe_failure_notifies_after_two_checks_and_on_recovery
     tick("200", "PUB5_TEST_SSH_EXIT" => "1")
-    refute_includes File.read(@notifications), "UNREACHABLE"
+    refute_includes notices, "UNREACHABLE"
 
     tick("200", "PUB5_TEST_SSH_EXIT" => "1")
-    assert_includes File.read(@notifications), "vm23 CPU probe via SSH failed for 2 consecutive checks"
+    assert_includes notices, "vm23 CPU probe via SSH failed for 2 consecutive checks"
 
     tick("200")
-    assert_includes File.read(@notifications), "vm23 CPU probe via SSH is reachable again"
+    assert_includes notices, "vm23 CPU probe via SSH is reachable again"
   end
 
   def test_watch_has_no_external_text_filter_dependencies
@@ -99,6 +99,13 @@ class TestMacUptimeWatch < Minitest::Test
   end
 
   private
+
+  # The kind (SATURATED, CRITICAL, ...) is written to vm23_cpu.log and the
+  # sentence to the notification; neither file exists before the first notice.
+  def notices
+    [@notifications, File.join(@home, ".pub5", "vm23_cpu.log")]
+      .filter_map { |path| File.read(path) if File.exist?(path) }.join
+  end
 
   def write_command(name, source)
     path = File.join(@bin, name)

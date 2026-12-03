@@ -56,7 +56,8 @@ class TestFixTypographyAudit < Minitest::Test
 
       report = Audit.new(root: dir).call
       assert_match(/terminal measure/, report)
-      assert_match(/lib\/fix\/fixture\.rb:2 terminal_measure/, report)
+      # Reported where the over-long literal sits, not where the call opens.
+      assert_match(/lib\/fix\/fixture\.rb:4 terminal_measure/, report)
     end
   end
 
@@ -164,7 +165,7 @@ class TestFixTypographyAudit < Minitest::Test
     require File.expand_path("../law/prose", __dir__) unless defined?(::Law::Prose)
     assert ::Law::Prose::SCOPES.fetch("nb").match?("BIZ/research/bringhurst-strunk-research.md")
     assert ::Law::Prose::SCOPES.fetch("en").match?("MASTER/README.md")
-    assert ::Law::Prose::SCOPES.fetch("en").match?("RAILS/mrdamascy/APP_SPEC.md")
+    assert ::Law::Prose::SCOPES.fetch("en").match?("OPENBSD/docs/operations.md")
     assert ::Law::Prose::SCOPES.fetch("en").match?("MASTER/lib/cli/entry.rb")
     assert_includes ::Law.catalogue_entry("PROSE_OMIT_QUALIFIERS_NB").fetch("languages"), "markdown"
     assert_includes ::Law.catalogue_entry("PROSE_ACTIVE_VOICE_NB").fetch("languages"), "markdown"
