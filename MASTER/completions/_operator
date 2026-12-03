@@ -6,11 +6,14 @@ _operator() {
   local -a commands
   commands=(
     'affiliate:permissioned Tradedoubler Claims API read, prepare and confirmed submit'
+    'backlog:show or resume owner-registry work'
     'branches:classify branches against main and report merge/delete candidates'
     'brief:the authority chain, the mechanical guards and the top-ranked Laws, before the first edit'
+    'browser:install user-scoped Chrome for Testing headless shell'
     'check:repo-wide maintenance ladder; writes fixes unless --scan-only (not bin/check)'
     'ci:every RAILS app'\''s bin/ci'
     'cities:the RAILS city pages, from the local source'
+    'config:migrate this checkout'\''s config to the shared file'
     'coverage:the RAILS coverage run'
     'deploy-story:what the OPENBSD deploy actually did, step by step'
     'design:screenshot, edit one layout rule, keep it only if it measures better'
@@ -30,6 +33,7 @@ _operator() {
     'push:replay unpublished main commits onto a moved origin/main and push'
     'pushed?:is this content on origin/main'
     'readers:who reaches this file, across all four governed trees'
+    'rtfm:read-only OpenBSD admission check for a native command'
     'snapshot:regenerate the snapshot packs'
     'spark:a high-creativity orientation without a model'
     'status:what is dirty, per tree'
@@ -40,6 +44,7 @@ _operator() {
     'visual:read-only rendered review and local seed content'
     'vps:state, deploy, logs or admin on the box'
     'wishlist:the current bounded next-work queue'
+    'zap:SIGKILL processes whose names contain a keyword, no confirmation'
   )
 
   _arguments -C '1: :->command' '*:: :->args'
