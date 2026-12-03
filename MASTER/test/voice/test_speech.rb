@@ -19,6 +19,10 @@ class TestSpeech < Minitest::Test
     @supervisor.send(:remove_method, :real_ensure_daemon!)
   end
 
+  # On macOS, Christopher and Andrew map to the native say voice on purpose,
+  # which answers before espeak; the fallback tests below describe other hosts.
+  def off_macos(&) = Master::Voice::Speech.stub(:macos_host?, false, &)
+
   # Expressive synthesis still has its own shaping contract; normal speech
   # defaults to the direct path so alternate engines cannot change the words.
   def test_the_transcendent_path_is_shaped_like_every_other
@@ -115,14 +119,16 @@ class TestSpeech < Minitest::Test
   def test_last_engine_names_espeak_when_the_os_voice_recovers
     speech = Master::Voice::Speech
     speech.instance_variable_set(:@last_engine, nil)
-    speech.stub(:available?, true) do
-      speech.stub(:shaped, ->(path) { path }) do
-        speech.stub(:edge_tts_available?, false) do
-          speech.stub(:os_voice_fallback?, true) do
-            speech.stub(:espeak_path, "/usr/bin/espeak") do
-              speech.stub(:synthesize_espeak, "/tmp/m_tts_espeak_probe.wav") do
-                assert_equal "/tmp/m_tts_espeak_probe.wav", speech.synthesize("a sentence")
-                assert_equal "espeak", speech.last_engine
+    off_macos do
+      speech.stub(:available?, true) do
+        speech.stub(:shaped, ->(path) { path }) do
+          speech.stub(:edge_tts_available?, false) do
+            speech.stub(:os_voice_fallback?, true) do
+              speech.stub(:espeak_path, "/usr/bin/espeak") do
+                speech.stub(:synthesize_espeak, "/tmp/m_tts_espeak_probe.wav") do
+                  assert_equal "/tmp/m_tts_espeak_probe.wav", speech.synthesize("a sentence")
+                  assert_equal "espeak", speech.last_engine
+                end
               end
             end
           end
@@ -160,13 +166,15 @@ class TestSpeech < Minitest::Test
   def test_a_failed_engine_is_never_reported_as_the_last_engine
     speech = Master::Voice::Speech
     speech.instance_variable_set(:@last_engine, nil)
-    speech.stub(:available?, true) do
-      speech.stub(:shaped, ->(path) { path }) do
-        speech.stub(:edge_tts_available?, true) do
-          speech.stub(:synthesize_edge, nil) do
-            speech.stub(:os_voice_fallback?, false) do
-              assert_nil speech.synthesize("a sentence")
-              assert_nil speech.last_engine, "a failed edge attempt posed as the engine"
+    off_macos do
+      speech.stub(:available?, true) do
+        speech.stub(:shaped, ->(path) { path }) do
+          speech.stub(:edge_tts_available?, true) do
+            speech.stub(:synthesize_edge, nil) do
+              speech.stub(:os_voice_fallback?, false) do
+                assert_nil speech.synthesize("a sentence")
+                assert_nil speech.last_engine, "a failed edge attempt posed as the engine"
+              end
             end
           end
         end
@@ -661,7 +669,7 @@ class TestSpeech < Minitest::Test
   end
 
   def test_synthesize_falls_back_to_espeak_when_edge_returns_nil
-    stub_speech(os_voice_fallback?: true, edge_tts_available?: true, synthesize_edge: nil,
+    stub_speech(os_voice_fallback?: true, edge_tts_available?: true, synthesize_edge: nil, macos_host?: false,
                 espeak_path: "/usr/local/bin/espeak", synthesize_espeak: "/tmp/fallback.wav") do
       assert_equal "/tmp/fallback.wav", Master::Voice::Speech.synthesize("hello")
     end
@@ -671,20 +679,10 @@ class TestSpeech < Minitest::Test
     saved_voice = ENV["MASTER_TTS_VOICE"]
     ENV["MASTER_TTS_VOICE"] = "christopher"
 
-    Master::Voice::Speech.stub(:available?, true) do
-      Master::Voice::Speech.stub(:edge_tts_available?, false) do
-        Master::Voice::Speech.stub(:espeak_path, "/usr/local/bin/espeak") do
-          Master::Voice::Speech.stub(:synthesize_espeak, "/tmp/wrong-voice.wav") do
-            Master::Voice::Speech.stub(:synthesize_say, "/tmp/wrong-voice.aiff") do
-              refute Master::Voice::Speech.synthesize(
-                "hello",
-                voice: :christopher,
-                voice_locked: true,
-              )
-            end
-          end
-        end
-      end
+    stub_speech(available?: true, edge_tts_available?: false, macos_host?: false,
+                espeak_path: "/usr/local/bin/espeak", synthesize_espeak: "/tmp/wrong-voice.wav",
+                synthesize_say: "/tmp/wrong-voice.aiff") do
+      refute Master::Voice::Speech.synthesize("hello", voice: :christopher, voice_locked: true)
     end
   ensure
     saved_voice.nil? ? ENV.delete("MASTER_TTS_VOICE") : ENV["MASTER_TTS_VOICE"] = saved_voice
