@@ -17,6 +17,9 @@ require "open3"
 require "tmpdir"
 require "fileutils"
 
+# Agent::Base lives in agent_cli.rb; loaded first or this file cannot load alone.
+require_relative "agent_cli"
+
 module Master
   module Agent
     module Predict

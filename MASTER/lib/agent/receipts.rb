@@ -16,6 +16,9 @@ require "fileutils"
 require "open3"
 require_relative "fast_gate"
 
+# Agent::Base lives in agent_cli.rb; loaded first or this file cannot load alone.
+require_relative "agent_cli"
+
 module Master
   module Agent
     module Receipts

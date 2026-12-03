@@ -16,6 +16,9 @@ require_relative "bare_law_loader"
 # corpus itself is loaded verbatim and never re-typed here.
 require "prism"
 
+# Agent::Base lives in agent_cli.rb; loaded first or this file cannot load alone.
+require_relative "agent_cli"
+
 module Master
   module Agent
     module BareScan
