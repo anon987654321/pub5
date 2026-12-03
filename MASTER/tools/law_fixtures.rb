@@ -47,8 +47,21 @@ module LawFixtures
     # String ids, so the contract file reads the same on load whatever shape
     # the registry keys take.
     laws = registry.to_h { |id, law| [id.to_s, row(law)] }
-    File.write(DATA, YAML.dump({ "schema" => 1, "root" => REPOSITORY_NAME, "laws" => laws }))
+    File.write(DATA, quoted_dump({ "schema" => 1, "root" => REPOSITORY_NAME, "laws" => laws }))
     laws
+  end
+
+  # The blank-line Laws' bad examples are blank-line runs; written as block
+  # scalars they put those runs in this file. Double-quoted, the bytes are the
+  # same and the file stays clean.
+  def quoted_dump(data)
+    tree = Psych.parse_stream(YAML.dump(data))
+    tree.each do |node|
+      next unless node.is_a?(Psych::Nodes::Scalar) && node.value.include?("\n\n\n")
+
+      node.style = Psych::Nodes::Scalar::DOUBLE_QUOTED
+    end
+    tree.to_yaml
   end
 
   def load_home

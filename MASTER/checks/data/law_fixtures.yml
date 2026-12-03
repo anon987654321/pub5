@@ -368,6 +368,49 @@ laws:
     bad: "@page { size: 156mm 234mm; margin: 18mm 0 24mm; }\n"
     good: "@page { size: 156mm 234mm; margin: 18mm 0 24mm; @bottom-center { content:
       counter(page); } }\n"
+  DOCUMENT_FOLIO_IN_THE_FOOT:
+    status: fixture
+    file: "/repo/BIZ/__templates/example.html"
+    bad: |
+      @page { margin: 1in; }
+      p { color: #111; }
+    good: |
+      @page {
+        margin: 1in;
+        @bottom-center { content: counter(page) " av " counter(pages); }
+      }
+  DOCUMENT_WIDOW_ORPHAN_CONTROL:
+    status: fixture
+    file: "/repo/BIZ/__templates/example.html"
+    bad: |
+      @media print {
+        p { margin: 0 0 1em; }
+      }
+    good: |
+      @media print {
+        p { widows: 2; orphans: 2; }
+      }
+  DOCUMENT_HEADING_STAYS_WITH_BODY:
+    status: fixture
+    file: "/repo/BIZ/__templates/example.html"
+    bad: |
+      @media print {
+        h2 { font-size: 1.5em; }
+      }
+    good: |
+      @media print {
+        h2 { font-size: 1.5em; break-after: avoid; }
+      }
+  DOCUMENT_TABULAR_FIGURES:
+    status: fixture
+    file: "/repo/BIZ/__templates/example.html"
+    bad: 'table { border-collapse: collapse; }
+
+      '
+    good: 'table { border-collapse: collapse; font-variant-numeric: tabular-nums;
+      }
+
+      '
   TYPEFACE_PER_ROLE:
     status: fixture
     file: "/repo/MASTER/var/rendered/home.geometry.json"
@@ -423,10 +466,7 @@ laws:
   BLANK_LINE_RUN:
     status: fixture
     file: "-"
-    bad: |
-      <p>first</p>
-
-      <p>second</p>
+    bad: "<p>first</p>\n\n\n<p>second</p>\n"
     good: |
       <p>first</p>
 
@@ -1517,10 +1557,7 @@ laws:
   CONSECUTIVE_BLANK_LINES:
     status: fixture
     file: "/repo/app/models/example.rb"
-    bad: |
-      a = 1
-
-      b = 2
+    bad: "a = 1\n\n\nb = 2\n"
     good: |
       a = 1
 
@@ -1537,8 +1574,8 @@ laws:
   OMIT_NEEDLESS_WORDS:
     status: fixture
     file: "/repo/app/models/example.rb"
-    bad: "# This is a helper for totals\n"
-    good: "# Sums the line items\n"
+    bad: "# In order to total, sum the items\n"
+    good: "# To total, sum the items\n"
   TRAILING_COMMENT:
     status: fixture
     file: "/repo/app/models/example.rb"
@@ -1731,6 +1768,10 @@ laws:
   UNTRUSTED_CONTENT_IS_DATA:
     status: docs
   MINIMAL_FOOTPRINT:
+    status: docs
+  TEST_DRIVEN_DEVELOPMENT:
+    status: docs
+  TEST_ISOLATION:
     status: docs
   PROSE_OMIT_QUALIFIERS:
     status: fixture
@@ -3243,10 +3284,7 @@ laws:
   SQUINT_TEST:
     status: fixture
     file: "-"
-    bad: |
-      a
-
-      b
+    bad: "a\n\n\n\nb\n"
     good: |
       a
 
@@ -3461,6 +3499,8 @@ laws:
   CONTEXTUAL_STATUS_CUES:
     status: docs
   USER_CONTROL:
+    status: docs
+  ERROR_PREVENTION:
     status: docs
   ERROR_RECOVERY:
     status: docs
