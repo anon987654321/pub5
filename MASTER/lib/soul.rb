@@ -297,11 +297,18 @@ module Master
         return false unless inside?(target, repository)
 
         relative = target.delete_prefix("#{repository}/")
-        PRESERVED_ASSET_GLOBS.any? do |pattern|
-          File.fnmatch?(pattern, relative, File::FNM_PATHNAME | File::FNM_DOTMATCH)
-        end
+        PRESERVED_ASSET_GLOBS.any? { |pattern| preserved_glob_match?(pattern, relative) }
       rescue StandardError
         true
+      end
+
+      # Under FNM_PATHNAME a trailing "/**" matches one level only, so
+      # weights/johann/replicate_training.json slipped past "weights/**". A
+      # trailing "/**" covers the whole subtree, as the glob means to.
+      def preserved_glob_match?(pattern, relative)
+        flags = File::FNM_PATHNAME | File::FNM_DOTMATCH
+        File.fnmatch?(pattern, relative, flags) ||
+          (pattern.end_with?("/**") && File.fnmatch?("#{pattern}/*", relative, flags))
       end
 
       # Directory operations must check descendants as well as the directory

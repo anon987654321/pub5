@@ -22,16 +22,24 @@ INVENTORY_ROOT = File.expand_path("../../..", __dir__)
 # native .claude/settings.json path is a symlink into STUDIO/replicate/agent-guidance;
 # Copilot reads root AGENTS.md, so no generated .github directory is needed.
 # test/test_lifecycle_tools.rb holds both lists to the tree in both directions.
+# .editorconfig, CODEOWNERS and SECURITY.md are the files GitHub and editors read
+# at the root; TODO.md is the operator's checklist until its last item lands;
+# mov.rb is the operator's standalone film picker. scripts/ holds publish_log.zsh.
 ALLOWED_ROOT_FILES = %w[
   .claude
   .cursorlaws
+  .editorconfig
   .gitattributes
   .gitignore
   AGENTS.md
   CLAUDE.md
+  CODEOWNERS
   GEMINI.md
   GLM.md
+  SECURITY.md
+  TODO.md
   VERSION
+  mov.rb
 ].freeze
 GENERATED_ROOT_FILES = %w[
   snapshot_MASTER.md
@@ -47,6 +55,7 @@ ALLOWED_ROOT_DIRS = %w[
   RAILS
   STUDIO
   bin
+  scripts
 ].freeze
 SKIP_DIRS = %w[
   .git

@@ -324,6 +324,7 @@ module Master
           # the four *_guard files beside it — the same one file, one
           # top-level constant shape.
           ALLOWED_ROOT_FILES = %w[
+            autopoiesis.rb execution.rb stigmergy.rb
             builder.rb config_sections_guard.rb configuration_guard.rb content.rb
             convergence.rb core.rb design.rb device.rb face.rb flat_law_catalogue.rb
             gap.rb law_catalogue_preflight.rb law_vocabulary.rb master.rb md.rb
