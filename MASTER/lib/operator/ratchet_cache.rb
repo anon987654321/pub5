@@ -75,6 +75,14 @@ module Operator
       rows = Array(yield).compact
       elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
       Master::Trace::Dmesg.status("measure0", "#{group}: #{rows.size} rows in #{elapsed.round(1)}s", io: $stderr)
+      # A receipt may take minutes to measure. Never attribute results to
+      # the starting fingerprint if another writer changed those inputs.
+      begin
+        return deferred(group, row_class, "measurement inputs changed") unless key == key_for(trees)
+      rescue FingerprintError => error
+        return deferred(group, row_class, error.message)
+      end
+
       write(group, { "key" => key, "runtime" => runtime_key, "rows" => rows.map { |row| dump(row) } }) if rows.any? && rows.all? { |row| cacheable?(row) }
       rows
     end
@@ -89,8 +97,21 @@ module Operator
     end
 
     def key_for(trees)
-      prints = Array(trees).map(&:to_s).sort.uniq.map { |tree| tree_digest(tree) }
-      Digest::SHA256.hexdigest([runtime_key, *prints].join("\0"))
+      inputs = Array(trees).map(&:to_s).sort.uniq
+      raise FingerprintError, "ratchet fingerprint: empty inputs" if inputs.empty? || inputs.any?(&:empty?)
+
+      # One command per kind of evidence, not three per tree. The path
+      # scope stays part of the key even if two trees contain equal bytes.
+      head = git("rev-parse", *inputs.map { |tree| "HEAD:#{tree}" }).lines.map(&:strip)
+      unless head.size == inputs.size && head.all? { |id| id.match?(/\A[0-9a-f]{40,64}\z/) }
+        raise FingerprintError, "ratchet fingerprint: incomplete committed inputs"
+      end
+      diff = git("diff", "HEAD", "--binary", "--", *inputs)
+      listing = git("ls-files", "--others", "--exclude-standard", "-z", "--", *inputs)
+      untracked = listing.split("\0").reject(&:empty?).sort.uniq.map { |relative| file_print(relative) }
+      Digest::SHA256.hexdigest(["group-v2", runtime_key, *inputs, *head, Digest::SHA256.hexdigest(diff), *untracked].join("\0"))
+    rescue SystemCallError => error
+      raise FingerprintError, "ratchet fingerprint: #{error.class}"
     end
 
     private
@@ -111,14 +132,6 @@ module Operator
       [row_class.new(name: group, direction: :down, source: "ratchet cache", note: "INCONCLUSIVE: #{reason}; final measurement required")]
     end
 
-    def tree_digest(tree)
-      head = git("rev-parse", "HEAD:#{tree}")
-      diff = git("diff", "HEAD", "--binary", "--", tree)
-      listing = git("ls-files", "--others", "--exclude-standard", "-z", "--", tree)
-      untracked = listing.split("\0").reject(&:empty?).sort.map { |relative| file_print(relative) }
-      Digest::SHA256.hexdigest([tree, head.strip, Digest::SHA256.hexdigest(diff), *untracked].join("\0"))
-    end
-
     def runtime_key = "#{RUBY_DESCRIPTION}:#{RUBY_PLATFORM}"
 
     def git(*args)
@@ -130,7 +143,14 @@ module Operator
 
     def file_print(relative)
       path = File.join(@root, relative)
-      File.file?(path) ? "#{relative}\0#{Digest::SHA256.file(path).hexdigest}" : "#{relative}\0missing"
+      if File.symlink?(path)
+        target = File.readlink(path)
+        digest = File.file?(path) ? Digest::SHA256.file(path).hexdigest : "not a regular file"
+        return "#{relative}\0symlink\0#{target}\0#{digest}"
+      end
+      return "#{relative}\0missing" unless File.file?(path)
+
+      "#{relative}\0file\0#{File.stat(path).mode & 0o7777}\0#{Digest::SHA256.file(path).hexdigest}"
     end
 
     # A missing or torn cache file is an empty cache: every group is measured.

@@ -60,6 +60,72 @@ class TestRatchetCache < Minitest::Test
     end
   end
 
+  def test_group_fingerprint_batches_git_queries_without_losing_scope
+    with_repo do |root|
+      calls = []
+      original = @cache.method(:git)
+      @cache.stub(:git, ->(*args) { calls << args; original.call(*args) }) do
+        before = @cache.key_for(%w[MASTER RAILS])
+        assert_equal %w[rev-parse diff ls-files], calls.map(&:first)
+        assert_equal before, @cache.key_for(%w[RAILS MASTER MASTER])
+        refute_equal before, @cache.key_for(%w[MASTER])
+        File.write(File.join(root, "RAILS", "a.rb"), "x = 2\n")
+        refute_equal before, @cache.key_for(%w[MASTER RAILS])
+      end
+    end
+  end
+
+  def test_untracked_mode_and_symlink_identity_invalidate_the_receipt
+    with_repo do |root|
+      path = File.join(root, "MASTER", "new.rb")
+      File.write(path, "x = 1\n")
+      before = @cache.key_for(%w[MASTER])
+      File.chmod(0o755, path)
+      after = @cache.key_for(%w[MASTER])
+      refute_equal before, after
+
+      File.unlink(path)
+      File.symlink("a.rb", path)
+      first_link = @cache.key_for(%w[MASTER])
+      refute_equal after, first_link
+      File.unlink(path)
+      File.symlink("../RAILS/a.rb", path)
+      second_link = @cache.key_for(%w[MASTER])
+      refute_equal first_link, second_link
+      File.write(File.join(root, "RAILS", "a.rb"), "x = 2\n")
+      refute_equal second_link, @cache.key_for(%w[MASTER])
+    end
+  end
+
+  def test_changed_inputs_during_measurement_are_inconclusive_and_not_cached
+    with_repo do |root|
+      measure([])
+      before = File.binread(@cache_path)
+      File.write(File.join(root, "MASTER", "a.rb"), "x = 2\n")
+      result = @cache.fetch("selftest", trees: %w[MASTER], row_class: Row) do
+        File.write(File.join(root, "MASTER", "a.rb"), "x = 3\n")
+        [SELFTEST]
+      end
+      assert Operator::Ratchets.inconclusive?(result)
+      refute Operator::Ratchets.ok?(result)
+      assert_includes result.first.note, "measurement inputs changed"
+      assert_equal before, File.binread(@cache_path)
+      assert_equal 3, measure([]).first.current
+    end
+  end
+
+  def test_failed_post_measurement_fingerprint_is_inconclusive
+    with_repo do
+      key = @cache.key_for(%w[MASTER])
+      calls = 0
+      @cache.stub(:key_for, ->(*) { calls += 1; calls == 1 ? key : raise(Cache::FingerprintError, "git unavailable") }) do
+        rows = measure([])
+        assert Operator::Ratchets.inconclusive?(rows)
+        refute File.exist?(@cache_path)
+      end
+    end
+  end
+
   def test_snapshot_uses_the_shared_atomic_writer
     with_repo do
       calls = []

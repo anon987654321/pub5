@@ -274,18 +274,26 @@ module Operator
 
     BASELINE_FILE = File.join(MASTER, ".master", "check_baseline.json")
 
-    def baseline_key(target, root: ROOT, trees: trees_for_target(target))
+    def baseline_key(target, root: ROOT, trees: trees_for_target(target), selection: verification_only)
       tree_names = Array(trees).map(&:to_s).reject(&:empty?)
       # Ratchets and sprawl are repo-wide even when the repair is scoped.
       # A narrower proof may ignore unrelated trees, but never those its
       # measurements actually read. MASTER owns the shared proof code.
-      only = verification_only
-      inputs = if only.empty? || (only & %w[ratchets sprawl]).any?
+      # The source runner also reads OPENBSD and live deployment evidence.
+      # Rehearsal executes cross-tree deploy contracts.
+      only = Array(selection).map(&:to_s).uniq.sort
+      inputs = if only.empty? || (only & %w[ratchets sprawl source rehearse openbsd]).any?
                  ["."]
                else
                  (tree_names + ["MASTER"]).uniq
                end
       head = inputs.map { |tree| committed_version(root, tree) }.join(",")
+      if tree_names.include?("RAILS") && (only.empty? || only.include?("source"))
+        revision, revision_status = Master::Io::Exec.capture2("git", "rev-parse", "HEAD", chdir: root)
+        raise "check baseline fingerprint: git rev-parse HEAD failed" unless revision_status.success?
+
+        head = "#{head},#{revision.strip}"
+      end
       diff, diff_status = Master::Io::Exec.capture2("git", "diff", "HEAD", "--binary", "--", *inputs, chdir: root)
       raise "check baseline fingerprint: git diff failed" unless diff_status.success?
 
@@ -300,7 +308,7 @@ module Operator
       untracked_fingerprint = paths.sort.map { |relative| fingerprint_untracked(root, relative) }.join("\0")
       scope = baseline_scope_key_for(tree_names)
       # The lane is part of the key: a code-lane baseline measured no browser check.
-      Digest::SHA256.hexdigest([head.strip, scope, diff, untracked_fingerprint, verification_only.join(","),
+      Digest::SHA256.hexdigest([head.strip, scope, diff, untracked_fingerprint, only.join(","),
                                 Master::Fix::WorkLane.current, ENV["MASTER_STRICT_RATCHETS"], RUBY_DESCRIPTION, RUBY_PLATFORM].join("\0"))
     end
 
@@ -779,7 +787,11 @@ module Operator
     def rails_checks_key(env)
       return if ENV["MASTER_PROOF_STORE"] == "0"
 
-      [baseline_key("RAILS", trees: ["RAILS"]), env.sort]
+      # An alternate registry may live outside the checkout. Do not reuse
+      # the default runner's evidence for it.
+      return if env.key?("CHECKS_FILE") || ENV.key?("CHECKS_FILE")
+
+      [baseline_key("RAILS", trees: ["RAILS"], selection: ["source"]), env.sort]
     rescue StandardError => e
       Master::Trace::Dmesg.status("check0", "rails checks reuse off, RAILS fingerprint unreadable: #{e.class}")
       nil

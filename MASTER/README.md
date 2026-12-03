@@ -431,6 +431,13 @@ final proof. Required unreadable rows and failures without comparable
 evidence remain blocking. Repo-wide proof fingerprints the whole checkout;
 narrow proof retains its narrower input scope.
 
+Ratchet groups fingerprint their declared inputs with three batched Git
+queries and compare fingerprints before and after fresh measurements.
+Changed or unreadable closing fingerprints yield INCONCLUSIVE, not a
+reusable receipt. The new group key format invalidates old exact receipts
+once. Rails runner receipts use their own selection, retain cross-tree and
+deployment revision dependencies, and bypass reuse for alternate registries.
+
 ### Measure before making /fix faster
 
 `MASTER_BOOT_TIMING=1` records the existing startup stages. The `review:complete` event includes `phase_elapsed_s` for the measured Pass boundaries (`observe`, `critique`, `converge`, `style` and `map`). These are accumulated durations, not a decomposition of every operation: `observe` includes its current observation work, and `converge` includes the FixLoop lifecycle. Do not rename either as a separate scan, model, verification or delivery measurement. Missing stage timings mean unmeasured, not zero.

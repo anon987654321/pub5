@@ -432,6 +432,51 @@ class TestCheckChain < Minitest::Test
     ENV["MASTER_STRICT_RATCHETS"] = previous
   end
 
+  def test_source_fingerprint_keeps_cross_tree_dependencies_and_ignores_ladder_selection
+    previous = ENV["MASTER_FIX_CHECK_STAGES"]
+    Dir.mktmpdir do |root|
+      committed_repo(root)
+      FileUtils.mkdir_p(File.join(root, "OPENBSD"))
+      File.write(File.join(root, "OPENBSD", "config"), "old")
+      key = -> { G.baseline_key("RAILS", root:, trees: ["RAILS"], selection: ["source"]) }
+      before = key.call
+      ENV["MASTER_FIX_CHECK_STAGES"] = "sprawl"
+      assert_equal before, key.call
+      File.write(File.join(root, "OPENBSD", "config"), "new")
+      refute_equal before, key.call
+    end
+  ensure
+    ENV["MASTER_FIX_CHECK_STAGES"] = previous
+  end
+
+  def test_source_fingerprint_not_reused_after_empty_commit
+    Dir.mktmpdir do |root|
+      committed_repo(root)
+      key = -> { G.baseline_key("RAILS", root:, trees: ["RAILS"], selection: ["source"]) }
+      before = key.call
+      assert system("git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t",
+                    "commit", "--allow-empty", "-qm", "new deployment revision")
+      refute_equal before, key.call
+    end
+  end
+
+  def test_rails_runner_receipt_uses_its_own_selection_and_refuses_registry_override
+    previous = ENV.delete("CHECKS_FILE")
+    store = ENV["MASTER_PROOF_STORE"]
+    ENV["MASTER_PROOF_STORE"] = "1"
+    selections = []
+    G.stub(:baseline_key, ->(*, **opts) { selections << opts.fetch(:selection); "key" }) do
+      assert_equal ["key", []], G.rails_checks_key({})
+      assert_nil G.rails_checks_key({ "CHECKS_FILE" => "/tmp/alternate.yml" })
+      ENV["CHECKS_FILE"] = "/tmp/alternate.yml"
+      assert_nil G.rails_checks_key({})
+    end
+    assert_equal [["source"]], selections
+  ensure
+    ENV["CHECKS_FILE"] = previous
+    ENV["MASTER_PROOF_STORE"] = store
+  end
+
   def test_rails_baseline_includes_shared_master_proof_code
     Dir.mktmpdir do |root|
       committed_repo(root)
