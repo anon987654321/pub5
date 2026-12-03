@@ -38,8 +38,11 @@ class TestCliBootDevices < Minitest::Test
 
   def test_the_startup_lines_carry_the_radios_by_default
     assert_equal true, Master.patterns_config.fetch("cli").fetch("boot_devices")
+    # The verbose boot listing carries them; the compact splash stays quiet (ad9052b6e).
     Devices.stub(:lines, ["net0 at mainbus0: wifi en0, power on, link up"]) do
-      splash = Master::Voice::Renderer.new(config: {}).splash("claude-sonnet-5-5")
+      splash = Master::Trace::Dmesg.with_verbosity("verbose") do
+        Master::Voice::Renderer.new(config: {}).splash("claude-sonnet-5-5")
+      end
 
       assert_includes splash, "net0 at mainbus0"
     end

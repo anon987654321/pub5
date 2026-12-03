@@ -53,7 +53,8 @@ class TestReachExec < Minitest::Test
 
     assert status.success?
     assert_equal "false:false:kept", out
-    refute keys.any? { |key| ENV.key?(key) }, "the spawn boundary must scrub the parent too"
+    # The child is scrubbed; the parent is left alone (test_process_spawn, 4f70ac56a).
+    assert keys.all? { |key| ENV.key?(key) }, "the spawn boundary must not mutate the parent"
   ensure
     keys&.each do |key|
       previous[key].nil? ? ENV.delete(key) : ENV[key] = previous[key]

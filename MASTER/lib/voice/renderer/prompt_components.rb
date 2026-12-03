@@ -23,7 +23,7 @@ module Master
         def splash(model)
           context = splash_context(model)
           text = if verbose_boot?
-                   lines = [*identity_lines(context), *splash_dmesg_lines, *device_lines_for(context),
+                   lines = [*identity_lines(context), *splash_dmesg_lines, *device_lines_for(context), *radio_lines,
                             *boot_status_lines, d(Master::CLI::CommandRegistry.boot_capability_line),
                             root_on_line(context)]
                    host_status = Master::Ground::HostBudget.status_line
@@ -43,8 +43,9 @@ module Master
           Master::Trace::Dmesg.verbose? || ENV["MASTER_BOOT_STATUS"] == "1"
         end
 
-        # net0 and bth0, as a kernel prints its radios (about 0.3 s, each probe
-        # bounded at 1 s); patterns.yml cli.boot_devices: false leaves them out.
+        # net0 and bth0, as a kernel prints its radios, in the verbose boot
+        # listing only: the compact splash carries no device chatter (ad9052b6e).
+        # About 0.3 s, each probe bounded at 1 s; cli.boot_devices: false omits them.
         def radio_lines
           return [] unless Master.patterns_config.fetch("cli", {})["boot_devices"] == true
 
@@ -62,7 +63,7 @@ module Master
           [
             d("master0 at mainbus0: MASTER #{release_version} ##{context[:build]}, model #{model}"),
             d("host0 at mainbus0: #{context[:user]}@#{context[:host]}:#{@config['root'] || Dir.pwd}"),
-            *degraded_voice_line, *radio_lines, d("root on master0"),
+            *degraded_voice_line, d("root on master0"),
           ].join("\n")
         rescue StandardError
           [
