@@ -2,7 +2,7 @@
 
 require "set"
 require_relative "visual_cross_page_drift"
-require_relative "visual_cross_page_pages"
+require_relative "visual_ghost_pages"
 
 module Master
   module Fix
@@ -111,10 +111,10 @@ module Master
       def role_page(group, members)
         opacity = (1.0 / members.size).clamp(OPACITY_RANGE.min, OPACITY_RANGE.max).round(3)
         layers = members.map { |c| layer(c, opacity) }
-        VisualCrossPagePages.overlay(
+        VisualGhostPages.cross_page(
           title: "cross-page overlay - #{group[:label]}",
           note: "#{members.size} pages at #{opacity} opacity, top-left aligned, 1:1 pixels. A sharp edge is shared structure; a double edge or smear is chrome that moved between pages.",
-          layers:, width: layers.map { |l| l[:w] }.max, height: [layers.map { |l| l[:h] }.max, MAX_HEIGHT_PX].min
+          layers:, size: [layers.map { |l| l[:w] }.max, [layers.map { |l| l[:h] }.max, MAX_HEIGHT_PX].min]
         )
       end
 
@@ -124,10 +124,10 @@ module Master
         dw, dh = dimensions(desktop[:screenshot])
         layers = [layer(desktop, PAIR_OPACITY), layer(mobile, PAIR_OPACITY)]
         text = "#{group[:label]}: desktop #{dw}x#{dh} clipped to its left #{mw}px under mobile #{mw}x#{mh}; not scaled"
-        page = VisualCrossPagePages.overlay(
+        page = VisualGhostPages.cross_page(
           title: "viewport overlay - #{group[:label]}",
           note: "Desktop clipped to the mobile frame's width, not scaled, under mobile. Content the desktop shows there but mobile moved or dropped appears as a ghost.",
-          layers:, width: mw, height: [[mh, dh].max, MAX_HEIGHT_PX].min
+          layers:, size: [mw, [[mh, dh].max, MAX_HEIGHT_PX].min]
         )
         [text, page]
       end

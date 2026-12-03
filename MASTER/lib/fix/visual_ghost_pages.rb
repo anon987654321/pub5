@@ -4,10 +4,9 @@ require "base64"
 
 module Master
   module Fix
-    # The HTML pages VisualGhostStack screenshots: the ghost stack itself, the
-    # difference view, the focus crop, the geometry registration and the grid.
-    # Each is a self-contained document of inlined PNGs, so the browser needs no
-    # file access beyond the page and nothing here reads the history on disk.
+    # HTML evidence pages for the ghost stack and cross-page overlays.
+    # Inlined PNGs keep the pages self-contained, and callers choose the images
+    # so the page builders never read the capture history.
     module VisualGhostPages
       BASE_CSS = "*{box-sizing:border-box}html,body{margin:0;background:#fff;color:#111}" \
                  "body{font:16px/1.4 system-ui,sans-serif;padding:16px}header{margin:0 0 12px;font-weight:700}"
@@ -15,6 +14,19 @@ module Master
                   ".stage img{position:absolute;inset:0;width:auto;height:auto;max-width:none}"
       BASE_IMAGE_CSS = ".stage{position:relative;display:inline-block;line-height:0}" \
                        ".stage img{display:block;position:relative;width:auto;height:auto;max-width:none}"
+      CROSS_PAGE_PALETTE = %w[#06b6d4 #a855f7 #f59e0b #22c55e #ef4444 #3b82f6 #ec4899 #84cc16].freeze
+      CROSS_PAGE_CSS = ".stage{position:relative;overflow:hidden;background:#fff;border:1px solid #bbb;line-height:0}" \
+                       ".stage img{position:absolute;left:0;top:0;width:auto;height:auto;max-width:none}" \
+                       ".stage svg{position:absolute;left:0;top:0;pointer-events:none}" \
+                       ".legend{margin:0 0 12px;font-size:13px;line-height:1.5}" \
+                       ".legend b{display:inline-block;padding:0 6px;color:#fff}"
+      CROSS_PAGE_BODY = <<~HTML.freeze
+        <p class="legend">%{note}<br>outline colour = page: %{legend}</p>
+        <div class="stage" style="width:%{width}px;height:%{height}px">
+          %{images}
+          <svg width="%{width}" height="%{height}" viewBox="0 0 %{width} %{height}" aria-hidden="true">%{outlines}</svg>
+        </div>
+      HTML
 
       module_function
 
@@ -106,6 +118,54 @@ module Master
             <div class="grid"></div><div class="vcenter"></div><div class="hcenter"></div>
           </div>
         HTML
+      end
+
+      # Each layer starts at the top left at its own pixel scale. Differences
+      # in shared chrome show as a smear. Size clips the stage to [width, height].
+      #
+      # Draw layers in order as { id:, path:, opacity:, boxes: [{ name:, rect: }] }.
+      def cross_page(title:, note:, layers:, size:)
+        width, height = size
+        colored_layers = layers.zip(CROSS_PAGE_PALETTE.cycle)
+        body = format(
+          CROSS_PAGE_BODY, width:, height:, note: escape_html(note),
+          images: cross_page_images(layers), outlines: cross_page_outlines(colored_layers),
+          legend: cross_page_legend(colored_layers),
+        )
+        document(CROSS_PAGE_CSS, escape_html(title), body)
+      end
+
+      def cross_page_images(layers)
+        images = layers.map do |layer|
+          %(<img src="#{data_uri(layer[:path])}" alt="#{escape_html(layer[:id])}" style="opacity:#{layer[:opacity]};">)
+        end
+
+        images.join
+      end
+
+      def cross_page_outlines(colored_layers)
+        outlines = colored_layers.flat_map do |layer, color|
+          layer[:boxes].map { |box| cross_page_outline(box, color) }
+        end
+
+        outlines.join
+      end
+
+      def cross_page_legend(colored_layers)
+        legend = colored_layers.map do |layer, color|
+          %(<b style="background:#{color}">#{escape_html(layer[:id])}</b>)
+        end
+
+        legend.join(" ")
+      end
+
+      def cross_page_outline(box, color)
+        rect = box[:rect]
+        label = escape_html(box[:name])
+
+        %(<rect x="#{rect["x"]}" y="#{rect["y"]}" width="#{rect["w"]}" height="#{rect["h"]}") +
+          %( fill="none" stroke="#{color}" stroke-width="1.5"/>) +
+          %(<text x="#{rect["x"] + 2}" y="#{rect["y"] + 11}" fill="#{color}" font-size="10">#{label}</text>)
       end
 
       def document(css, header, body)
