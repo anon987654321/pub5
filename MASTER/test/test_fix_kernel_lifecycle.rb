@@ -433,6 +433,7 @@ class TestFixKernelLifecycle < Minitest::Test
     require_relative "../lib/fix/repair_loop"
 
     assert_same K::ConvergenceAdapter, Master::Fix::FixLoop
+    assert_same Master::Fix::FileCollector, Master::Fix::FixLoop::FileCollector
     assert_same K::LifecycleJournal, Master::Fix::RunJournal
     assert_same K::RepairAdapter, Master::Fix::RepairLoop
     assert_same K::RepairAdapter::FixVerification, Master::Fix::RepairLoop::FixVerification

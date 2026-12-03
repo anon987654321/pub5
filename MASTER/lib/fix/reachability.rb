@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "yaml"
-require_relative "fix_loop/file_collector"
+require_relative "file_collector"
 require_relative "../boot/paths"
 require_relative "work_lane"
 require_relative "rails_app"
@@ -59,7 +59,7 @@ module Master
 
       private
 
-      def collected(target) = Master::Fix::FixLoop::FileCollector.new(root: @root, bus: @bus).collect(target)
+      def collected(target) = FileCollector.new(root: @root, bus: @bus).collect(target)
 
       def check_scope!(expected, actual, subset:)
         missing = expected - actual

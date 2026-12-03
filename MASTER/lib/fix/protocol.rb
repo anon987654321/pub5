@@ -11,6 +11,7 @@ require_relative "ux_refinement_catalog"
 require_relative "../ground/law_resolver"
 require_relative "task_contract"
 require_relative "artifact_preservation"
+require_relative "file_collector"
 
 module Master
   module Fix
@@ -504,7 +505,7 @@ end
         all = Dir.glob(File.join(target, "**", "*"), File::FNM_DOTMATCH).select { |path| File.file?(path) }
         # One collector for the walk: each one loads the sacred-path policy, and
         # a collector per file made a repository-wide inventory take half an hour.
-        collector = Master::Fix::FixLoop::FileCollector.new(root:)
+        collector = FileCollector.new(root:)
         classified = all.group_by do |path|
           excluded_reason(path, root:, collector:)
         end
@@ -517,7 +518,7 @@ end
         {"error" => "#{e.class}: #{e.message}"}
       end
 
-      def excluded_reason(path, root:, collector: Master::Fix::FixLoop::FileCollector.new(root:))
+      def excluded_reason(path, root:, collector: FileCollector.new(root:))
         reason = collector.send(:skip_reason, path)
         reason&.to_s
       rescue StandardError

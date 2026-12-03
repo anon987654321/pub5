@@ -4,10 +4,30 @@ require "json"
 require "minitest/autorun"
 require "tmpdir"
 require "fileutils"
+require "open3"
+require "rbconfig"
 require_relative "../lib/master"
 require_relative "../lib/fix/protocol"
 
 class TestFixProtocol < Minitest::Test
+  def test_inventory_loads_without_the_repair_coordinator
+    script = <<~RUBY
+      root = Master::REPO_ROOT
+      target = File.join(Master::ROOT, "lib", "boot")
+      result = Master::Fix::Protocol.inventory(root:, target:)
+      adapter_loaded = $LOADED_FEATURES.any? { |path| path.end_with?("/kernel/convergence_adapter.rb") }
+      puts JSON.generate(inventory: result, adapter_loaded:)
+    RUBY
+    out, err, status = Open3.capture3(
+      RbConfig.ruby, "-I", $LOAD_PATH.join(File::PATH_SEPARATOR), "-r", "master", "-r", "fix/protocol", "-e", script,
+    )
+
+    assert status.success?, err
+    report = JSON.parse(out)
+    assert_operator report.fetch("inventory").fetch("eligible_files"), :>, 0
+    assert_equal false, report.fetch("adapter_loaded")
+  end
+
   def test_structural_delivery_paths_share_fix_safety_and_delivery_contracts
     restructure = File.read(File.join(Master::ROOT, "lib/fix/restructure.rb"), encoding: "UTF-8")
     rename = File.read(File.join(Master::ROOT, "lib/fix/file_rename.rb"), encoding: "UTF-8")

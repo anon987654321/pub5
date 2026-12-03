@@ -142,15 +142,12 @@ class TestScanSpeedPaths < Minitest::Test
       "file" => "MASTER/data/laws.yml", "checks" => 12, "n" => 2, "total" => 7,
       "active" => 3, "at" => Time.now.to_f - 42.6,
     }
-    lines = []
 
-    Master::Trace::Dmesg.stub(:status, ->(unit, message, **_options) { lines << "#{unit}: #{message}" }) do
-      Process.stub(:clock_gettime, ->(*) { 100.0 }) do
-        assert_equal 95.0, processor.send(:emit_progress, snapshot, 95.0)
-        assert_empty lines, "a five-second heartbeat is unnecessary line noise"
+    lines = with_verbose_progress do |output|
+      assert_equal 95.0, processor.send(:emit_progress, snapshot, 95.0)
+      assert_empty output, "a five-second heartbeat is unnecessary line noise"
 
-        assert_equal 40.0, processor.send(:emit_progress, snapshot, 40.0)
-      end
+      assert_equal 100.0, processor.send(:emit_progress, snapshot, 40.0)
     end
 
     assert_equal 1, lines.length
@@ -265,6 +262,17 @@ class TestScanSpeedPaths < Minitest::Test
   end
 
   private
+
+  def with_verbose_progress
+    lines = []
+    record = ->(unit, message, **_options) { lines << "#{unit}: #{message}" }
+    Master::Trace::Dmesg.stub(:verbose?, true) do
+      Master::Trace::Dmesg.stub(:status, record) do
+        Process.stub(:clock_gettime, 100.0) { yield lines }
+      end
+    end
+    lines
+  end
 
   def probe_definition(reads, pattern)
     Law::Definition.new(id: :probe, source: nil, severity: :warn, mode: :violation, languages: [], scope: :line,

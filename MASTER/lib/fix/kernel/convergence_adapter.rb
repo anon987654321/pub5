@@ -17,11 +17,11 @@ require "time"
 require_relative "../scanner"
 require_relative "../fix_plan"
 require_relative "../task_contract"
+require_relative "../file_collector"
 require_relative "../reachability"
 require_relative "../instrument_check"
 require_relative "../fix_loop/committer"
 require_relative "../fix_loop/council_round"
-require_relative "../fix_loop/file_collector"
 require_relative "../fix_loop/order"
 require_relative "../fix_loop/pass_runner"
 require_relative "../check_focus"
@@ -62,6 +62,9 @@ module Master
       # in one of TERMINAL_STATES and says which: "complete" for a run that merely
       # ran out of passes is the false completion this loop exists to refuse.
       class ConvergenceAdapter
+      # Older integrations refer to the collector through FixLoop.
+      FileCollector = Master::Fix::FileCollector
+
       attr_reader :homeostat, :kernel
       # How the last run ended, as a TERMINAL_STATES symbol, for the pass to read instead of its message.
       attr_reader :last_terminal_state

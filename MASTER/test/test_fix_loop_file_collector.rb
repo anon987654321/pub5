@@ -17,7 +17,7 @@ class TestFixLoopFileCollector < Minitest::Test
     def publish(event, payload = {}) = @events << [event, payload]
   end
 
-  def collector(root, bus: nil) = Master::Fix::FixLoop::FileCollector.new(root:, bus:)
+  def collector(root, bus: nil) = Master::Fix::FileCollector.new(root:, bus:)
 
   # Every fixture tree carries a data/soul.yml, as MASTER's own root does.
   def write(root, rel, body = "x = 1\n")
@@ -208,7 +208,7 @@ class TestFixLoopFileCollector < Minitest::Test
       system("git", "-C", dir, "commit", "-qm", "initial")
 
       roots = []
-      Master::Fix::Scanner.stub(
+      Master::Fix::Scan::PathFilter.stub(
         :skip_path?,
         ->(_path, root:) { roots << File.expand_path(root); false },
       ) do
@@ -225,7 +225,7 @@ class TestFixLoopFileCollector < Minitest::Test
       init_repo(dir)
       collector_instance = collector(dir)
 
-      Master::Fix::Scanner.stub(:skip_path?, ->(_path, root:) { true }) do
+      Master::Fix::Scan::PathFilter.stub(:skip_path?, ->(_path, root:) { true }) do
         assert_empty collector_instance.collect(File.join(dir, "RAILS"))
       end
 
@@ -258,18 +258,20 @@ class TestFixLoopFileCollector < Minitest::Test
   def test_incremental_collection_includes_untracked_files_and_respects_target
     Dir.mktmpdir do |dir|
       write(dir, "MASTER/lib/tracked.rb")
-      write(dir, "RAILS/brgen/app/models/post.rb")
+      tracked_path = "RAILS/brgen/app/models/post\ndraft.rb"
+      write(dir, tracked_path)
       system("git", "-C", dir, "init", "-q", "--initial-branch=main")
       system("git", "-C", dir, "config", "user.email", "test@example.invalid")
       system("git", "-C", dir, "config", "user.name", "Test")
       system("git", "-C", dir, "add", "-A")
       system("git", "-C", dir, "commit", "-qm", "initial")
-      write(dir, "RAILS/brgen/app/models/untracked.rb")
+      write(dir, tracked_path, "x = 2\n")
+      untracked = write(dir, "RAILS/brgen/app/models/untracked.rb")
       write(dir, "MASTER/lib/changed.rb")
 
       changed = collector(dir).collect_changed(File.join(dir, "RAILS"))
 
-      assert_equal [File.join(dir, "RAILS/brgen/app/models/untracked.rb")], changed
+      assert_equal [File.join(dir, tracked_path), untracked].sort, changed
     end
   end
 end
