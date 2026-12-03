@@ -19,6 +19,7 @@ class MediaIntentSpec < Minitest::Test
   def teardown
     @saved_xdg ? ENV["XDG_DATA_HOME"] = @saved_xdg : ENV.delete("XDG_DATA_HOME")
     FileUtils.rm_rf(@xdg)
+    FileUtils.rm_rf(@lora_root) if @lora_root
   end
 
   # ScriptDispatch.run hits real tools, so the routing tests swap it out.
@@ -29,6 +30,16 @@ class MediaIntentSpec < Minitest::Test
     yield
   ensure
     klass.define_singleton_method(:run, orig)
+  end
+
+  # The handler reads subjects from the root it is given, so a LoRA request
+  # needs a root that holds one: STUDIO/lora/johann with its train.yaml.
+  def lora_root
+    @lora_root ||= Dir.mktmpdir("pub5-lora").tap do |root|
+      subject = File.join(root, "STUDIO", "lora", "johann")
+      FileUtils.mkdir_p(subject)
+      File.write(File.join(subject, "train.yaml"), "subject: johann\n")
+    end
   end
 
   def with_api_stub(runner)
@@ -123,22 +134,29 @@ class MediaIntentSpec < Minitest::Test
         ],
       },
     }
-    with_api_stub(lambda do |**kwargs|
-      calls << kwargs
-      Master::Result.ok({ "schema" => "studio.lora.readiness.v1", "provider_calls" => 0, "quality" => report })
-    end) do
-      result = MediaIntent.dispatch("check Johann's photographic readiness", root: "/tmp/pub5")
-      assert result.ok?, result.inspect
-      assert_equal :lora_readiness, result.value!.fetch(:media)
-      assert_match(/training blocker: private dataset is missing/, result.value!.fetch(:rendered))
-      assert_match(/holdout blocked:/, result.value!.fetch(:rendered))
-      assert_match(/UNBENCHMARKED/, result.value!.fetch(:rendered))
-      assert_match(/No provider calls/, result.value!.fetch(:rendered))
+    reply = { "schema" => "studio.lora.readiness.v1", "provider_calls" => 0, "quality" => report }
+    result, calls = lora_dispatch("check Johann's photographic readiness", reply)
+
+    assert_rendered result, :lora_readiness, /training blocker: private dataset is missing/, /holdout blocked:/,
+                    /UNBENCHMARKED/, /No provider calls/
+    assert_equal [["lora", "readiness", { "subject" => "johann" }]],
+                 calls.map { |call| call.values_at(:tool, :action, :params) }
+  end
+
+  # Dispatches a LoRA request against a root holding johann, with the STUDIO
+  # API answering reply; returns the result and the API calls it made.
+  def lora_dispatch(text, reply)
+    calls = []
+    result = with_api_stub(->(**kwargs) { calls << kwargs and Master::Result.ok(reply) }) do
+      MediaIntent.dispatch(text, root: lora_root)
     end
-    assert_equal 1, calls.length
-    assert_equal "lora", calls.first.fetch(:tool)
-    assert_equal "readiness", calls.first.fetch(:action)
-    assert_equal({ "subject" => "johann" }, calls.first.fetch(:params))
+    [result, calls]
+  end
+
+  def assert_rendered(result, media, *patterns)
+    assert result.ok?, result.inspect
+    assert_equal media, result.value!.fetch(:media)
+    patterns.each { |pattern| assert_match(pattern, result.value!.fetch(:rendered)) }
   end
 
   def test_lora_profile_comparison_is_explicitly_a_read_only_settings_report
@@ -151,7 +169,7 @@ class MediaIntentSpec < Minitest::Test
       calls << kwargs
       Master::Result.ok({ "quality" => report, "provider_calls" => 0 })
     end) do
-      result = MediaIntent.dispatch("compare the LoRA inference profiles for Johann", root: "/tmp/pub5")
+      result = MediaIntent.dispatch("compare the LoRA inference profiles for Johann", root: lora_root)
       assert result.ok?
       assert_match(/settings only; no renders/, result.value!.fetch(:rendered))
       assert_match(/remain UNBENCHMARKED/, result.value!.fetch(:rendered))
@@ -160,23 +178,15 @@ class MediaIntentSpec < Minitest::Test
   end
 
   def test_lora_existing_review_uses_read_only_review_action
-    calls = []
-    with_api_stub(lambda do |**kwargs|
-      calls << kwargs
-      Master::Result.ok({
-        "status" => "AWAITING_HUMAN_IDENTITY_REVIEW",
-        "review_report" => "/private/review.json", "html" => "/private/index.html",
-        "provider_calls" => 0, "candidate_generation" => false,
-      })
-    end) do
-      result = MediaIntent.dispatch("review Johann's latest portraits", root: "/tmp/pub5")
-      assert result.ok?, result.inspect
-      assert_equal :lora_existing_review, result.value!.fetch(:media)
-      assert_match(/no model was approved/, result.value!.fetch(:rendered))
-      assert_match(/Provider calls: 0/, result.value!.fetch(:rendered))
-    end
-    assert_equal "review", calls.first.fetch(:action)
-    assert_equal({ "subject" => "johann" }, calls.first.fetch(:params))
+    reply = {
+      "status" => "AWAITING_HUMAN_IDENTITY_REVIEW",
+      "review_report" => "/private/review.json", "html" => "/private/index.html",
+      "provider_calls" => 0, "candidate_generation" => false,
+    }
+    result, calls = lora_dispatch("review Johann's latest portraits", reply)
+
+    assert_rendered result, :lora_existing_review, /no model was approved/, /Provider calls: 0/
+    assert_equal ["review", { "subject" => "johann" }], calls.first.values_at(:action, :params)
   end
 
   def test_recognizes_an_explicit_post_processing_request

@@ -441,8 +441,10 @@ module Master
         Master::Music::Realtime.play(shape:, hz:, seconds:)
         line = "played #{shape} at #{hz.round} Hz on the sound card for #{seconds.to_s.sub(/\.0\z/, '')} s"
         Result.ok({ output: line, rendered: line, media: :synth_live })
-      rescue Master::Music::Synth::NoPlayerError => e
-        Result.err("#{e.message}; install SoX (the `play` command), FFmpeg (`ffplay`) or mpv", category: :infrastructure)
+      # Realtime streams through AudioSink, whose missing-player error is its own
+      # class; rescuing only Synth's let "play a saw wave" crash instead of hint.
+      rescue Master::Music::Synth::NoPlayerError, Master::Music::AudioSink::NoPlayerError => e
+        Result.err("#{e.message}; install sox (brew install sox), FFmpeg (ffplay) or mpv", category: :infrastructure)
       end
 
       def live_synth?(text)

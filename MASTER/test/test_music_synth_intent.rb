@@ -152,8 +152,8 @@ class TestMusicSynthIntent < Minitest::Test
     child = Process.spawn(RbConfig.ruby, "-e", "sleep 30")
     INTENT.instance_variable_set(:@player_pid, child)
     playing = INTENT.dispatch("i can't hear anything")
-    assert_match(/player process running \\(pid #{child}\\)/, playing.value[:output])
-    assert_match(/MASTER can verify the player process/, playing.value[:output])
+    assert_match(/player process running \(pid #{child}\)/, playing.value[:output])
+    assert_match(/MASTER can verify the process, but not whether/, playing.value[:output])
   ensure
     INTENT.stop_player
     INTENT.instance_variable_set(:@player_pid, nil)

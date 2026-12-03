@@ -13,7 +13,13 @@ class MediaIntentTest < Minitest::Test
   def dilla_stub(calls)
     lambda do |root:, tool:, arg:, env: {}|
       calls << { root:, tool:, arg:, env: }
-      arg == "--list" ? Master::Result.ok(LISTING) : Master::Result.ok("Wrote a render")
+      next Master::Result.ok(LISTING) if arg == "--list"
+
+      # The intent refuses a render that left no non-empty WAV behind.
+      words = Shellwords.split(arg.to_s)
+      out = words[words.index("--out").to_i + 1] if words.include?("--out")
+      File.binwrite(out, "RIFF") if out && File.directory?(File.dirname(out))
+      Master::Result.ok("Wrote a render")
     end
   end
 
@@ -211,7 +217,7 @@ class MediaIntentTest < Minitest::Test
         calls << kwargs
         flunk("Postpro must not run without an existing Downloads directory")
       end) do
-        result = MediaIntent.postprocess("post-process my Downloads folder", root: MasterPaths.root)
+        result = Master::Io::MediaIntent.postprocess("post-process my Downloads folder", root: MasterPaths.root)
         refute result.ok?
         assert_equal "postpro: Downloads folder not found", result.message
       end
