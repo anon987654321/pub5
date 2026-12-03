@@ -1126,62 +1126,76 @@ class TestDillaRoyksoppProfile < Minitest::Test
 end
 
 class TestRG69BrowserContract < Minitest::Test
-  def studio_root
-    File.expand_path("../..", __dir__)
+  ROOT = File.expand_path("../..", __dir__)
+
+  def setup
+    @page = File.join(ROOT, "dilla", "rg69", "rg69.html")
+    @html = File.read(@page)
+    @javascript = @html.sub(/<script id="tone-vendor">.*?<\/script>/m, "")
   end
 
   def test_rg69_page_is_one_self_contained_file
-    html_path = File.join(studio_root, "dilla", "rg69", "rg69.html")
-    assert File.file?(html_path), "missing #{html_path}"
     %w[rg69.css rg69.js].each do |stray|
-      path = File.join(studio_root, "dilla", "rg69", stray)
+      path = File.join(File.dirname(@page), stray)
       refute File.exist?(path), "#{stray} must live inside rg69.html, not beside it"
     end
 
-    html = File.read(html_path)
-    assert_match(/<html[^>]+lang=["']en["']/i, html)
-    assert_match(/<meta\s+charset=["']?utf-8/i, html)
-    assert_match(/^<style>$/, html)
-    assert_match(/^<script>$/, html)
-    refute_match(/<link[^>]+stylesheet/i, html)
-    tone_path = File.join(studio_root, "dilla", "vendor", "tone", "Tone.min.js")
-    license_path = File.join(studio_root, "dilla", "vendor", "tone", "LICENSE.md")
-    assert File.file?(tone_path), "missing vendored Tone.js 14.8.49"
-    assert File.file?(license_path), "missing Tone.js license notice"
-    assert_equal File.read(tone_path), html[/<script id="tone-vendor">\n\/\*.*?\*\/\n(.*?)\n<\/script>/m, 1]
-    assert_includes html, File.read(license_path).strip
-    refute_match(/<script[^>]*\bsrc=/i, html)
-    refute_match(%r{https?://[^"']*Tone\.min\.js}i, html, "Tone.js must be local, not fetched from a CDN")
-    assert_includes File.read(tone_path), "14.8.49"
-    assert_includes File.read(license_path), "MIT License"
-    assert_includes html, 'href="#main-content"'
-    assert_includes html, 'id="main-content"'
-    refute_match(/\sstyle=["']/i, html)
+    assert_match(/<html[^>]+lang=["']en["']/i, @html)
+    assert_match(/<meta\s+charset=["']?utf-8/i, @html)
+    assert_match(/^<style>$/, @html)
+    assert_match(/^<script>$/, @html)
+    refute_match(/<link[^>]+stylesheet/i, @html)
+    refute_match(/<script[^>]*\bsrc=/i, @html)
+    refute_match(/\sstyle=["']/i, @html)
+  end
 
-    javascript = html.sub(/<script id="tone-vendor">.*?<\/script>/m, "")
-    refute_match(/\.innerHTML\b|\beval\s*\(/, javascript)
-    refute_match(/wobbLFO\.connect\s*\(\s*Tone\.Transport\.bpm\s*\)/, javascript)
-    refute_match(/function applyWobble|applyWobble\(\)|Tone\.Transport\.bpm\.value=aud_\.bpm\*\(/, javascript)
-    assert_match(/if\(driftLFO\)driftLFO\.frequency\.value=\.05\+aud_\.wobble\/100\*Math\.min\(rg69AudioProfile\.rig\.wobble\.rate_hz,rg69AudioProfile\.effects\.wobble_frequency_cap_hz\);/, javascript)
-    assert_includes javascript, "const now=audioTime(),step=60/aud_.bpm/4;"
-    refute_includes javascript, "Tone.Transport.scheduleRepeat"
-    refute_match(/Best-effort autostart|await Tone\.start\(\);\s*if\(Tone\.getContext\(\)\.rawContext\.state/, javascript)
-    assert_match(/\$id\('welcome-start'\)\.addEventListener\('click',async\(\)=>\{[\s\S]*?await startPlayback\(activationPromise\);/, javascript)
-    assert_match(/\$id\('play'\)\.addEventListener\('click',async\(\)=>\{[\s\S]*?await startPlayback\(activationPromise\);/, javascript)
-    assert_match(/const bootStyleCandidates=STYLES\.filter/, javascript)
-    assert_match(/let pat_=\{d:bootStyle\.d,b:bootStyle\.b,k:bootStyle\.k,p:bootStyle\.p,keysVoice:'prophet_5',padsVoice:'juno_106'\}/, javascript)
-    assert_match(/let mix_=\{drum:80,bass:70,keys:60,pads:55,master:75\}/, javascript)
-    assert_match(/muteState:\{k:0,s:0,c:0,h:0,o:0,b:0,keys:0,p:0\}/, javascript)
-    refute_match(/Tone\.BitCrusher/, javascript)
-    refute_match(/\bbitCrush\b/, javascript)
-    assert_match(/widener\.connect\(limiter\);/, javascript)
-    assert_match(/let stepUiByIndex=Array\.from\(\{length:16\}/, javascript)
-    refute_match(/void posEl\.offsetWidth/, javascript)
-    assert_match(/if\(vizCanvas\.width!==width\)vizCanvas\.width=width;/, javascript)
-    assert_match(/function scheduleLoop\(time\)\{[\s\S]*?const scheduledTime=Number\.isFinite\(time\)\?time:audioTime\(\);[\s\S]*?playStep\(st_\.idx,scheduledTime,/, javascript)
-    assert_includes javascript, "document.createTextNode"
-    assert_includes html, "prefers-reduced-motion"
-    assert_includes html, ":focus-visible"
+  def test_rg69_embeds_the_pinned_tone_distribution_and_license
+    vendor = File.join(ROOT, "dilla", "vendor", "tone")
+    tone = File.read(File.join(vendor, "Tone.min.js"))
+    license = File.read(File.join(vendor, "LICENSE.md")).strip
+    embedded = @html[/<script id="tone-vendor">\n\/\*.*?\*\/\n(.*?)\n<\/script>/m, 1]
+
+    assert_equal tone, embedded
+    assert_includes @html, license
+    refute_match(%r{https?://[^"']*Tone\.min\.js}i, @html, "Tone.js must be local, not fetched from a CDN")
+    assert_includes tone, "14.8.49"
+    assert_includes license, "MIT License"
+  end
+
+  def test_rg69_starts_sound_from_play_and_loads_the_arrangement_defaults
+    play_handler = @javascript[/\$id\('play'\)\.addEventListener\('click',async\(\)=>\{(.*?)\n\}\);/m, 1]
+
+    refute_nil play_handler
+    assert_match(/const activationPromise=startToneFromGesture\(\);\s+await startPlayback\(activationPromise\);/, play_handler)
+    refute_match(/Best-effort autostart|await Tone\.start\(\);\s*if\(Tone\.getContext\(\)\.rawContext\.state/, @javascript)
+    assert_match(/const bootStyleCandidates=STYLES\.filter/, @javascript)
+    assert_includes @javascript, "let pat_={d:bootStyle.d,b:bootStyle.b,k:bootStyle.k,p:bootStyle.p,"
+    assert_includes @javascript, "keysVoice:'rhodes_mark1',padsVoice:'juno_106',drumMachine:'mpc60'"
+    assert_includes @javascript, "let mix_={drum:58,bass:58,keys:85,pads:96,master:75}"
+    assert_match(/muteState:\{k:0,s:0,c:0,h:0,o:0,b:0,keys:0,p:0\}/, @javascript)
+  end
+
+  def test_rg69_schedules_steps_independently_of_tape_wobble
+    refute_match(/wobbLFO\.connect\s*\(\s*Tone\.Transport\.bpm\s*\)/, @javascript)
+    refute_match(/function applyWobble|applyWobble\(\)|Tone\.Transport\.bpm\.value=aud_\.bpm\*\(/, @javascript)
+    assert_match(/if\(driftLFO\)driftLFO\.frequency\.value=\.05\+aud_\.wobble\/100\*Math\.min\(rg69AudioProfile\.rig\.wobble\.rate_hz,rg69AudioProfile\.effects\.wobble_frequency_cap_hz\);/, @javascript)
+    assert_includes @javascript, "const now=audioTime(),step=60/aud_.bpm/4;"
+    refute_includes @javascript, "Tone.Transport.scheduleRepeat"
+    assert_match(/function scheduleLoop\(time\)\{[\s\S]*?const scheduledTime=Number\.isFinite\(time\)\?time:audioTime\(\);[\s\S]*?playStep\(st_\.idx,scheduledTime,/, @javascript)
+    refute_match(/Tone\.BitCrusher|\bbitCrush\b/, @javascript)
+    assert_match(/widener\.connect\(limiter\);/, @javascript)
+  end
+
+  def test_rg69_keeps_accessible_controls_and_bounds_visual_work
+    assert_includes @html, 'href="#main-content"'
+    assert_includes @html, 'id="main-content"'
+    assert_includes @html, "prefers-reduced-motion"
+    assert_includes @html, ":focus-visible"
+    refute_match(/\.innerHTML\b|\beval\s*\(/, @javascript)
+    assert_match(/let stepUiByIndex=Array\.from\(\{length:16\}/, @javascript)
+    refute_match(/void posEl\.offsetWidth/, @javascript)
+    assert_match(/if\(vizCanvas\.width!==width\)vizCanvas\.width=width;/, @javascript)
+    assert_includes @javascript, "document.createTextNode"
   end
 end
 

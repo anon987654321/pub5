@@ -20,18 +20,18 @@ class TestStudioLoraCraft < Minitest::Test
     assert(scenes.any? { |scene| scene.include?("shadow side") }, "the studio sitting keeps a modelled face")
   end
 
-  # A chain that develops nothing hands back the frame as the model left it, so
-  # the house look would be a second grade over a film character already in the
-  # pixels. The stack crushed the midtones; one portrait grade carries the frame.
-  def test_an_untouched_frame_takes_one_portrait_grade
+  # Native capture has one local grade. Stacking a second grade crushed the
+  # midtones, while forcing a portrait grade erased the chosen film recipe.
+  def test_an_untouched_frame_takes_one_selected_grade
     craft = Studio::Lora::Craft
-    assert_equal ["portrait", []],
+
+    assert_equal ["house", []],
                  craft.development(chain: "native", preset: "house", chain_presets: %w[aged_kodachrome])
     assert_equal ["house", %w[aged_kodachrome]],
                  craft.development(chain: "stills", preset: "house", chain_presets: %w[aged_kodachrome])
     assert_equal ["house", %w[aged_kodachrome]],
                  craft.development(chain: "vintage", preset: "house", chain_presets: %w[aged_kodachrome])
-    assert_equal [nil, %w[aged_kodachrome]],
+    assert_equal ["portrait", []],
                  craft.development(chain: "native", preset: nil, chain_presets: %w[aged_kodachrome])
   end
 
@@ -97,7 +97,7 @@ class TestStudioLoraCraft < Minitest::Test
     %w[johann ragnhild merethe].each do |subject|
       recipes = (1..4).map { |n| selfie.recipe(n, subject:) }
       assert recipes[1].key?("historical_source")
-      assert_match(/camera distance:/, recipes[3].fetch("scene"))
+      assert_match(/camera \d+ m away/, recipes[3].fetch("scene"))
       refute_includes recipes[1].fetch("scene"), '#{'
     end
     %w[shoots warp best].each do |direction|

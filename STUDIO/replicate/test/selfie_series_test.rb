@@ -87,6 +87,31 @@ class TestSelfieSeries < Minitest::Test
     end
   end
 
+  class StillRecorder
+    attr_reader :written, :discarded
+
+    def initialize(directory)
+      @directory = directory
+      @written = []
+      @discarded = []
+    end
+
+    def inference_profile = nil
+    def engine = "probe/engine"
+    def validate_model! = {}
+
+    def write(words, **options)
+      @written << options.merge(words:)
+      still = File.join(@directory, "still_#{@written.length}.png")
+      original = "#{still}.raw"
+      [still, original].each { |path| File.write(path, "render") }
+
+      { "still" => still, "intermediates" => [], "capture" => { "original" => original } }
+    end
+
+    def discard_raw_renders(result) = @discarded << result.dig("capture", "original")
+  end
+
   def setup
     @dir = Dir.mktmpdir
     @client = FakeClient.new
@@ -145,74 +170,34 @@ class TestSelfieSeries < Minitest::Test
     )
   end
 
-  # Nobody passes a flag: a series develops every sitting with its own named
-  # grade, adds the house chain, and keeps only the developed frame.
-  def test_series_uses_the_house_development_defaults
-    Dir.mktmpdir do |dir|
-      subject_root = File.join(dir, "subjects")
-      FileUtils.mkdir_p(File.join(subject_root, "probe", "references"))
-      File.write(File.join(subject_root, "probe", "references", "01.jpg"), "reference")
+  def test_series_defaults_to_native_development_and_retains_the_original
+    box, recorder = recording_series
+    box.run(count: 1)
 
-      written = []
-      discarded = []
-      recorder = Object.new
-      recorder.define_singleton_method(:inference_profile) { nil }
-      recorder.define_singleton_method(:engine) { "probe/engine" }
-      recorder.define_singleton_method(:validate_model!) { {} }
-      recorder.define_singleton_method(:write) do |_words, **kwargs|
-        written << kwargs
-        path = File.join(dir, "still_#{written.length}.png")
-        File.write(path, "render")
-        { "still" => path, "intermediates" => [], "capture" => { "original" => "#{path}.raw" } }
-      end
-      recorder.define_singleton_method(:discard_raw_renders) { |result| discarded << result }
-
-      series = Studio::Visual::SelfieSeries.new(
-        subject: "probe", directory: dir, subjects_root: subject_root,
-        ledger_path: File.join(dir, "ledger.jsonl")
-      )
-      series.instance_variable_set(:@series, recorder)
-      series.run(count: 1)
-
-      recipe = Studio::Lora::Selfie.recipe(1, subject: "probe")
-      assert_equal recipe.fetch("preset"), written.first.fetch(:preset)
-      assert_equal Studio::Lora::Craft::HOUSE_CHAIN, written.first.fetch(:chain_presets)
-      assert_equal Studio::Lora::Craft::STILL_CHAIN, written.first.fetch(:chain)
-      assert_equal 1, discarded.length
-    end
+    recipe = Studio::Lora::Selfie.recipe(1, subject: "probe")
+    assert_equal recipe.fetch("preset"), recorder.written.first.fetch(:preset)
+    assert_equal "native", recorder.written.first.fetch(:chain)
+    assert_empty recorder.discarded
   end
 
   # The ungraded original is read for the grade delta, then discarded; only the
   # developed frame survives.
   def test_series_discards_the_ungraded_original_when_asked
-    Dir.mktmpdir do |dir|
-      subject_root = File.join(dir, "subjects")
-      FileUtils.mkdir_p(File.join(subject_root, "probe", "references"))
-      File.write(File.join(subject_root, "probe", "references", "01.jpg"), "reference")
-      raw = File.join(dir, "raw.png")
-      graded = File.join(dir, "postpro_raw_house_v1.png")
-      [raw, graded].each { |path| File.write(path, "render") }
+    box, recorder = recording_series(discard_raw: true)
+    box.run(count: 1)
 
-      discarded = []
-      recorder = Object.new
-      recorder.define_singleton_method(:inference_profile) { nil }
-      recorder.define_singleton_method(:engine) { "probe/engine" }
-      recorder.define_singleton_method(:validate_model!) { {} }
-      recorder.define_singleton_method(:write) do |_words, **|
-        { "still" => graded, "intermediates" => [], "capture" => { "original" => raw } }
-      end
-      recorder.define_singleton_method(:discard_raw_renders) { |result| discarded << result }
+    assert_equal [File.join(@dir, "still_1.png.raw")], recorder.discarded
+  end
 
-      series = Studio::Visual::SelfieSeries.new(
-        subject: "probe", directory: dir, subjects_root: subject_root,
-        ledger_path: File.join(dir, "ledger.jsonl")
-      )
-      series.instance_variable_set(:@series, recorder)
-      series.run(count: 1)
+  # Authored film and archive prompts go to the provider as written. A modern
+  # catalogue entry goes through the capture compiler once.
+  def test_the_varied_series_preserves_authored_prompts
+    box, recorder = recording_series
+    box.run(count: 4)
 
-      assert_equal 1, discarded.length
-      assert_equal raw, discarded.first.dig("capture", "original")
-    end
+    expected = (1..4).map { |n| Studio::Lora::Selfie.recipe(n, subject: "probe").fetch("scene") }
+    assert_equal [true, true, false, true], recorder.written.map { |row| row.fetch(:compiled) }
+    assert_equal expected, recorder.written.map { |row| row.fetch(:words) }
   end
 
   def test_a_series_renders_stills_with_subject_prefixed_filenames_in_the_lora_root
@@ -398,7 +383,9 @@ class TestSelfieSeries < Minitest::Test
   def test_series_records_the_named_laboratory_and_unreviewed_status
     series.run(count: 1)
     row = ledger_rows("render").first
-    assert_equal "house", row.fetch("recipe").fetch("preset")
+    recipe = Studio::Lora::Selfie.recipe(1, subject: "probe")
+
+    assert_equal recipe.fetch("preset"), row.fetch("recipe").fetch("preset")
     assert_equal "NOT_REVIEWED", row.fetch("review")
     assert_kind_of Integer, row.fetch("grade_seed")
   end
@@ -501,6 +488,16 @@ class TestSelfieSeries < Minitest::Test
 
   private
 
+  def recording_series(**options)
+    recorder = StillRecorder.new(@dir)
+    box = Studio::Visual::SelfieSeries.new(
+      subject: "probe", directory: @dir, subjects_root: @dir, ledger_path: File.join(@dir, "ledger.jsonl"), **options,
+    )
+    box.instance_variable_set(:@series, recorder)
+
+    [box, recorder]
+  end
+
   def run_series(box, **options)
     Studio::Lora::Judge.stub(:likeness, { "state" => "INCONCLUSIVE", "reason" => "test" }) do
       box.run(**options)
@@ -594,33 +591,6 @@ class TestSelfieSeries < Minitest::Test
     expected = Studio::Lora::Selfie.recipe(1, subject: "probe", direction: "shoots").fetch("scene")
     assert_equal true, written.first.fetch(:compiled)
     assert_equal expected, written.first.fetch(:words)
-  end
-
-  # The default varied series alternates archive sittings with the modern
-  # catalogue, so half of every run is a restored sitting.
-  def test_the_varied_series_compiles_its_archive_sittings
-    written = []
-    recorder = Object.new
-    recorder.define_singleton_method(:inference_profile) { nil }
-    recorder.define_singleton_method(:engine) { "probe/engine" }
-    recorder.define_singleton_method(:validate_model!) { {} }
-    recorder.define_singleton_method(:write) do |words, **kwargs|
-      written << kwargs.merge(words:)
-      path = File.join(@dir, "varied_#{written.length}.png")
-      File.write(path, "render")
-      { "still" => path, "intermediates" => [], "capture" => { "original" => "#{path}.raw" } }
-    end
-    recorder.define_singleton_method(:discard_raw_renders) { |_result| }
-
-    box = Studio::Visual::SelfieSeries.new(
-      subject: "probe", directory: File.join(@dir, "stills"), ledger_path: File.join(@dir, "ledger.jsonl"),
-      chain_presets: [], chain: nil
-    )
-    box.instance_variable_set(:@series, recorder)
-    box.run(count: 2)
-
-    assert_equal false, written[0].fetch(:compiled), "the modern catalogue still gets the craft compiler"
-    assert_equal true, written[1].fetch(:compiled), "the archive sitting must arrive verbatim"
   end
 
   # Developed stills are written by the local grade as postpro_*_v1.png, so a
