@@ -171,7 +171,7 @@ class TestSwarm < Minitest::Test
         maximum = [maximum, active].max
       end
       sleep 0.005
-      Result.ok({ "task" => task })
+      Master::Result.ok({ "task" => task })
     ensure
       mutex.synchronize { active -= 1 }
     end
@@ -199,11 +199,11 @@ class TestSwarm < Minitest::Test
       started << role
       if role == :coder
         coder_finished << true
-        return Result.ok({ "task" => task })
+        return Master::Result.ok({ "task" => task })
       end
 
       release.pop
-      Result.ok({ "task" => task })
+      Master::Result.ok({ "task" => task })
     end
     tasks = %i[analyst reviewer coder].map do |role|
       { role:, task: role.to_s, context_slice: {} }
@@ -239,7 +239,7 @@ class TestSwarm < Minitest::Test
       worker_ready << true
       begin
         release.pop
-        Result.ok({ "task" => task, "role" => role.to_s })
+        Master::Result.ok({ "task" => task, "role" => role.to_s })
       ensure
         worker_finished << task
       end

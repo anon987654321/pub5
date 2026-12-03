@@ -34,8 +34,8 @@ class TestModelHealth < Minitest::Test
     )
 
     assert_includes result, "model health: 2 models, 9 calls, success=66.7%, failures=3"
-    assert_includes result, "gateway:unstable  calls=5 ok=2 fail=3 success=40.0% avg_ok=1200ms ttft=550ms"
-    assert_includes result, "local:small  calls=4 ok=4 fail=0 success=100.0% avg_ok=850ms"
+    assert_includes result, "model0: gateway:unstable; calls=5; ok=2; fail=3; success=40.0%; avg_ok=1200ms; ttft=550ms"
+    assert_includes result, "model0: local:small; calls=4; ok=4; fail=0; success=100.0%; avg_ok=850ms"
     refute_includes result, "must-never-be-rendered"
   end
 
@@ -62,6 +62,9 @@ class TestModelHealth < Minitest::Test
     )
   end
 
+  COMPUTE_LINE = "model0: rank=1; id=ollama:gemma3:4b; lane=local; available; " \
+                 "success=75%; calls=4; avg_ok=326ms; ttft=91ms"
+
   def test_model_compute_shows_calls_and_measured_latency
     rows = [{
       rank: 1,
@@ -84,7 +87,7 @@ class TestModelHealth < Minitest::Test
       arg: "compute",
     )
 
-    assert_equal "1. ollama:gemma3:4b  local  available  success=75% calls=4 avg_ok=326ms ttft=91ms", result
+    assert_equal COMPUTE_LINE, result
   end
 
   def test_health_report_caps_the_number_of_model_rows
@@ -94,7 +97,7 @@ class TestModelHealth < Minitest::Test
 
     result = report(stats)
 
-    assert_includes result, "... 5 more models"
+    assert_includes result, "model0: 5 more models not shown"
     assert_equal 32, result.lines.size
   end
 
