@@ -408,7 +408,7 @@ module Master
             # ended boot in SystemStackError).
             definitions = ::Law.definitions.values.to_h { |law| [law.id.to_s.upcase, law] }
 
-            entries.each_with_object({}) do |(raw_id, manifest), laws|
+            entries.each_with_object({}) do |(raw_id, _manifest), laws|
               id = raw_id.to_s.upcase
               definition = definitions[id]
               question = definition&.ask.to_s.strip
@@ -416,17 +416,13 @@ module Master
               question = definition.fix.to_s.strip if question.empty? && definition&.respond_to?(:fix)
               question = id.tr("_", " ").downcase if question.empty?
 
-              prompt = [
-                question,
-                ("Repair contract: #{definition.fix}" if definition&.respond_to?(:fix) && !definition.fix.to_s.empty?),
-                ("Forbidden example: #{definition.bad.strip}" if definition&.respond_to?(:bad) && !definition.bad.to_s.empty?),
-                ("Compliant example: #{definition.good.strip}" if definition&.respond_to?(:good) && !definition.good.to_s.empty?),
-                ("Canonical source: #{Array(manifest["definition_sources"]).join(", ")}"),
-                "Evaluate this same invariant for a clear breach and a concrete improvement.",
-              ].compact.join("\n")
-
+              # The question alone. With each Law's repair contract, examples and
+              # source path, 569 Laws made a 334 KB prompt for any file, over
+              # MASTER_FIX_SEMANTIC_CONTEXT_MAX_BYTES, so every assessment was
+              # INCONCLUSIVE. Questions alone are ~88 KB; repair reads the rest
+              # from the Law itself.
               laws[id] = {
-                prompt:,
+                prompt: question,
                 severity: definition&.severity || :warning,
                 mode: :both,
                 reversibility: nil,
