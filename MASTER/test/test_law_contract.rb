@@ -36,46 +36,54 @@ class TestLawContract < Minitest::Test
   end
 
   def test_law_reload_report_names_a_changed_source_root_and_precedes_constant_warnings
+    with_reload_probe do |dir, path|
+      _stdout, first_stderr = capture_io { Law.load_all(dir) }
+      report = Law.last_reload_report
+
+      assert_equal "reloaded", report.fetch(:status)
+      assert_equal File.realpath(dir), report.fetch(:root)
+      assert report.fetch(:reasons).any? { |row| row[:reason] == "source_root_changed" }
+      assert_includes first_stderr, "law_loader: re-evaluating"
+      assert_includes first_stderr, "source_root_changed"
+
+      assert_reload_names_mtime_before_warning(dir, path)
+    end
+  end
+
+  RELOAD_PROBE = <<~RUBY
+    LAW_RELOAD_DIAGNOSTIC_CONSTANT = 1
+    Law.define(:RELOAD_DIAGNOSTIC_PROBE) do
+      source "test"
+      practice "diagnostic"
+      fix "keep it"
+      bad "bad"
+      good "good"
+    end
+  RUBY
+
+  def with_reload_probe
     with_catalogued(:RELOAD_DIAGNOSTIC_PROBE) do
       Dir.mktmpdir("law-reload-diagnostic") do |dir|
         path = File.join(dir, "probe.rb")
-        File.write(path, <<~RUBY)
-          LAW_RELOAD_DIAGNOSTIC_CONSTANT = 1
-          Law.define(:RELOAD_DIAGNOSTIC_PROBE) do
-            source "test"
-            practice "diagnostic"
-            fix "keep it"
-            bad "bad"
-            good "good"
-          end
-        RUBY
-
-        _stdout, first_stderr = capture_io { Law.load_all(dir) }
-        report = Law.last_reload_report
-
-        assert_equal "reloaded", report.fetch(:status)
-        assert_equal File.realpath(dir), report.fetch(:root)
-        assert report.fetch(:reasons).any? { |row| row[:reason] == "source_root_changed" }
-        assert_includes first_stderr, "law_loader: re-evaluating"
-        assert_includes first_stderr, "source_root_changed"
-
-        File.write(path, File.read(path) + "# changed source\n")
-        future = Time.now + 2
-        File.utime(future, future, path)
-        _stdout, second_stderr = capture_io { Law.load_all(dir) }
-        report = Law.last_reload_report
-        diagnostic_at = second_stderr.index("law_loader: re-evaluating")
-        warning_at = second_stderr.index("already initialized constant LAW_RELOAD_DIAGNOSTIC_CONSTANT")
-
-        assert report.fetch(:reasons).any? { |row| row[:path] == path && row[:reason].include?("mtime") }
-        refute_nil diagnostic_at
-        refute_nil warning_at
-        assert_operator diagnostic_at, :<, warning_at
+        File.write(path, RELOAD_PROBE)
+        yield dir, path
       ensure
         Law.load_all(File.join(Master::ROOT, "law"))
         Object.send(:remove_const, :LAW_RELOAD_DIAGNOSTIC_CONSTANT) if Object.const_defined?(:LAW_RELOAD_DIAGNOSTIC_CONSTANT, false)
       end
     end
+  end
+
+  # The loader reports real paths; a tmpdir under /var is /private/var to it.
+  def assert_reload_names_mtime_before_warning(dir, path)
+    File.write(path, "#{File.read(path)}# changed source\n")
+    future = Time.now + 2
+    File.utime(future, future, path)
+    _stdout, stderr = capture_io { Law.load_all(dir) }
+    real = File.realpath(path)
+    assert(Law.last_reload_report.fetch(:reasons).any? { |row| row[:path] == real && row[:reason].include?("mtime") })
+
+    assert_match(/law_loader: re-evaluating.*already initialized constant LAW_RELOAD_DIAGNOSTIC_CONSTANT/m, stderr)
   end
 
   def test_concurrent_law_loads_share_one_registry

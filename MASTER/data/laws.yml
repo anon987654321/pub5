@@ -4015,8 +4015,7 @@ law_catalogue:
       severity: error,
       lifecycle: trusted,
       autofix: never,
-      languages: [ruby],
-      surfaces: [whole_file, lines]
+      languages: [ruby]
     }
     TACTILE_FEEDBACK: {definition_sources: [MASTER/law/javascript.rb], severity: info, mode: opportunity, languages: [javascript]}
     TARGET_SIZE_24: {definition_sources: [MASTER/law/rendered.rb], severity: error, languages: [json]}

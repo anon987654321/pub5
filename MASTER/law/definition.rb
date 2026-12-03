@@ -1017,6 +1017,7 @@ module Law
           path: source, reason: changed, previous_stamp:,
           current_stamp: stamp, missing_law_ids: missing_ids.map(&:to_s).sort,
         }
+        announce_reload(reasons.last, real_root:, requested_root:, previous_root:)
 
         sources[source].to_a.each { |id| staged.delete(id) }
         before_ids = staged.keys
@@ -1045,24 +1046,22 @@ module Law
         status: "reloaded", root: real_root, requested_root:,
         previous_root:, reasons: reasons.freeze,
       }.freeze
-
-      # When a previously loaded source is evaluated again, say exactly why
-      # before Ruby emits any "already initialized constant" warning. This line
-      # is intentionally diagnostic rather than a green/red verdict: a genuine
-      # source change is a valid reload; a root or registration change deserves
-      # investigation at the caller.
-      repeated = reasons.reject { |row| row[:reason] == "new_source" }
-      if repeated.any?
-        detail = repeated.map do |row|
-          changed = row[:reason].is_a?(Array) ? row[:reason].join(",") : row[:reason]
-          "#{File.basename(row[:path])}=#{changed}"
-        end.join("; ")
-        warn "law_loader: re-evaluating #{repeated.size} previously loaded file(s); " \
-             "root=#{real_root}; requested=#{requested_root}; previous_root=#{previous_root || "none"}; #{detail}"
-      end
       staged
     ensure
       Thread.current[:law_staging] = nil
+    end
+
+    # When a previously loaded source is evaluated again, say exactly why
+    # before its load lets Ruby emit any "already initialized constant"
+    # warning. This line is diagnostic rather than a green/red verdict: a
+    # genuine source change is a valid reload; a root or registration change
+    # deserves investigation at the caller.
+    def announce_reload(row, real_root:, requested_root:, previous_root:)
+      return if row[:reason] == "new_source"
+
+      changed = Array(row[:reason]).join(",")
+      warn "law_loader: re-evaluating #{File.basename(row[:path])}=#{changed}; " \
+           "root=#{real_root}; requested=#{requested_root}; previous_root=#{previous_root || "none"}"
     end
 
     def changed_stamp_fields(previous, current)
