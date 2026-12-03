@@ -144,30 +144,36 @@ module Master
         return [] if scopes.uniq.sort == MasterPaths::TREES.sort
 
         repo = File.expand_path(@root)
-        scopes.map do |scope|
-          full = File.expand_path(scope, repo)
-          next if full == repo
-          unless File.exist?(full)
-            hint = ""
-            if scope.to_s.start_with?("/") && defined?(Master::CLI::CommandRegistry::HELP_TOPICS)
-              cmd = scope.to_s[1..-1]
-              if Master::CLI::CommandRegistry::HELP_TOPICS.key?(cmd)
-                hint = " (did you mean `#{scope}` instead of `/fix #{scope}`?)"
-              end
-            end
-            raise ArgumentError, "execution trace scope does not exist: #{scope.inspect}#{hint}"
-          end
-          # A scope spelled on a case-insensitive filesystem ("master" for
-          # "MASTER") passes exist? but git pathspecs are case-sensitive: the
-          # inventory came back empty and the run died on "contains no
-          # inventoried files" (Johann's log 2026-11-08). realpath answers
-          # the directory's own spelling.
-          full = File.realpath(full)
-          unless full.start_with?("#{repo}#{File::SEPARATOR}")
-            raise ArgumentError, "execution trace scope outside repository: #{scope.inspect}"
-          end
-          full.delete_prefix("#{repo}#{File::SEPARATOR}")
-        end.compact.uniq
+        scopes.filter_map { |scope| scope_pathspec(scope, repo) }.uniq
+      end
+
+      # A scope spelled on a case-insensitive filesystem ("master" for
+      # "MASTER") passes exist? but git pathspecs are case-sensitive: the
+      # inventory came back empty and the run died on "contains no
+      # inventoried files" (Johann's log 2026-11-08). realpath answers the
+      # directory's own spelling. The root is realpath'd too, or a repository
+      # reached through a symlink (/var for /private/var) has every scope fall
+      # "outside" it.
+      def scope_pathspec(scope, repo)
+        full = File.expand_path(scope, repo)
+        return if full == repo
+        unless File.exist?(full)
+          raise ArgumentError, "execution trace scope does not exist: #{scope.inspect}#{scope_hint(scope)}"
+        end
+
+        inside = "#{File.realpath(repo)}#{File::SEPARATOR}"
+        full = File.realpath(full)
+        return full.delete_prefix(inside) if full.start_with?(inside)
+
+        raise ArgumentError, "execution trace scope outside repository: #{scope.inspect}"
+      end
+
+      def scope_hint(scope)
+        cmd = scope.to_s.delete_prefix("/")
+        return "" unless scope.to_s.start_with?("/") && defined?(Master::CLI::CommandRegistry::HELP_TOPICS)
+        return "" unless Master::CLI::CommandRegistry::HELP_TOPICS.key?(cmd)
+
+        " (did you mean `#{scope}` instead of `/fix #{scope}`?)"
       end
 
       # Scan scope stays narrow, but the governing boot chain and config are
