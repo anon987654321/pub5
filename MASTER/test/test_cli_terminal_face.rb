@@ -573,23 +573,24 @@ class TestCliTerminalFace < Minitest::Test
       synthesize: ->(_) { nil },
     )
 
-    Master::Voice::Playback.stub(:enabled?, true) do
-      Master::Voice::Speech.stub(:available?, false) do
-        Master::Voice::Speech.stub(:chunks, ["hello"]) do
-          Master::Device::Audio.stub(:tts_available?, true) do
-            Master::Device::Audio.stub(:available?, false) do
-              Master::Device::Audio.stub(:speak, ->(text) { spoken << text; true }) do
-                refute mouth.send(:direct_speech?)
-                assert_nil mouth.missing
-                assert mouth.say("hello", on_level: ->(_level) {})
-              end
-            end
-          end
-        end
-      end
+    # An Android host has no macOS `say`, which a Mac running this test does.
+    android_audio(spoken) do
+      refute mouth.send(:direct_speech?)
+      assert_nil mouth.missing
+      assert mouth.say("hello", on_level: ->(_level) {})
     end
 
     assert_equal ["hello"], spoken
+  end
+
+  def android_audio(spoken, &block)
+    stubs = [
+      [Master::Voice::Speech, :macos_host?, false], [Master::Voice::Playback, :enabled?, true],
+      [Master::Voice::Speech, :available?, false], [Master::Voice::Speech, :chunks, ["hello"]],
+      [Master::Device::Audio, :tts_available?, true], [Master::Device::Audio, :available?, false],
+      [Master::Device::Audio, :speak, ->(text) { spoken << text; true }],
+    ]
+    stubs.reverse.reduce(block) { |inner, (owner, name, value)| -> { owner.stub(name, value) { inner.call } } }.call
   end
 
   def test_face_keeps_audio_failure_visible

@@ -129,8 +129,8 @@ module Master
         # It never prints prompts, queries, command text or returned content.
         def spin_line(stage, frame, activity: nil)
           description = activity.to_s.empty? ? stage.to_s : activity.to_s
-          suffix = spin_suffix
-          [frame, description, suffix.empty? ? nil : suffix].compact.reject(&:empty?).join(" ")
+          # The suffix arrives as " - 2 queued"; joined with spaces it doubled one.
+          [frame, description, spin_suffix.to_s.strip].reject(&:empty?).join(" ")
         end
 
         def update_tool_activity(tool:, args:, state:, invocation_id: nil, elapsed_ms: nil)

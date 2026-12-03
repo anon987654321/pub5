@@ -91,9 +91,10 @@ class TestCliResourceLoad < Minitest::Test
     session = Master::CLI::Session.allocate
     session.define_singleton_method(:spin_suffix) { " - 2 queued" }
 
-    assert_equal "* - 2 queued", session.send(:spin_line, "intake", "*")
-    assert_equal "+ - 2 queued", session.send(:spin_line, "waiting", "+")
-    refute_match(/intake|waiting|\b\d+s\b/, session.send(:spin_line, "intake", "*"))
+    # The stage word shows (60b6551eb, live activity); no timer does.
+    assert_equal "* intake - 2 queued", session.send(:spin_line, "intake", "*")
+    assert_equal "+ waiting - 2 queued", session.send(:spin_line, "waiting", "+")
+    refute_match(/\b\d+s\b/, session.send(:spin_line, "intake", "*"))
   end
 
   def test_static_spinner_drops_the_cycling_glyph

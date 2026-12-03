@@ -357,7 +357,7 @@ class TestCliReplExit < Minitest::Test
       break if output[start..].to_s.match?(pattern)
       next unless reader.wait_readable(0.2)
 
-      output << reader.readpartial(4096)
+      output << reader.readpartial(4096).force_encoding(Encoding::UTF_8)
     end
   rescue Errno::EIO, EOFError
     output
@@ -409,7 +409,7 @@ class TestCliReplExit < Minitest::Test
       break if pattern && output.match?(pattern)
       next unless reader.wait_readable(0.2)
 
-      output << reader.readpartial(4096)
+      output << reader.readpartial(4096).force_encoding(Encoding::UTF_8)
     end
   rescue Errno::EIO, EOFError
     output

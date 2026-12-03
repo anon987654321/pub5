@@ -43,17 +43,27 @@ module Master
           Master::Trace::Dmesg.verbose? || ENV["MASTER_BOOT_STATUS"] == "1"
         end
 
+        # net0 and bth0, as a kernel prints its radios (about 0.3 s, each probe
+        # bounded at 1 s); patterns.yml cli.boot_devices: false leaves them out.
+        def radio_lines
+          return [] unless Master.patterns_config.fetch("cli", {})["boot_devices"] == true
+
+          Master::CLI::BootDevices.lines.map { |line| d(line) }
+        end
+
+        # A degraded voice is actionable; a merely detected speaker or an
+        # unverified web endpoint is inventory, not startup news.
+        def degraded_voice_line
+          voice_output_status.include?("degraded") ? [d("voice0: degraded; deterministic fallback active")] : []
+        end
+
         def compact_splash(context)
           model = short_model(context[:model])
-          lines = [
+          [
             d("master0 at mainbus0: MASTER #{release_version} ##{context[:build]}, model #{model}"),
             d("host0 at mainbus0: #{context[:user]}@#{context[:host]}:#{@config['root'] || Dir.pwd}"),
-          ]
-          # A degraded voice is actionable; a merely detected speaker or an
-          # unverified web endpoint is inventory, not startup news.
-          lines << d("voice0: degraded; deterministic fallback active") if voice_output_status.include?("degraded")
-          lines << d("root on master0")
-          lines.join("\n")
+            *degraded_voice_line, *radio_lines, d("root on master0"),
+          ].join("\n")
         rescue StandardError
           [
             d("master0 at mainbus0: MASTER #{release_version}"),
