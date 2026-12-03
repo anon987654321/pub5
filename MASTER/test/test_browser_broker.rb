@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require "json"
 require_relative "test_helper"
+require "json"
 
 # The broker is the one owner of a Chromium process and its session lease, so
 # its contract is the boundary an adapter cannot cross: it may not start a
@@ -135,7 +135,7 @@ class BrowserBrokerTest < Minitest::Test
 
     refute_includes builder, "build_browser_broker"
     refute_includes builder, "Capabilities.for(:fix)"
-    assert_includes bridge, "return nil unless capabilities.allow?(:browser)"
+    assert_includes bridge, "return unless capabilities.allow?(:browser)"
     assert_includes bridge, "Master::Io::BrowserBroker.new("
     assert_includes bridge, "capabilities:,"
     assert_includes bridge, "browser_scope_binding.with(browser, &fold)"
@@ -684,7 +684,8 @@ class BrowserBrokerTest < Minitest::Test
     lease = b.open(host: "example.com", url: "https://example.com/secret?token=abc")
     b.close(lease.id)
 
-    assert_equal %i[browser_start browser_stop], seen.map { |row| row[:event] }
+    assert_equal [%i[browser_start before], %i[browser_start after], %i[browser_stop before], %i[browser_stop after]],
+                 seen.map { |row| [row[:event], row[:phase]] }
     seen.each do |row|
       refute_includes row.to_s, "token=abc"
       refute_includes row.to_s, "ws://"
