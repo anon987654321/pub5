@@ -407,6 +407,19 @@ class TestCheckChain < Minitest::Test
     end
   end
 
+  def test_pre_repair_ratchets_use_exact_cache_only_and_final_proof_does_not
+    argv = []
+    child = ->(*args, **) { argv << args; [true, [], 0] }
+    G.stub(:capture, child) do
+      G.ratchets_stage(trees: ["MASTER"], stale_ok: true).run.call
+      G.ratchets_stage(trees: ["MASTER"]).run.call
+    end
+    assert_includes argv.first, "--cached-only"
+    refute_includes argv.first, "--stale-ok"
+    refute_includes argv.last, "--cached-only"
+    assert_includes argv.last, "--deep"
+  end
+
   def test_pre_repair_ratchet_deadline_preserves_final_proof
     timeouts = []
     child = ->(*, timeout_s:, **) { timeouts << timeout_s; [false, ["timeout"], 124] }

@@ -393,6 +393,12 @@ verified improvement, useful changes per hour, intervention count and recovery.
 These are objectives, not claims of completed capabilities. See TODO.md at the
 repository root for outstanding acceptance work.
 
+Pre-repair ratchet measurement uses `--cached-only`: exact receipts may
+be reused, but missing or changed-input groups remain INCONCLUSIVE instead
+of launching cold audits. The closing proof runs without that restriction.
+The historical `--stale-ok` display is diagnostic, not acceptance evidence.
+An incomplete starting baseline is never persisted as a complete receipt.
+
 ### Measure before making /fix faster
 
 `MASTER_BOOT_TIMING=1` records the existing startup stages. The `review:complete` event includes `phase_elapsed_s` for the measured Pass boundaries (`observe`, `critique`, `converge`, `style` and `map`). These are accumulated durations, not a decomposition of every operation: `observe` includes its current observation work, and `converge` includes the FixLoop lifecycle. Do not rename either as a separate scan, model, verification or delivery measurement. Missing stage timings mean unmeasured, not zero.

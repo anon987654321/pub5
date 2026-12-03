@@ -620,17 +620,15 @@ module Operator
 
     # A narrower check measures only its trees' ceilings: a MASTER proof spent fifteen
     # minutes scanning every RAILS view for design_baseline, which no MASTER edit moves.
-    # stale_ok lets the pre-repair measure answer deep cached groups from the
-    # previous run's receipt even though the trees have moved (tagged stale in
-    # every row note). The closing proof after the last repair keeps the default
-    # and measures fresh, so the ceiling verdict is never the stale receipt's.
+    # Pre-repair uses exact receipts only; missing groups are inconclusive.
+    # Closing proof runs without the cache-only restriction.
     def ratchets_stage(trees:, stale_ok: false)
       scope = trees == TREES ? [] : ["--trees=#{trees.join(",")}"]
-      scope << "--stale-ok" if stale_ok
+      scope << "--cached-only" if stale_ok
 
       Stage.new(
         name: "ratchets",
-        purpose: "every recorded ceiling, current beside it#{stale_ok ? ", pre-repair receipts may answer from cache" : ""}",
+        purpose: "every recorded ceiling, current beside it#{stale_ok ? ", pre-repair exact receipts only" : ""}",
         mutates: false,
         run: -> { measure_ratchets(scope, pre_repair: stale_ok) },
       )

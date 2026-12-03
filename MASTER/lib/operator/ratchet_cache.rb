@@ -25,33 +25,43 @@ module Operator
 
     def self.enabled? = ENV.fetch("MASTER_RATCHET_CACHE", "1") != "0"
 
-    def self.fetch(group, trees:, row_class:, stale_ok: false, &) = new.fetch(group, trees:, row_class:, stale_ok:, &)
+    def self.fetch(group, trees:, row_class:, stale_ok: false, cache_only: false, &) = new.fetch(group, trees:, row_class:, stale_ok:, cache_only:, &)
 
     def initialize(root: ROOT, path: PATH)
       @root = root
       @path = path
     end
 
-    # The rows the block measures, or the rows it measured last over the same trees.
-    # stale_ok widens the answer to a receipt whose trees have since changed, every
-    # note tagged: /fix's pre-repair measure is a starting baseline, not the verdict —
-    # the closing measure after the last repair re-runs every group fresh, and the
-    # commit-time RatchetSponsor guard is its own independent check.
-    def fetch(group, trees:, row_class:, stale_ok: false)
-      return yield unless self.class.enabled?
+    # An exact receipt is reusable proof. Stale receipts are diagnostic only.
+    # A pre-repair cache-only read must never launch a cold audit or reuse a
+    # changed-key receipt as evidence of standing failures.
+    def fetch(group, trees:, row_class:, stale_ok: false, cache_only: false)
+      unless self.class.enabled?
+        return deferred(group, row_class, "cache disabled") if cache_only
+
+        return yield
+      end
 
       begin
         key = key_for(trees)
       rescue FingerprintError => error
+        return deferred(group, row_class, error.message) if cache_only
+
         Master::Trace::Dmesg.status("measure0", "#{group}: #{error.message}; measuring without cache", io: $stderr)
         return yield
       end
       stored = read[group]
-      stored = nil if stored && stored["runtime"] != runtime_key
+      stored = nil unless stored.is_a?(Hash) && stored["runtime"] == runtime_key
+      stored = nil unless stored && valid_rows?(stored["rows"], row_class)
+      if cache_only
+        return stored["rows"].map { |row| revive(row, row_class) } if stored && stored["key"] == key
+
+        return deferred(group, row_class, "no exact receipt")
+      end
       if stale_ok && stored && stored["key"] != key && Array(stored["rows"]).any?
         Master::Trace::Dmesg.status(
           "measure0",
-          "pre-repair #{group} answered from the previous receipt; its trees changed since, the closing measure re-runs it fresh",
+          "#{group}: diagnostic receipt from changed inputs; not proof of the current tree",
         )
         return stored["rows"].map { |row| tagged(revive(row, row_class)) }
       end
@@ -62,7 +72,7 @@ module Operator
       rows = Array(yield).compact
       elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
       Master::Trace::Dmesg.status("measure0", "#{group}: #{rows.size} rows in #{elapsed.round(1)}s", io: $stderr)
-      write(group, { "key" => key, "runtime" => runtime_key, "rows" => rows.map { |row| dump(row) } }) if rows.all?(&:readable?)
+      write(group, { "key" => key, "runtime" => runtime_key, "rows" => rows.map { |row| dump(row) } }) if rows.any? && rows.all? { |row| cacheable?(row) }
       rows
     end
 
@@ -81,6 +91,22 @@ module Operator
     end
 
     private
+
+    def cacheable?(row)
+      row.readable? && row.current.is_a?(Numeric) && row.ceiling.is_a?(Numeric) &&
+        !row.note.to_s.match?(/\A(?:unreadable|INCONCLUSIVE|NOT_RUN)\b|stale receipt:/i)
+    end
+
+    def valid_rows?(rows, row_class)
+      rows.is_a?(Array) && rows.any? && rows.all? do |row|
+        row.is_a?(Hash) && row["name"].is_a?(String) && %w[down up fixed].include?(row["direction"]) &&
+          cacheable?(revive(row, row_class))
+      end
+    end
+
+    def deferred(group, row_class, reason)
+      [row_class.new(name: group, direction: :down, source: "ratchet cache", note: "INCONCLUSIVE: #{reason}; final measurement required")]
+    end
 
     def tree_digest(tree)
       head = git("rev-parse", "HEAD:#{tree}")

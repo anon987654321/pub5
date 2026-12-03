@@ -128,7 +128,53 @@ class TestRatchetCache < Minitest::Test
     assert_equal 1, audits
   end
 
-  # The pre-repair measure answers a changed-key group from the previous receipt, tagged
+  def test_cache_only_never_measures_cold_or_changed_inputs
+    with_repo do |root|
+      fetch = -> { @cache.fetch("selftest", trees: %w[MASTER], row_class: Row, cache_only: true) { flunk "cold audit launched" } }
+      cold = fetch.call
+      assert Operator::Ratchets.inconclusive?(cold)
+      refute Operator::Ratchets.ok?(cold)
+      refute File.exist?(@cache_path)
+
+      calls = []
+      measure(calls)
+      assert_equal 3, fetch.call.first.current
+      before = File.read(@cache_path)
+      File.write(File.join(root, "MASTER", "a.rb"), "x = 2\n")
+      assert Operator::Ratchets.inconclusive?(fetch.call)
+      assert_equal before, File.read(@cache_path)
+      measure(calls)
+      assert_equal 2, calls.size
+      assert_equal 3, fetch.call.first.current
+    end
+  end
+
+  def test_cache_only_does_not_measure_with_disabled_or_broken_cache
+    with_repo do
+      fetch = -> { @cache.fetch("selftest", trees: %w[MASTER], row_class: Row, cache_only: true) { flunk "audit launched" } }
+      @cache.stub(:key_for, ->(*) { raise Cache::FingerprintError, "git unavailable" }) do
+        assert Operator::Ratchets.inconclusive?(fetch.call)
+      end
+      ENV["MASTER_RATCHET_CACHE"] = "0"
+      assert Operator::Ratchets.inconclusive?(fetch.call)
+    end
+  end
+
+  def test_empty_or_malformed_receipt_is_not_evidence
+    with_repo do
+      calls = []
+      measure(calls)
+      stored = JSON.parse(File.read(@cache_path))
+      [[], [{"name" => "broken", "direction" => []}]].each do |rows|
+        stored["selftest"]["rows"] = rows
+        File.write(@cache_path, JSON.generate(stored))
+        result = @cache.fetch("selftest", trees: %w[MASTER], row_class: Row, cache_only: true) { flunk "audit launched" }
+        assert Operator::Ratchets.inconclusive?(result)
+      end
+    end
+  end
+
+  # Explicit diagnostic mode may show a changed-key group from a previous receipt, tagged
   # stale in each row note (the ~20-minute cold law audit answered nothing before the
   # first repair otherwise); the closing measure without stale_ok measures fresh and
   # its rows carry no tag.
