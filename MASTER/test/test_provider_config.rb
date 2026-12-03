@@ -51,6 +51,17 @@ class TestProviderConfig < Minitest::Test
     assert_equal %w[ZAI_API_KEY], Array(endpoint["key_env"])
   end
 
+  # Lane order is operator policy: 7d4cd08b9 (2026-11-30) put the Claude
+  # subscription first, so the free lanes are fallbacks, not the lead.
+  def test_the_subscription_lane_leads_and_glm_then_ollama_cloud_follow
+    tiers = YAML.safe_load_file(File.expand_path("../data/models.yml", __dir__), aliases: true).fetch("models")
+    ids = ->(name) { tiers.fetch(name).map { |row| row.fetch("id") } }
+    lanes = ["claude-cli:opus", "glm-5.3-flash", "ollama_cloud:deepseek-v4.1-flash"]
+
+    %w[default primary].each { |name| assert_equal lanes, ids.call(name).first(3), "#{name} lane order" }
+    assert_equal lanes.drop(1), ids.call("fast").first(2)
+  end
+
   def test_ollama_cloud_route_is_primary_and_keeps_glm_as_fallback
     providers = YAML.safe_load_file(File.expand_path("../data/providers.yml", __dir__))
     models = YAML.safe_load_file(File.expand_path("../data/models.yml", __dir__), aliases: true)
@@ -70,11 +81,6 @@ class TestProviderConfig < Minitest::Test
     assert_equal model_id, definition["id"]
     assert_equal 1_000_000, definition["context_window"]
 
-    %w[default primary strong fast].each do |tier_name|
-      tier = models.fetch("models").fetch(tier_name)
-      assert_equal model_id, tier.fetch(0).fetch("id"), "#{tier_name} must lead with Ollama Cloud"
-      assert_equal "glm-5.3-flash", tier.fetch(1).fetch("id"), "#{tier_name} must retain GLM as fallback"
-    end
 
     vision_ids = models.fetch("models").fetch("vision").map { |row| row.fetch("id") }
     assert_equal %w[

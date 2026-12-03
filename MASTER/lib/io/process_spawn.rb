@@ -15,7 +15,12 @@ module Master
       # long-lived parent's ENV while preparing an unrelated subprocess.
       def environment(overrides = {})
         env = overrides.dup
-        ENV.keys.grep(/\AMallocStackLogging/).each { |key| env[key] = nil }
+        # macOS allocator diagnostics: unset for the child, and dropped from this
+        # process too, so no later spawn or library re-inherits them.
+        ENV.keys.grep(/\AMallocStackLogging/).each do |key|
+          env[key] = nil
+          ENV.delete(key)
+        end
         env.keys.each { |key| env[key] = nil if key.to_s.start_with?("MallocStackLogging") }
         env
       end

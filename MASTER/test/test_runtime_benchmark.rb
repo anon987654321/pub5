@@ -576,10 +576,10 @@ class TestRuntimeOneSource < Minitest::Test
     assert_equal ["ruby"], Operator::RubyRunner::RUBY_NAMES
     wrapper = read("bin/ruby")
     openbsd = read("../OPENBSD/lib/ruby_select.sh")
-    assert_includes wrapper, 'GENERIC_RUBY=$(command -v ruby'
+    assert_includes wrapper, 'add_candidate "$directory/ruby"'
     assert_includes wrapper, 'for ruby_path in "$directory"/ruby[0-9]*'
     assert_includes openbsd, '_rs_find ruby'
-    assert_includes openbsd, '"$_rs_dir"/ruby[0-9]*'
+    assert_includes openbsd, '"$1"/ruby[0-9]*'
     refute_includes wrapper, "ruby4.3 ruby43 ruby4.2"
     refute_includes openbsd, "ruby4.0 ruby40"
   end
@@ -618,8 +618,10 @@ class TestRuntimeRegexpTimeout < Minitest::Test
     previous_timeout = Regexp.timeout
     Regexp.timeout = 0.01
 
+    # Ruby memoizes plain backtracking since 3.2, so (a|a)+ alone finishes fast;
+    # the back-reference turns memoization off and keeps the blow-up real.
     error = assert_raises(Regexp::TimeoutError) do
-      /^(a|a)+$/.match?("a" * 100_000 + "x")
+      /\A(a|a)+\1\z/.match?("#{"a" * 40}x")
     end
 
     assert_kind_of Regexp::TimeoutError, error

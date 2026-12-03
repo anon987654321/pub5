@@ -74,6 +74,11 @@ module Master
           "Cognitive Psychologist" => profile("en-US-TonyNeural", "-4%", "-3Hz", :neutral, "working memory, recognition, load", :explaining, 2),
           "NNGroup UX Researcher" => profile("en-US-NancyNeural", "+1%", "+7Hz", :clear, "heuristic, task, evidence", :methodical, 1),
           "Design Lead" => profile("en-GB-SoniaNeural", "-2%", "+1Hz", :calm, "brief, restraint, focus", :precise, 1),
+          # The film and photo personas had no profile and fell back to another persona's voice.
+          "Photographer" => profile("en-AU-NatashaNeural", "-3%", "+4Hz", :calm, "light, exposure", :observant, 2),
+          "Cinematographer" => profile("en-AU-WilliamNeural", "-6%", "-9Hz", :deep, "lens, coverage", :measured, 1),
+          "Film Editor" => profile("en-US-EricNeural", "+3%", "-3Hz", :clear, "cut, pacing, continuity", :clipped, 1),
+          "Colourist" => profile("en-US-MichelleNeural", "-2%", "+6Hz", :warm, "grade, skin tone", :careful, 2),
         }.freeze
 
         def for(persona)

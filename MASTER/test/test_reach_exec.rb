@@ -340,7 +340,9 @@ class TestReachExec < Minitest::Test
     loop do
       begin
         Process.kill(0, -group)
-      rescue Errno::ESRCH
+      rescue Errno::ESRCH, Errno::EPERM
+        # macOS answers EPERM for a group left with only zombies of our own
+        # children; nothing in it can run, so it counts as gone.
         return
       end
       flunk "executor descendant process group #{group} survived its timeout" if

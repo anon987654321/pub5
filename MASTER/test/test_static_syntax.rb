@@ -50,10 +50,14 @@ class StaticSyntaxSpec < Minitest::Test
     assert failures.empty?, "node --check failed:\n#{failures.join("\n")}"
   end
 
+  # The z-ai bridges wrap a JavaScript-only SDK so its key never leaves the SDK's
+  # own config; they are the bin entries Bun runs (models.yml zai-cli lane).
+  BUN_BRIDGES = %w[zai-chat zai-tts].freeze
+
   def test_executable_bins_have_ruby_shebang
     Dir.glob(File.join(ROOT, "bin", "*")).each do |path|
       next unless File.file?(path)
-      next if path.end_with?(".md")
+      next if path.end_with?(".md") || BUN_BRIDGES.include?(File.basename(path))
 
       first = File.open(path, &:readline)
       assert_match(/ruby|sh|bash|zsh/, first, path)

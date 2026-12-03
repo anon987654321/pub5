@@ -123,7 +123,9 @@ class TestBinMaster < Minitest::Test
     Dir.mktmpdir("master-ruby-hop") do |dir|
       log = File.join(dir, "hops")
       recorder = File.join(dir, "ruby")
-      File.write(recorder, "#!/bin/sh\necho \"$MASTER_RUBY_SELECTED\" >> #{log}\nexec #{RbConfig.ruby} \"$@\"\n")
+      # bin/ruby first asks the candidate its version (-e ...); only real runs are hops.
+      File.write(recorder, "#!/bin/sh\n[ \"$1\" = -e ] || echo \"$MASTER_RUBY_SELECTED\" >> #{log}\n" \
+                           "exec #{RbConfig.ruby} \"$@\"\n")
       File.chmod(0o755, recorder)
 
       env = ENV.keys.grep(/\ABUNDLER?_|\ARUBYOPT\z/).to_h { |key| [key, nil] }
