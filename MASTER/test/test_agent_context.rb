@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "fileutils"
-require "minitest/autorun"
+require_relative "test_helper"
 require "tmpdir"
 require_relative "../tools/agent_context"
 
@@ -11,7 +11,7 @@ class TestAgentContext < Minitest::Test
 
     assert_includes text, "zsh"
     assert_includes text, "Master::Io::Exec"
-    assert_includes text, "establish the source tree before selecting files"
+    assert_includes text, "Broad or unfamiliar work starts by establishing the source tree"
   end
 
   def test_fix_context_is_explicitly_executable

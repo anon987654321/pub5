@@ -1097,10 +1097,10 @@ def test_a_turn_prints_its_units_and_nothing_else
   renderer.define_singleton_method(:render) { |text, mode:| text }
   cli = Master::CLI::Session.new(container: @container.merge(bus:, renderer:, logging:, root: Dir.mktmpdir))
 
-  # Normal is the default operator mode: meaningful model/tool units print,
-  # while scan churn and unrelated bus events stay out of the terminal.
+  # Units print when the operator asks for them (--verbose); normal keeps them on
+  # the spinner. Scan churn and unrelated bus events never reach the terminal.
   out, err = capture_io do
-    Master::Trace::Dmesg.with_verbosity("normal") do
+    Master::Trace::Dmesg.with_verbosity("verbose") do
       cli.send(:init_thinking_state!)
       publish_a_call_and_a_fetch(bus)
       cli.send(:close_unit_console)
@@ -1110,7 +1110,7 @@ def test_a_turn_prints_its_units_and_nothing_else
   lines = (out + err).split(/[\r\n]/).map { |line| line.delete_prefix("\e[K") }.reject(&:empty?)
   assert_equal [
     "llm0 at master0: nvidia/nemotron-3-ultra-550b-a55b",
-    "llm0: 900 tokens in, 40 out, 2.1s",
+    "llm0: answer received",
     "net0 at master0: network",
     "fetch0 at net0: target redacted (24 bytes)",
     "fetch0: 14203 bytes, 0.3s",

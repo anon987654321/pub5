@@ -68,6 +68,8 @@ class TestPipeline < Minitest::Test
     original_stdout = $stdout
     terminal = Object.new
     def terminal.tty? = true
+    # Ruby refuses a $stdout that cannot write.
+    def terminal.write(*) = 0
     $stdout = terminal
 
     assert_equal "+added\n", pass.send(:colour_patch, "+added\n")
