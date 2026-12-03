@@ -69,6 +69,39 @@ module Master
         assert_same original_law, Object.const_get(:Law, false) if had_law
       end
 
+      def test_bare_corpora_keep_their_own_constants_and_helpers
+        Dir.mktmpdir("bare-isolation") do |dir|
+          detector = File.join(dir, "detector.rb")
+          subject = File.join(dir, "subject.rb")
+          File.write(subject, "puts 1\n")
+          source = <<~'RUBY'
+            module Master
+              module Review
+                module Scan
+                  module Laws
+                    MESSAGE = "first"
+                    def self.message = MESSAGE
+                    ::Law.define(:NO_PUTS) do
+                      check { |_, _| [finding(line: 1, message: message)] }
+                    end
+                  end
+                end
+              end
+            end
+          RUBY
+          File.write(detector, source)
+          first = BareCorpus.new([detector])
+          File.write(detector, source.sub('"first"', '"second"'))
+          second = nil
+          _, err = capture_io { second = BareCorpus.new([detector]) }
+          assert_empty err
+          assert_equal "first", first.scan_file(subject).first.fetch(:message)
+          assert_equal "second", second.scan_file(subject).first.fetch(:message)
+          refute_same first.laws.fetch("NO_PUTS").fetch(:builder).helper_host,
+                      second.laws.fetch("NO_PUTS").fetch(:builder).helper_host
+        end
+      end
+
       def test_bare_scanner_honours_catalogue_path_exclude
         corpus = scan_corpus
         lib_dir = File.join(master_root, "lib", "agent")
@@ -183,6 +216,36 @@ module Master
         out, err, status = Open3.capture3(RbConfig.ruby, "-e", script, File.join(master_root, "lib/agent/law_index.rb"))
         assert status.success?, err
         assert_operator Integer(out), :>, 100
+      end
+
+      def test_law_index_reuses_only_exact_source_rebuilds
+        require "open3"
+        Dir.mktmpdir("law-cache") do |dir|
+          ExportKit.copy_tree(dir)
+          script = <<~'RUBY'
+            require_relative "lib/agent/law_index"
+            tool = Master::Agent::LawIndex
+            File.delete(tool.index_path)
+            count = 0
+            original = tool.method(:build_index)
+            tool.define_singleton_method(:build_index) do
+              count += 1
+              original.call
+            end
+            first = tool.current_index
+            fingerprint = first.fetch("input_fingerprint")
+            first.fetch("laws").clear
+            second = tool.current_index
+            abort "caller contaminated cache" if second.fetch("laws").empty?
+            abort "unnecessary rebuild" unless count == 1
+            File.open("data/laws.yml", "a") { |f| f.puts "# fingerprint changed" }
+            third = tool.current_index
+            abort "stale rebuild" unless count == 2 && third.fetch("input_fingerprint") != fingerprint
+            abort "read-only call wrote projection" if File.exist?(tool.index_path)
+          RUBY
+          _, err, status = Open3.capture3(RbConfig.ruby, "-e", script, chdir: dir)
+          assert status.success?, err
+        end
       end
 
       def test_law_index_export_contains_its_own_current_inputs

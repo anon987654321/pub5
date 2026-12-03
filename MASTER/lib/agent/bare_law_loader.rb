@@ -26,9 +26,10 @@ module Master
       # Master::Review::Scan::Detector gives its blocks, minus the machinery a
       # lexical detector never calls (dedupe keys, genealogy, blast radius).
       class Runner
-        def initialize(law_id, severity)
+        def initialize(law_id, severity, helper_host: nil)
           @id = law_id
           @severity = severity
+          @helper_host = helper_host
         end
 
         def finding(line:, message:, fix: nil, **_rest)
@@ -97,15 +98,13 @@ module Master
         # Ruby's dynamic-dispatch hooks are implementation details, not part
         # of the detector-facing runner API.
         def method_missing(name, *args, **kwargs, &block)
-          host = Master::Review::Scan::Laws if defined?(Master::Review::Scan::Laws)
-          return host.public_send(name, *args, **kwargs, &block) if host.respond_to?(name)
+          return @helper_host.public_send(name, *args, **kwargs, &block) if @helper_host.respond_to?(name)
 
           super
         end
 
         def respond_to_missing?(name, include_private = false)
-          host = Master::Review::Scan::Laws if defined?(Master::Review::Scan::Laws)
-          host.respond_to?(name, include_private) || super
+          @helper_host.respond_to?(name, include_private) || super
         end
       end
 
@@ -113,6 +112,7 @@ module Master
       # example_path are recorded for the index; check is the detector.
       class Builder
         attr_reader :id, :meta, :checks
+        attr_accessor :helper_host
 
         def initialize(id)
           @id = id.to_s
@@ -165,16 +165,6 @@ module Master
       def with_stub_law
         @stub_mutex ||= Mutex.new
         @stub_mutex.synchronize do
-          # A lexical definition may read a constitutional section at load
-          # time. Supply the same section without loading the full runtime,
-          # and never replace an already available runtime accessor.
-          bare_accessor = !Master.respond_to?(:law)
-          if bare_accessor
-            Master.define_singleton_method(:law) do |section|
-              path = File.expand_path("../../data/laws.yml", __dir__)
-              YAML.safe_load_file(path, permitted_classes: [Date, Time], aliases: true).fetch(section.to_s)
-            end
-          end
           had_law = Object.const_defined?(:Law, false)
           previous_law = Object.const_get(:Law, false) if had_law
           Object.send(:remove_const, :Law) if had_law
@@ -193,17 +183,26 @@ module Master
             Object.send(:remove_const, :Law)
           end
           Object.const_set(:Law, previous_law) if had_law
-          Master.singleton_class.send(:remove_method, :law) if bare_accessor
         end
       end
 
       # Loads one law file under the active bare DSL and returns {id => Builder}.
       # Restore the previous target even when evaluating a law raises.
-      def load_file(path)
+      def load_file(path, document:)
         builders = {}
         previous_target = @target
         self.target = builders
-        load path
+        # Load verbatim into a private namespace. Only the temporary ::Law
+        # registration binding is shared; helpers and constants belong to
+        # this corpus, so reloading cannot change an earlier corpus.
+        wrapper = Module.new
+        isolated_master = wrapper.const_set(:Master, Module.new)
+        isolated_master.define_singleton_method(:law) { |section| document.fetch(section.to_s) }
+        load path, wrapper
+        if isolated_master.const_defined?("Review::Scan::Laws", false)
+          host = isolated_master.const_get("Review::Scan::Laws", false)
+          builders.each_value { |builder| builder.helper_host = host }
+        end
         builders
       ensure
         @target = previous_target
@@ -215,16 +214,17 @@ module Master
     class BareCorpus
       attr_reader :laws, :skipped
 
-      def initialize(paths)
+      def initialize(paths, document: nil)
         @laws = {}
         @skipped = {}
+        @document = document || YAML.safe_load_file(laws_path, permitted_classes: [Date, Time], aliases: true)
         BareLawLoader.with_stub_law do
           paths.each { |path| load_path(path) }
         end
       end
 
       def load_path(path)
-        builders = Master::Agent::BareLawLoader.load_file(path)
+        builders = Master::Agent::BareLawLoader.load_file(path, document: @document)
         builders.each { |id, builder| register_builder(id, builder) }
       end
 
@@ -252,8 +252,7 @@ module Master
       end
 
       def catalogue_entry(id)
-        @entries ||= YAML.safe_load(File.read(laws_path), permitted_classes: [Date, Time], aliases: true)
-                         .fetch("law_catalogue").fetch("entries")
+        @entries ||= @document.fetch("law_catalogue").fetch("entries")
         @entries[id] || @entries.find { |name, _e| name.to_s.casecmp?(id) }&.last
       end
 
@@ -294,8 +293,9 @@ module Master
           next if only && !only.include?(id)
           next unless reaches?(id, path)
 
-          runner = BareLawLoader::Runner.new(id, row.fetch(:entry)["severity"])
-          row.fetch(:builder).checks.each do |check|
+          builder = row.fetch(:builder)
+          runner = BareLawLoader::Runner.new(id, row.fetch(:entry)["severity"], helper_host: builder.helper_host)
+          builder.checks.each do |check|
             found = runner.instance_exec(src, path.to_s, &check)
             findings.concat(Array(found).compact)
           rescue StandardError => e

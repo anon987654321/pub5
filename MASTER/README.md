@@ -332,6 +332,10 @@ sources without writing the checkout. `bin/master selfcheck --fast` reports
 projection drift as advisory after a successful rebuild; `MASTER_STRICT_RATCHETS=1`
 requires a current saved projection. Failed source reconstruction is a failure.
 `bin/master laws --reindex` atomically exports the tracked dictionary explicitly.
+Bare lexical corpora load into private namespaces and share one constitutional
+snapshot with their catalogue. Repeated dictionary lookups reuse the last
+source-derived projection only while its input fingerprint matches; callers
+receive independent results, and the explicit exporter still rebuilds.
 
 The run footer includes a per-run file outcome docket for files that entered the repair adapter. The durable assessment artifact separately enumerates every eligible scanner path as scanned or unmeasured; that is scanner coverage, not a Law PASS or a census of rendered behaviour. The Law × stream × surface matrix remains the compliance record. Its quality projection reports engineering, editorial, visual, experience and operations separately. `compliance_status` must be PASS before repair can finish DONE; `overall_status` also records external evidence, which remains INCONCLUSIVE until document rendering, assistive technology, live-host, listening or qualified business/legal review is actually supplied.
 

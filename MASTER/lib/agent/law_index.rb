@@ -81,7 +81,14 @@ module Master
           saved = saved_index
           return saved if projection_current?(saved, fingerprint)
 
-          rebuild_index(fingerprint)
+          # Keep only the last source-derived projection. Serialized bytes
+          # give each caller its own mutable result without retaining ASTs.
+          receipt = @rebuilt_projection
+          if receipt&.first != fingerprint
+            receipt = [fingerprint, JSON.generate(rebuild_index(fingerprint))]
+            @rebuilt_projection = receipt
+          end
+          JSON.parse(receipt.last)
         end
 
         def rebuild_index(fingerprint = input_fingerprint)
@@ -150,7 +157,7 @@ module Master
         end
 
         def law_index_inputs
-          corpus = Master::Agent::BareCorpus.new([input_paths.fetch(2)])
+          corpus = Master::Agent::BareCorpus.new([input_paths.fetch(2)], document: laws_yml)
           fixtures = load_yaml(input_paths.fetch(3)).fetch("laws", {})
           kind_path = input_paths.fetch(4)
           incident_path = input_paths.fetch(5)
