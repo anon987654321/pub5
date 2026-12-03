@@ -187,7 +187,7 @@ module Master
                        source.match?(/^\s*STDOUT\.write\(\s*"\\n"\s*\)\s*$/m)
         return unless puts_helper || write_helper
 
-        calls = source.each_line.filter_map do |line|
+        calls = source.each_line(chomp: true).filter_map do |line|
           match = line.match(/\A([ \t]*)say(?:[ \t]+("(?:\\.|[^"\\])*")|[ \t]*\([ \t]*("(?:\\.|[^"\\])*")[ \t]*\))?[ \t]*;?[ \t]*\z/)
           next unless match
 

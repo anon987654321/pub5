@@ -4,7 +4,7 @@ require_relative "test_helper"
 require "tmpdir"
 require "digest"
 require_relative "../lib/fix/antigen_store"
-require_relative "../lib/fix/repair_loop/outcome_tracking"
+require_relative "../lib/fix/kernel/repair_adapter"
 require_relative "../lib/trace/causal_trace"
 
 # The failure this fuse closes: /fix re-asks the model about the same finding in

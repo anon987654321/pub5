@@ -221,7 +221,7 @@ module Master
           if line.match?(%r{\A/\S+\s+}) && SLASH_COMMANDS.include?(command)
             complete_command_argument(line, target)
           elsif line.match?(%r{\A/\S*\z})
-            SLASH_COMMANDS.select { |cmd| cmd.start_with?(target.to_s) }
+            complete_slash_command(line, target)
           elsif line.match?(%r{\A(?:cd|!\s+cd)\s+})
             complete_paths(target, base: Dir.pwd)
           elsif line.strip.empty?
@@ -230,6 +230,12 @@ module Master
             []
           end
         end
+      end
+
+      # /exit and /quit are typed, never browsed for; a bare "/" lists the rest.
+      def complete_slash_command(line, target)
+        listed = line == "/" ? SLASH_COMMANDS - %w[/exit /quit] : SLASH_COMMANDS
+        listed.select { |cmd| cmd.start_with?(target.to_s) }
       end
 
       def complete_command_argument(line, target)
