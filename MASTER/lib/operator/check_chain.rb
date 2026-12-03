@@ -408,7 +408,14 @@ module Operator
       # another name. Council stays excluded because provider availability is
       # not a source-tree proof and can be separately reported by /fix --dry-run --critique.
       only = verification_only
-      return selected if only.empty?
+      if only.empty?
+        # The register measures the same structural anchors, corpus floor,
+        # shape counts and duplicate sets. Do not run both instruments twice
+        # on the default repair ladder. Explicit stage selection stays exact.
+        return selected.reject { |stage| stage.name == "sprawl" } if selected.any? { |stage| stage.name == "ratchets" }
+
+        return selected
+      end
 
       all_proof_stages = stages(scan_only: true, trees: TREES).map(&:name).reject { |name| name == "council" }
       unknown = only - all_proof_stages

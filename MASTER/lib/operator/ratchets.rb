@@ -329,16 +329,18 @@ module Operator
 
     def spine_rows
       spine = YAML.safe_load_file(File.join(MASTER, "data/spine.yml")).fetch("spine")
+      direct = core_files
+      recursive = core_recursive_files
       [
         Row.new(name: "spine.lib_body_ceiling", current: lib_code_lines, ceiling: spine["lib_body_ceiling"],
                 direction: :down, source: "MASTER/data/spine.yml",
                 note: "a budget with a sponsor, not a promise"),
         Row.new(name: "spine.core_files",
-                current: core_files.size, members: core_files,
+                current: direct.size, members: direct,
                 ceiling: spine["core_files"], direction: :fixed, source: "MASTER/data/spine.yml",
                 note: "the direct invariant: a new top-level concept is a design change"),
         Row.new(name: "spine.core_recursive_files",
-                current: core_recursive_files.size, members: core_recursive_files,
+                current: recursive.size, members: recursive,
                 ceiling: spine["core_recursive_files"], direction: :fixed, source: "MASTER/data/spine.yml",
                 note: "the recursive invariant: nested core structure is not free"),
       ]

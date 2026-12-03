@@ -59,6 +59,23 @@ class TestCheckChain < Minitest::Test
     previous ? ENV["MASTER_FIX_CHECK_STAGES"] = previous : ENV.delete("MASTER_FIX_CHECK_STAGES")
   end
 
+  def test_default_fix_measures_structural_proof_once_without_removing_explicit_stages
+    previous = ENV.delete("MASTER_FIX_CHECK_STAGES")
+    G::TREES.each do |tree|
+      [true, false].each do |stale_ok|
+        names = G.verification_stages(tree, stale_ok:).map(&:name)
+        assert_includes names, "ratchets"
+        refute_includes names, "sprawl"
+      end
+    end
+    ENV["MASTER_FIX_CHECK_STAGES"] = "ratchets,sprawl"
+    assert_equal %w[ratchets sprawl], G.verification_stages("MASTER").map(&:name)
+    ENV["MASTER_FIX_CHECK_STAGES"] = "sprawl"
+    assert_equal %w[sprawl], G.verification_stages("MASTER").map(&:name)
+  ensure
+    ENV["MASTER_FIX_CHECK_STAGES"] = previous
+  end
+
   def test_invalid_or_inapplicable_verification_filters_are_rejected
     previous = ENV["MASTER_FIX_CHECK_STAGES"]
 

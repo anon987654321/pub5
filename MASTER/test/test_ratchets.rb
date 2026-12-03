@@ -443,6 +443,70 @@ class TestRatchets < Minitest::Test
     refute Operator::Ratchets.ok?([row], strict: false)
   end
 
+  def test_register_covers_standalone_structural_measurements
+    require_relative "../lib/operator/sprawl_census"
+    require_relative "../tools/audit/dup_census"
+    census = Operator::SprawlCensus
+    dup = Operator::DupCensus
+    ratchets = Operator::Ratchets
+    expected = census.counts
+    rows = ratchets.sprawl_rows
+    assert_equal expected, rows.to_h { |row| [row.name.delete_prefix("sprawl."), row.current] }
+    assert_equal census.ceilings.slice(*expected.keys), rows.to_h { |row| [row.name.delete_prefix("sprawl."), row.ceiling] }
+    rows.each { |row| assert_equal row.current, row.members.size }
+    duplicates = dup.sets
+    duplicate_row = ratchets.reach_rows.find { |row| row.name == "dup_census" }
+    assert_equal duplicates.size, duplicate_row.current
+    assert_equal dup.ceiling, duplicate_row.ceiling
+    assert_equal dup.members(duplicates), duplicate_row.members
+    assert_equal [], rows.select { |row| row.blocking?(strict: false) }
+  end
+
+  def test_register_structural_proof_blocks_missing_anchors_and_duplicate_census_failure
+    require_relative "../lib/operator/sprawl_census"
+    require_relative "../tools/audit/dup_census"
+    ratchets = Operator::Ratchets
+    Operator::SprawlCensus.stub(:base_tree_findings, ["MASTER/bin/operator"]) do
+      rows = ratchets.sprawl_rows
+      assert_match(/missing base tree anchors/, rows.first.note)
+      refute ratchets.ok?(rows)
+    end
+    Operator::DupCensus.stub(:sets, -> { raise "collapsed duplicate census" }) do
+      row = ratchets.reach_rows.find { |r| r.name == "dup_census" }
+      assert_match(/collapsed duplicate census/, row.note)
+      assert row.blocking?(strict: false)
+    end
+  end
+
+  def test_failed_executable_listing_is_not_a_clean_structural_measurement
+    require_relative "../lib/operator/sprawl_census"
+    census = Operator::SprawlCensus
+    previous = census.instance_variable_get(:@git_executables)
+    census.instance_variable_set(:@git_executables, nil)
+    original = IO.method(:popen)
+    IO.stub(:popen, ->(*) { original.call([RbConfig.ruby, "-e", "exit 1"], &:read) }) do
+      error = assert_raises(RuntimeError) { census.git_executables }
+      assert_match(/git executable listing failed/, error.message)
+    end
+  ensure
+    census.instance_variable_set(:@git_executables, previous)
+  end
+
+  def test_spine_counts_and_members_share_one_observation
+    ratchets = Operator::Ratchets
+    calls = Hash.new(0)
+    ratchets.stub(:lib_code_lines, 1) do
+      ratchets.stub(:core_files, -> { calls[:direct] += 1; ["MASTER/lib/core.rb"] }) do
+        ratchets.stub(:core_recursive_files, -> { calls[:recursive] += 1; ["MASTER/lib/core/example.rb"] }) do
+          rows = ratchets.spine_rows
+          assert_equal({ direct: 1, recursive: 1 }, calls)
+          assert_equal [1, 1], rows.drop(1).map(&:current)
+          assert_equal [1, 1], rows.drop(1).map { |row| row.members.size }
+        end
+      end
+    end
+  end
+
   def test_sprawl_reader_fails_closed_when_the_corpus_collapses
     require_relative "../lib/operator/sprawl_census"
     census = Operator::SprawlCensus

@@ -438,6 +438,12 @@ reusable receipt. The new group key format invalidates old exact receipts
 once. Rails runner receipts use their own selection, retain cross-tree and
 deployment revision dependencies, and bypass reuse for alternate registries.
 
+Default /fix verification measures structural anchors, corpus floors,
+shape and duplicate sets through the ratchet register, not a second
+standalone sprawl pass. Explicit stage selections (including sprawl) and
+the standalone check ladder retain their behavior. A missing or failed
+ratchet measurement is not replaced by a green structural verdict.
+
 ### Measure before making /fix faster
 
 `MASTER_BOOT_TIMING=1` records the existing startup stages. The `review:complete` event includes `phase_elapsed_s` for the measured Pass boundaries (`observe`, `critique`, `converge`, `style` and `map`). These are accumulated durations, not a decomposition of every operation: `observe` includes its current observation work, and `converge` includes the FixLoop lifecycle. Do not rename either as a separate scan, model, verification or delivery measurement. Missing stage timings mean unmeasured, not zero.

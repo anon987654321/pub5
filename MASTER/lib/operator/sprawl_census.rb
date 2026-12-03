@@ -146,7 +146,10 @@ module Operator
     # the same commit count a different stutter on different machines.
     def git_executables
       @git_executables ||= begin
-        entries = IO.popen(["git", "-C", ROOT, "ls-files", "-s", "-z"], &:read).to_s.split("\0")
+        listing = IO.popen(["git", "-C", ROOT, "ls-files", "-s", "-z"], &:read)
+        raise "sprawl_census: git executable listing failed" unless $?.success?
+
+        entries = listing.split("\0")
         entries.filter_map { |entry| entry.split("\t", 2).last if entry.start_with?("100755 ") }.to_set
       end
     end
