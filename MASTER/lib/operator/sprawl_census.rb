@@ -25,6 +25,7 @@
 # adding it.
 
 require "yaml"
+require "set"
 require_relative "../ground/parameterized_slug"
 
 module Operator
@@ -115,11 +116,12 @@ module Operator
       # The population is git's tracked tree; consulting Dir.glob here let a
       # foreign untracked directory hide a tracked singleton. That made the same
       # checkout report different sprawl depending on somebody else's worktree.
-      dirs = all_tracked.map { |path| File.dirname(path) }.reject { |dir| dir == "." }.uniq
+      # Every ancestor is already represented in tracked_directories.
+      # A parent set answers the child question without a quadratic scan.
+      parents = tracked_directories.map { |dir| File.dirname(dir) }.to_set
       tracked.group_by { |f| File.dirname(f) }
              .select do |dir, files|
-               files.size == 1 && dir != "." &&
-                 !dirs.any? { |child| child.start_with?("#{dir}/") }
+               files.size == 1 && dir != "." && !parents.include?(dir)
              end
              .reject { |dir, _| File.file?(File.join(ROOT, "#{dir}.rb")) }
              .values.flatten.sort

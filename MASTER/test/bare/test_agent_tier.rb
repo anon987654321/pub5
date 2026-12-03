@@ -306,7 +306,7 @@ module Master
         gate = FastGate.run(["--fast"])
         checks = JSON.parse(read_gate_output(gate))
         checks.fetch("checks").each do |row|
-          assert_includes %w[PASS FAIL NOT_RUN], row["status"], "#{row['name']} reported #{row['status']}"
+          assert_includes %w[PASS FAIL NOT_RUN ADVISORY], row["status"], "#{row['name']} reported #{row['status']}"
         end
       rescue SystemExit
         pass

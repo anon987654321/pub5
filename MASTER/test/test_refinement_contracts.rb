@@ -82,6 +82,35 @@ class TestRefinementContracts < Minitest::Test
     end
   end
 
+  def test_fast_gate_body_budget_uses_canonical_measurement_and_strict_policy
+    require "minitest/mock"
+    require_relative "../lib/agent/fast_gate"
+    gate = Master::Agent::FastGate
+    metrics = Master::Review::Scan::CodeMetrics
+    previous = ENV["MASTER_STRICT_RATCHETS"]
+    gate.stub(:load_yaml, { "spine" => { "lib_body_ceiling" => 10 } }) do
+      metrics.stub(:body_lines_in, 11) do
+        ENV.delete("MASTER_STRICT_RATCHETS")
+        assert_equal "ADVISORY", gate.body_budget.fetch(:status)
+        ENV["MASTER_STRICT_RATCHETS"] = "1"
+        assert_equal "FAIL", gate.body_budget.fetch(:status)
+      end
+      metrics.stub(:body_lines_in, 10) { assert_equal "PASS", gate.body_budget.fetch(:status) }
+    end
+  ensure
+    ENV["MASTER_STRICT_RATCHETS"] = previous
+  end
+
+  def test_linear_lone_directory_census_matches_original_population
+    census = Operator::SprawlCensus
+    dirs = census.all_tracked.map { |path| File.dirname(path) }.reject { |dir| dir == "." }.uniq
+    original = census.tracked.group_by { |path| File.dirname(path) }
+                     .select { |dir, files| files.size == 1 && dir != "." && !dirs.any? { |child| child.start_with?("#{dir}/") } }
+                     .reject { |dir, _| File.file?(File.join(census::ROOT, "#{dir}.rb")) }
+                     .values.flatten.sort
+    assert_equal original, census.lone_dirs
+  end
+
   def test_base_tree_contracts_are_present
     assert_empty Operator::SprawlCensus.base_tree_findings
   end
