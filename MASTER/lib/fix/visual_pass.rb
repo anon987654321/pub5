@@ -415,11 +415,10 @@ module Master
         mobile, wide = Deploy::GeometryProbe.mobile_first(rows).partition { |s| Deploy::GeometryProbe.mobile?(s) }
         return mobile + wide if cap <= 0
 
-        # Mobile is the last to be dropped: a pass takes mobile captures, rotated so passes reach
-        # every one, and a wider viewport only with room left after every mobile capture.
-        wide_room = wide.empty? ? 0 : [cap / 4, 1].max
-        mobile_room = mobile.empty? ? 0 : [cap - wide_room, 1].max
-        shown = rotated(mobile, room: [mobile_room, cap].min, pass:)
+        # Mobile is the last to be dropped (the operator's rule, 2026-11-06): a pass takes mobile
+        # captures, rotated so passes reach every one, and a wider viewport only with room left
+        # after every mobile capture. A reserved desktop quarter cut mobile while desktop rendered.
+        shown = rotated(mobile, room: cap, pass:)
         shown + rotated(wide, room: cap - shown.size, pass:)
       end
 
