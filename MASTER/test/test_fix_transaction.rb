@@ -535,23 +535,37 @@ class TestFixTransaction < Minitest::Test
     end
   end
 
+  # A checkpoint that fails before its manifest lands restores the delivery
+  # metadata it was about to replace.
   def test_checkpoint_failure_restores_delivery_metadata
+    checkpoint_with_failing_persist(after_write: false) do |tx, result|
+      refute result.ok?
+      assert_equal %w[before-head after-head], [tx.delivery_head_before, tx.delivery_head_after]
+      assert tx.delivery_marked?
+    end
+  end
+
+  # One that fails after its manifest landed keeps memory equal to the disk
+  # (7ad2c70f5): the checkpoint is durable, so its cleared metadata stands.
+  def test_checkpoint_failure_after_the_manifest_landed_matches_the_disk
+    checkpoint_with_failing_persist(after_write: true) do |tx, result|
+      refute result.ok?
+      assert_nil tx.delivery_head_before
+    end
+  end
+
+  def checkpoint_with_failing_persist(after_write:)
     Dir.mktmpdir do |dir|
       File.write(File.join(dir, "note.txt"), "before\n")
       tx = Master::Fix::Transaction.new(root: dir, paths: ["note.txt"], id: "checkpoint-delivery").begin!
       tx.update_delivery!(head_before: "before-head", head_after: "after-head", marked: true)
       original_persist = tx.method(:persist!)
       tx.define_singleton_method(:persist!) do
-        original_persist.call
-        raise "simulated post-rename checkpoint failure"
+        original_persist.call if after_write
+        raise "simulated checkpoint failure"
       end
 
-      result = tx.checkpoint!(["note.txt"])
-
-      refute result.ok?
-      assert_equal "before-head", tx.delivery_head_before
-      assert_equal "after-head", tx.delivery_head_after
-      assert tx.delivery_marked?
+      yield tx, tx.checkpoint!(["note.txt"])
       tx.define_singleton_method(:persist!) { original_persist.call }
       assert tx.rollback!.ok?
     end

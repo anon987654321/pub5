@@ -83,7 +83,8 @@ class TestFixModelPhaseGuards < Minitest::Test
     assert Ledger.file_done?("a.rb")
     refute Ledger.file_done?("b.rb")
     assert_equal({ "new_violations" => 3, "out_of_scope" => 1 }, Ledger.reasons)
-    assert_includes Ledger.summary_lines.first, "proposals rejected 4: new_violations 3, out_of_scope 1"
+    # The checkpoint metrics line leads the summary; the rejection count follows it.
+    assert_includes Ledger.summary_lines, "fix0: proposals rejected 4: new_violations 3, out_of_scope 1"
   end
 
   # The run's summary names the errors it caught and carried on past, the busiest place first.

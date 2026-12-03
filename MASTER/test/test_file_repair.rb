@@ -68,6 +68,8 @@ class TestFileRepair < Minitest::Test
   # When callers cannot all be found, a repair may change a body and may not change what the file defines.
   def locked_repair(interface_locked, replacement)
     Dir.mktmpdir do |root|
+      # A rename's verifier searches callers through Git and fails closed without a repository.
+      system("git", "init", "-q", root, out: File::NULL, err: File::NULL)
       path = File.join(root, "sample.rb")
       File.write(path, "module Sample\n  def self.call = :bad\nend\n")
       diff = "```diff\n--- a/sample.rb\n+++ b/sample.rb\n@@ -1,3 +1,3 @@\n module Sample\n-  def self.call = :bad\n" \

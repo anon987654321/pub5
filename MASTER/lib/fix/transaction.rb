@@ -658,6 +658,9 @@ module Master
         raise "transaction not active" unless @active
 
         selected = checkpoint_paths(paths)
+        # Method scope: assigned inside the block alone, `old` was invisible to
+        # the rescue below and a failed checkpoint never restored its state.
+        old = nil
         lifecycle_mutation(:checkpoint, item_count: selected.size) do
           staged = selected.to_h { |path| [path, snapshot(path, versioned: true)] }
           verdict = checkpoint_verdict(selected, staged)
@@ -671,7 +674,7 @@ module Master
       rescue StandardError => e
         raise if @lifecycle_observer.failed?
 
-        undo_checkpoint(old) if defined?(old) && !persisted_state_matches?
+        undo_checkpoint(old) if old && !persisted_state_matches?
         emit("fix:transaction_checkpoint_failed", id: @id, error: e.message)
         Result.err("transaction checkpoint: #{e.class}", category: :infrastructure)
       end
