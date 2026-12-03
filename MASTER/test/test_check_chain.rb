@@ -384,7 +384,9 @@ class TestCheckChain < Minitest::Test
     git.call("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
   end
 
-  def test_the_baseline_key_ignores_changes_outside_the_target_trees
+  def test_the_narrow_baseline_key_ignores_changes_outside_its_inputs
+    previous = ENV["MASTER_FIX_CHECK_STAGES"]
+    ENV["MASTER_FIX_CHECK_STAGES"] = "lexical"
     Dir.mktmpdir do |root|
       committed_repo(root)
       key = -> { G.baseline_key("MASTER", root:, trees: ["MASTER"]) }
@@ -396,6 +398,38 @@ class TestCheckChain < Minitest::Test
       File.write(File.join(root, "MASTER", "a.rb"), "A = 2\n")
       refute_equal before, key.call
     end
+  ensure
+    ENV["MASTER_FIX_CHECK_STAGES"] = previous
+  end
+
+  def test_repo_wide_measurements_fingerprint_other_trees_and_root
+    previous = ENV["MASTER_FIX_CHECK_STAGES"]
+    ENV["MASTER_FIX_CHECK_STAGES"] = "ratchets"
+    Dir.mktmpdir do |root|
+      committed_repo(root)
+      key = -> { G.baseline_key("MASTER", root:, trees: ["MASTER"]) }
+      before = key.call
+      File.write(File.join(root, "RAILS", "b.rb"), "B = 2\n")
+      after = key.call
+      refute_equal before, after
+      File.write(File.join(root, "root-note.md"), "new tracked population\n")
+      refute_equal after, key.call
+    end
+  ensure
+    ENV["MASTER_FIX_CHECK_STAGES"] = previous
+  end
+
+  def test_baseline_key_distinguishes_strict_ratchet_policy
+    previous = ENV["MASTER_STRICT_RATCHETS"]
+    ENV.delete("MASTER_STRICT_RATCHETS")
+    Dir.mktmpdir do |root|
+      committed_repo(root)
+      before = G.baseline_key("MASTER", root:, trees: ["MASTER"])
+      ENV["MASTER_STRICT_RATCHETS"] = "1"
+      refute_equal before, G.baseline_key("MASTER", root:, trees: ["MASTER"])
+    end
+  ensure
+    ENV["MASTER_STRICT_RATCHETS"] = previous
   end
 
   def test_rails_baseline_includes_shared_master_proof_code

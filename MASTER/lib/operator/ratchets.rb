@@ -759,6 +759,8 @@ def deep_rows(rails: true, stale_ok: false, cache_only: false)
         current = row.current.nil? ? "?" : row.current.to_s
         ceiling = row.ceiling.nil? ? "-" : row.ceiling.to_s
         fields = ["ratchet0: #{row.name}", "current=#{current}", "ceiling=#{ceiling}", "state=#{row.state}"]
+        fields << "direction=#{row.direction}"
+        fields << "blocking=#{row.blocking?(strict:)}"
         fields << "source=#{row.source}" if row.state != "at" && !row.source.to_s.empty?
         fields << "note=#{row.note}" if row.note
         fields << "policy=#{row.advisory? && !strict ? "advisory" : "required"}"

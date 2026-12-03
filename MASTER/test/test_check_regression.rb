@@ -54,6 +54,65 @@ class TestCheckRegression < Minitest::Test
     assert_empty regressions(base, failed("ratchets", "\e[31mmeasure0: a 9 / 7 OVER +2\e[0m"))
   end
 
+  def row(name, current, ceiling, direction: "down", blocking: true)
+    delta = current - ceiling
+    state = delta.positive? ? "OVER +#{delta}" : "SLACK #{delta}"
+    "ratchet0: #{name}; current=#{current}; ceiling=#{ceiling}; state=#{state}; direction=#{direction}; blocking=#{blocking}; policy=required"
+  end
+
+  def test_current_ratchets_compare_deviation_in_both_directions
+    base = baseline(failed("ratchets", row("coverage", 90, 95, direction: "up"), row("count", 10, 8)))
+    assert_empty regressions(base, failed("ratchets", row("coverage", 92, 95, direction: "up"), row("count", 9, 8)))
+    assert_equal 2, regressions(base, failed("ratchets", row("coverage", 89, 95, direction: "up"), row("count", 11, 8))).size
+  end
+
+  def test_current_ratchets_ignore_advisory_movement_but_not_new_required_failures
+    base = baseline(failed("ratchets", row("name2", 9, 7), row("growth", 11, 10, blocking: false)))
+    assert_empty regressions(base, failed("ratchets", row("name2", 9, 7), row("growth", 999, 10, blocking: false)))
+    assert_equal 1, regressions(base, failed("ratchets", row("name3", 9, 7))).size
+    assert_equal 1, regressions(base, failed("ratchets", row("name2", 9, 8))).size
+  end
+
+  def test_partial_baseline_preserves_only_measured_numeric_failures
+    measured = row("required", 9, 7)
+    missing = "ratchet0: audit; current=?; ceiling=-; state=unreadable; direction=down; blocking=true; note=INCONCLUSIVE"
+    base = baseline(Result.new(stage: "ratchets", state: "skipped", body: [measured, missing]))
+    assert_equal [measured], base.fetch("ratchets")
+    assert_empty regressions(base, failed("ratchets", row("required", 8, 7)))
+    assert_equal 1, regressions(base, failed("ratchets", missing)).size
+    assert_equal 1, regressions(base, failed("ratchets", row("audit", 2, 1))).size
+  end
+
+  def test_unreadable_or_empty_failure_is_never_a_standing_numeric_failure
+    unreadable = "ratchet0: audit; current=?; ceiling=7; state=unreadable; direction=down; blocking=true"
+    assert_equal 1, regressions(baseline(failed("ratchets", unreadable)), failed("ratchets", unreadable)).size
+    assert_equal 1, regressions(baseline(failed("suites")), failed("suites")).size
+  end
+
+  def test_aggregate_ratchet_summary_does_not_create_a_second_failure
+    before = row("law_audit.blind", 9, 7)
+    base = baseline(failed("ratchets", before, "measure: 1 blocking, 2 advisory deviations; 12 at recorded value; blocking: law_audit.blind"))
+    assert_equal [before], base.fetch("ratchets")
+    assert_empty regressions(base, failed("ratchets", row("law_audit.blind", 8, 7),
+                                          "measure: 1 blocking, 4 advisory deviations; 10 at recorded value; blocking: law_audit.blind"))
+  end
+
+  def test_fixed_ratchet_slack_and_large_integer_changes_remain_comparable
+    base = baseline(failed("ratchets", row("fixed", 7, 9, direction: "fixed"),
+                           row("large", 9007199254740993, 9007199254740992)))
+    assert_equal 2, regressions(base, failed("ratchets", row("fixed", 6, 9, direction: "fixed"),
+                                            row("large", 9007199254740994, 9007199254740992))).size
+  end
+
+  def test_malformed_cached_baseline_cannot_excuse_failure
+    assert_equal 1, regressions({ "ratchets" => {} }, failed("ratchets", row("required", 8, 7))).size
+  end
+
+  def test_numeric_identifiers_in_generic_failures_are_not_collapsed
+    base = baseline(failed("suites", "test_12 failed"))
+    assert_equal 1, regressions(base, failed("suites", "test_13 failed")).size
+  end
+
   DRIFT = "layout_snapshot: brgen/core/mobile drifted from MASTER/checks/data/layout_snapshots/brgen-core-mobile.json - " \
           "hierarchy %d, density %d, reflow %d, style %d - hierarchy: h1/body ratio %s"
 

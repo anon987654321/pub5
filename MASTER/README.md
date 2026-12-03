@@ -424,6 +424,13 @@ Size overages are ADVISORY unless `MASTER_STRICT_RATCHETS=1`; actual
 syntax, registry and other required checks retain their verdicts.
 The singleton-directory census uses the tracked ancestor set.
 
+Regression comparison uses each ratchet's explicit blocking verdict,
+direction, ceiling and numeric deviation. A partially measured pre-repair
+register can contribute exact numeric failures, but cannot excuse missing
+final proof. Required unreadable rows and failures without comparable
+evidence remain blocking. Repo-wide proof fingerprints the whole checkout;
+narrow proof retains its narrower input scope.
+
 ### Measure before making /fix faster
 
 `MASTER_BOOT_TIMING=1` records the existing startup stages. The `review:complete` event includes `phase_elapsed_s` for the measured Pass boundaries (`observe`, `critique`, `converge`, `style` and `map`). These are accumulated durations, not a decomposition of every operation: `observe` includes its current observation work, and `converge` includes the FixLoop lifecycle. Do not rename either as a separate scan, model, verification or delivery measurement. Missing stage timings mean unmeasured, not zero.

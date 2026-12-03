@@ -275,12 +275,16 @@ module Operator
     BASELINE_FILE = File.join(MASTER, ".master", "check_baseline.json")
 
     def baseline_key(target, root: ROOT, trees: trees_for_target(target))
-      # The target trees' own content, not the whole checkout's: another writer's commit or edit
-      # in a different tree changed the key and the baseline ladder ran again.
       tree_names = Array(trees).map(&:to_s).reject(&:empty?)
-      # Rails proof also executes MASTER's shared checks and design rules.
-      inputs = tree_names.dup
-      inputs << "MASTER" if tree_names.include?("RAILS") && !inputs.include?("MASTER")
+      # Ratchets and sprawl are repo-wide even when the repair is scoped.
+      # A narrower proof may ignore unrelated trees, but never those its
+      # measurements actually read. MASTER owns the shared proof code.
+      only = verification_only
+      inputs = if only.empty? || (only & %w[ratchets sprawl]).any?
+                 ["."]
+               else
+                 (tree_names + ["MASTER"]).uniq
+               end
       head = inputs.map { |tree| committed_version(root, tree) }.join(",")
       diff, diff_status = Master::Io::Exec.capture2("git", "diff", "HEAD", "--binary", "--", *inputs, chdir: root)
       raise "check baseline fingerprint: git diff failed" unless diff_status.success?
@@ -291,13 +295,13 @@ module Operator
       raise "check baseline fingerprint: git ls-files failed" unless untracked_status.success?
 
       paths = untracked.split("\0").reject(&:empty?).select do |relative|
-        inputs.any? { |tree| relative == tree || relative.start_with?("#{tree}/") }
+        inputs.include?(".") || inputs.any? { |tree| relative == tree || relative.start_with?("#{tree}/") }
       end
       untracked_fingerprint = paths.sort.map { |relative| fingerprint_untracked(root, relative) }.join("\0")
       scope = baseline_scope_key_for(tree_names)
       # The lane is part of the key: a code-lane baseline measured no browser check.
       Digest::SHA256.hexdigest([head.strip, scope, diff, untracked_fingerprint, verification_only.join(","),
-                                Master::Fix::WorkLane.current, RUBY_DESCRIPTION, RUBY_PLATFORM].join("\0"))
+                                Master::Fix::WorkLane.current, ENV["MASTER_STRICT_RATCHETS"], RUBY_DESCRIPTION, RUBY_PLATFORM].join("\0"))
     end
 
     # The bytes of every changed or untracked path in the whole repository, root-level files
@@ -319,8 +323,9 @@ module Operator
     end
 
     def committed_version(root, tree)
-      out, status = Master::Io::Exec.capture2("git", "rev-parse", "HEAD:#{tree}", chdir: root)
-      raise "check baseline fingerprint: git rev-parse failed for HEAD:#{tree}" unless status.success?
+      ref = tree == "." ? "HEAD^{tree}" : "HEAD:#{tree}"
+      out, status = Master::Io::Exec.capture2("git", "rev-parse", ref, chdir: root)
+      raise "check baseline fingerprint: git rev-parse failed for #{ref}" unless status.success?
 
       out.strip
     end
