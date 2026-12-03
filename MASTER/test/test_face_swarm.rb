@@ -68,9 +68,16 @@ class TestFaceSwarm < Minitest::Test
   def test_particle_ceiling_never_exceeds_the_shared_stipple_allocation
     settings = deep_config
     settings["particle_budget"] = 500
+    spatial = {
+      "desktop_points" => 640,
+      "mobile_points" => 421,
+      "point_allocation" => { "stipple_fraction" => 0.75 },
+    }
 
-    assert_equal 500, Swarm.particle_budget(config: settings)
-    assert_equal 315, Swarm.particle_budget(config: settings, mobile: true)
+    Master::Face::Contract.stub(:budget, spatial) do
+      assert_equal 480, Swarm.particle_budget(config: settings)
+      assert_equal 315, Swarm.particle_budget(config: settings, mobile: true)
+    end
   end
 
   def test_zero_delta_does_not_advance_the_particle_state

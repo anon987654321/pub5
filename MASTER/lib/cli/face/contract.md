@@ -22,7 +22,7 @@ is subordinate to the existing shared point allocation.
 
 ## Surface responsibilities
 
-`window.rb` owns the standalone component's terminal lifecycle, input, viewport handling and exit/interruption behavior; the default `bin/master` session does not invoke it. `head.rb` builds the reusable deterministic mesh. `ascii.rb` projects and shades that mesh into terminal cells; the web face ports the same rendering rules using its own surface primitives. Terminal-specific sizing may adapt to the available rows and columns, but shared geometry, glyph choices, rounding and state meaning stay governed by the canonical token document.
+`window.rb` owns the standalone component's terminal lifecycle, input, viewport handling and exit/interruption behavior; the default `bin/master` session does not invoke it. `head.rb` builds the reusable deterministic mesh. `ascii.rb` projects and shades that mesh into terminal cells and formats the resulting frames. The web face ports the same rendering rules using its own surface primitives. Terminal-specific sizing may adapt to the available rows and columns, but shared geometry, glyph choices, rounding and state meaning stay governed by the canonical token document.
 
 Typed input follows `Master::CLI::TurnRouter`, the same command path as `bin/master`. Speech and microphone behavior use the existing voice runtime and explicit user interaction. The face never gains shell, filesystem, network-write or deployment authority merely because it is visible in a browser or full-screen terminal.
 
