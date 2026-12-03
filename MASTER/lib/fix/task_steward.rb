@@ -11,6 +11,7 @@ module Master
     # backlog runner again only when the persisted record says it is due.
     class TaskSteward
       POLL_SECONDS = Integer(ENV.fetch("MASTER_TASK_POLL_SECONDS", "15")).clamp(1, 300)
+      SETTLEABLE = %w[running waiting].freeze
 
       class << self
         def start!(root:, bus: nil, runner:, after_run: nil)
@@ -225,9 +226,7 @@ module Master
       end
 
       def settle_mission_failure(record, message)
-        return unless record && %w[fold backlog].include?(record["origin"].to_s)
-        return unless record["auto_continue"] == true && record["state"].to_s == "running"
-        return if leased_by_another_process?(record)
+        return unless settleable?(record)
 
         category = Master::Ground::FailureTaxonomy.shared.classify(message)
         reason = "#{category}: #{message}"
@@ -255,6 +254,15 @@ module Master
         @after_run.call(mission: current, result:)
       rescue StandardError => e
         @bus&.publish("task_steward:after_run_error", error: "#{e.class}: #{e.message}")
+      end
+
+      # A runner that raises before it claims the mission leaves it waiting and
+      # already due: unsettled, the next tick re-ran it with no backoff at all.
+      def settleable?(record)
+        return false unless record && %w[fold backlog].include?(record["origin"].to_s)
+        return false unless record["auto_continue"] == true && SETTLEABLE.include?(record["state"].to_s)
+
+        !leased_by_another_process?(record)
       end
 
       def leased_by_another_process?(record)
