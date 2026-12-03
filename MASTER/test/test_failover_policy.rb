@@ -34,7 +34,8 @@ class TestFailoverPolicy < Minitest::Test
     # RubyLLM's typed errors carry their category through a table, not a literal.
     table = Master::Review::LLMDispatcher::ProviderFailure::RUBY_LLM_ERROR_CATEGORIES
     mapped = table.map { |_error, category| category.to_s }
-    produced = (literal + mapped).uniq
+    # QuotaCheck names its category once (CATEGORY = :exhausted) and its Results carry the constant.
+    produced = (literal + mapped + [Master::Io::QuotaCheck::CATEGORY.to_s]).uniq
 
     models_yml.fetch("fallback_policy").fetch("on").each do |category|
       assert_includes produced, category, "fallback_policy.on lists #{category.inspect}, which no Result.err carries"
