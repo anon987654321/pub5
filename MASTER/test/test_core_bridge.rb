@@ -145,29 +145,18 @@ class CoreBridgeTest < Minitest::Test
   end
 
   def test_backlog_commit_pushes_to_main_and_verifies_the_remote_head
-    Dir.mktmpdir do |root|
+    Dir.mktmpdir do |tmp|
+      # The bridge resolves /var to /private/var, so the probes name the real root.
+      root = File.realpath(tmp)
       sha = "a" * 40
-      mission = Object.new
-      mission.define_singleton_method(:record) { { "origin" => "backlog" } }
-      mission.define_singleton_method(:hold_lease!) { @lease_held = true }
-      mission.define_singleton_method(:lease_held?) { @lease_held }
+      mission = backlog_mission
       git = FakeBacklogGit.new
-      status = Object.new.tap { |value| value.define_singleton_method(:success?) { true } }
       bus = FakeBus.new
-      capture = lambda do |*args, **|
-        case args
-        when ["git", "-C", root, "rev-parse", "--show-toplevel"] then [root, status]
-        when ["git", "-C", root, "ls-remote", "origin", "refs/heads/main"] then ["#{sha}\\trefs/heads/main\\n", status]
-        when ["git", "-C", root, "rev-parse", "HEAD"] then ["#{sha}\\n", status]
-        else flunk("unexpected git probe: #{args.inspect}")
-        end
-      end
 
       Master::Io::GitOperations.stub(:new, ->(_repository) { git }) do
-        Master::Io::Exec.stub(:capture2e, capture) do
+        Master::Io::Exec.stub(:capture2e, backlog_git_capture(root, sha)) do
           Master::Trace::Dmesg.stub(:status, ->(*) {}) do
-            result = Master::CLI::CoreBridge.push_backlog_commit!(mission:, root:, bus:)
-            assert_equal sha, result
+            assert_equal sha, Master::CLI::CoreBridge.push_backlog_commit!(mission:, root:, bus:)
           end
         end
       end
@@ -175,6 +164,30 @@ class CoreBridgeTest < Minitest::Test
       assert mission.lease_held?
       assert git.pushed
       assert bus.events.any? { |name, payload| name == "backlog_executor:pushed" && payload[:commit] == sha }
+    end
+  end
+
+  # A backlog mission that holds its lease and records the push it is told of.
+  def backlog_mission
+    Object.new.tap do |mission|
+      mission.define_singleton_method(:record) { { "origin" => "backlog" } }
+      mission.define_singleton_method(:hold_lease!) { @lease_held = true }
+      mission.define_singleton_method(:lease_held?) { @lease_held }
+      mission.define_singleton_method(:record_repository_push!) { |**| true }
+      mission.define_singleton_method(:block!) { |**| true }
+    end
+  end
+
+  def backlog_git_capture(root, sha)
+    status = Object.new.tap { |value| value.define_singleton_method(:success?) { true } }
+    answers = {
+      %w[rev-parse --show-toplevel] => root,
+      %w[ls-remote origin refs/heads/main] => "#{sha}\trefs/heads/main\n",
+      %w[rev-parse HEAD] => "#{sha}\n",
+    }
+    lambda do |*args, **|
+      flunk("unexpected git probe: #{args.inspect}") unless args.first(3) == ["git", "-C", root]
+      [answers.fetch(args.drop(3)) { flunk("unexpected git probe: #{args.inspect}") }, status]
     end
   end
 

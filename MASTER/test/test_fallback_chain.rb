@@ -70,7 +70,7 @@ class TestFallbackChain < Minitest::Test
 
   def test_empty_success_is_treated_as_a_failed_lane_and_falls_back
     dispatcher = CountingDispatcher.new(
-      "empty-model" => -> { Master::Result.ok("  \\n") },
+      "empty-model" => -> { Master::Result.ok("  \n") },
       "answer-model" => -> { Master::Result.ok("visible answer") },
     )
     agent = build_agent(dispatcher)
