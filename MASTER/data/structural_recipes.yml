@@ -52,7 +52,7 @@ recipes:
       # frozen_string_literal: true
 
       class Marketplace::ListingsController < Marketplace::BaseController
-          include StorefrontSearch
+        include StorefrontSearch
         include Shared::TwoFactorAuth
 
         rate_limit to: 20, within: 3.minutes, only: %i[create],
@@ -65,7 +65,7 @@ recipes:
         before_action -> { require_two_factor!(Current.user) }, only: %i[new create], if: :authenticated?
 
         def index
-          scope = policy_scope(Marketplace::Listing).with_attached_photos.includes(:user, :category)
+          scope = policy_scope(Marketplace::Listing).with_attached_photos.includes(:user, :category).preload(:variants)
           scope = apply_live_search(scope, columns: %w[title description location], vertical: "marketplace", filters: { category_id: params[:category_id] }.compact) if live_search_query.present?
           @kind = Marketplace::Listing.kind_from(params[:kind])
           scope = scope.where(kind: @kind)
@@ -125,6 +125,8 @@ recipes:
           @reviews = @listing.reviews.includes(:user).order(created_at: :desc)
           @review = Marketplace::Review.new if Current.user.present? && @listing.reviewable_by?(Current.user)
           @nearby_listings = nearby_listings_for(@listing)
+          @co_purchases = @listing.frequently_bought_together.to_a
+          @alternatives = alternatives_for(@listing, excluding: @co_purchases) if @listing.category_id
           @questions = @listing.questions.includes(:user, :answered_by).for_display
           @variants = @listing.variants.ordered.includes(:options).in_stock
           @categories = Marketplace::Category.roots.includes(:children)
@@ -227,7 +229,7 @@ recipes:
         # let a job advert arrive carrying rent, and the row would sit there with
         # nothing rendering it.
         def listing_form_options
-          [Marketplace::Category.all, Marketplace::Store.active.where(owner: Current.user).order(:name)]
+          [ Marketplace::Category.all, Marketplace::Store.active.where(owner: Current.user).order(:name) ]
         end
 
         def assign_listing_source(listing, source, store_id)
@@ -254,6 +256,14 @@ recipes:
         # kind is fixed at create. Switching a goods listing to a job afterwards would
         # drop the price requirement from a listing buyers already hold offers on.
         def listing_update_params = listing_params_for_kind(@listing.kind).except(:kind)
+
+        # Same kind, category and currency, best ranked first, minus what is
+        # already shown as bought together.
+        def alternatives_for(listing, excluding:)
+          policy_scope(Marketplace::Listing)
+            .where(kind: listing.kind, category_id: listing.category_id, currency: listing.currency)
+            .where.not(id: [ listing.id, *excluding.map(&:id) ]).ranked.limit(6)
+        end
 
         def nearby_listings_for(listing)
           return Marketplace::Listing.none unless listing.geo?
@@ -346,6 +356,7 @@ recipes:
         before_action :set_restaurant, only: %i[show edit update destroy]
         before_action :authorize_owner!, only: %i[edit update destroy]
         before_action :load_city_places, only: %i[new create edit update]
+        before_action :load_marketplace_store, only: %i[new create]
 
         def index
           # :city as well as :user — the card renders restaurant.city, which was one
@@ -378,18 +389,48 @@ recipes:
         end
 
         def create
-          @restaurant = Current.user.takeaway_restaurants.build(restaurant_params)
-          @restaurant.save ?
-            redirect_to(restaurant_path(@restaurant), notice: t("flash.takeaway.restaurant_created")) :
-            render(:new, status: :unprocessable_entity)
+          result = Takeaway::Provisioner.create_restaurant!(
+            owner: Current.user,
+            attributes: restaurant_params,
+            marketplace_store: @marketplace_store,
+          )
+          @restaurant = result.restaurant
+          redirect_to restaurant_path(@restaurant), notice: t("flash.takeaway.restaurant_created")
+        rescue ActiveRecord::RecordInvalid => error
+          @restaurant = error.record if error.record.is_a?(Takeaway::Restaurant)
+          @restaurant ||= Takeaway::Restaurant.new(restaurant_params)
+          render :new, status: :unprocessable_entity
         end
 
-        def edit; end
+        def edit
+          @opening_hours = Takeaway::OpeningHour.where(restaurant_id: @restaurant.id).index_by(&:weekday)
+        end
 
         def update
-          @restaurant.update(restaurant_params) ?
-            redirect_to(restaurant_path(@restaurant)) :
-            render(:edit, status: :unprocessable_entity)
+          was_active = @restaurant.active?
+          ActiveRecord::Base.transaction do
+            @restaurant.update!(restaurant_params)
+            save_opening_hours! if params.key?(:opening_hours)
+            if !was_active && @restaurant.active?
+              unless @restaurant.menu_items.available.exists? && @restaurant.opening_hours.exists?
+                @restaurant.errors.add(:base, t("takeaway.publish_needs_menu_and_hours"))
+                raise ActiveRecord::RecordInvalid, @restaurant
+              end
+            end
+            sync_marketplace_store!
+          end
+          redirect_to restaurant_path(@restaurant)
+        rescue ActiveRecord::RecordInvalid => error
+          @restaurant = error.record if error.record.is_a?(Takeaway::Restaurant)
+          @opening_hours_error = error.message
+          @opening_hours_input = params[:opening_hours]&.to_unsafe_h
+          @opening_hours = Takeaway::OpeningHour.where(restaurant_id: @restaurant.id).index_by(&:weekday)
+          render :edit, status: :unprocessable_entity
+        rescue ArgumentError => error
+          @opening_hours_error = error.message
+          @opening_hours_input = params[:opening_hours]&.to_unsafe_h
+          @opening_hours = Takeaway::OpeningHour.where(restaurant_id: @restaurant.id).index_by(&:weekday)
+          render :edit, status: :unprocessable_entity
         end
 
         def destroy
@@ -397,9 +438,12 @@ recipes:
             # A closed kitchen may stop trading, but its orders are the customer's
             # receipt and must outlive the restaurant's public listing.
             @restaurant.update!(active: false)
+            sync_marketplace_store!(active: false)
             redirect_to restaurants_path, notice: t("flash.takeaway.restaurant_archived")
           else
+            store_id = @restaurant.marketplace_store_id
             @restaurant.destroy!
+            Marketplace::Store.where(id: store_id).update_all(active: false, updated_at: Time.current) if store_id
             redirect_to restaurants_path
           end
         end
@@ -410,7 +454,54 @@ recipes:
         def open_status = (@open_status ||= Takeaway::OpeningHour.status_for(@restaurants.to_a.map(&:id)))
         helper_method :open_status
 
-        def set_restaurant = (@restaurant = find_by_slug_or_id(Takeaway::Restaurant.publicly_visible, params[:id]))
+        def set_restaurant
+          scope = Takeaway::Restaurant.publicly_visible
+          scope = scope.or(Takeaway::Restaurant.where(user_id: Current.user.id)) if Current.user
+          @restaurant = find_by_slug_or_id(scope, params[:id])
+        end
+
+        def load_marketplace_store
+          store_id = params[:marketplace_store_id].presence
+          return unless store_id
+
+          @marketplace_store = Current.user.marketplace_stores.find_by!(id: store_id, vertical: "restaurants")
+        end
+
+        def sync_marketplace_store!(active: @restaurant.active?)
+          store_id = @restaurant.marketplace_store_id
+          Marketplace::Store.where(id: store_id).update_all(active:, updated_at: Time.current) if store_id
+        end
+
+        # One row per weekday 0..6; anything else in the form is dropped.
+        OPENING_HOURS_FIELDS = 7.times.to_h { |weekday| [ weekday.to_s, %i[opens_at closes_at closed] ] }.freeze
+
+        def save_opening_hours!
+          submitted = params.require(:opening_hours).permit(OPENING_HOURS_FIELDS).to_h
+          7.times do |weekday|
+            row = submitted.fetch(weekday.to_s, {})
+            hour = @restaurant.opening_hours.find_or_initialize_by(weekday:)
+            opens_at = row["opens_at"].to_s
+            closes_at = row["closes_at"].to_s
+
+            if ActiveModel::Type::Boolean.new.cast(row["closed"]) || (opens_at.blank? && closes_at.blank?)
+              hour.destroy! if hour.persisted?
+              next
+            end
+
+            opens_minute = minute_from_time!(opens_at)
+            closes_minute = minute_from_time!(closes_at)
+            closes_minute += Takeaway::OpeningHour::DAY_MINUTES if closes_minute <= opens_minute
+            hour.assign_attributes(opens_minute:, closes_minute:)
+            hour.save!
+          end
+        end
+
+        def minute_from_time!(value)
+          match = value.match(/\A([01]\d|2[0-3]):([0-5]\d)\z/)
+          raise ArgumentError, t("takeaway.opening_hours_invalid_time") unless match
+
+          match[1].to_i * 60 + match[2].to_i
+        end
 
         def authorize_owner!
           redirect_to(restaurants_path, alert: t("flash.takeaway.not_the_owner")) unless @restaurant.owner?(Current.user)
@@ -482,7 +573,7 @@ recipes:
       # frozen_string_literal: true
 
       class Playlist::PlaylistsController < Playlist::BaseController
-          include Playlist::OwnerVisibility
+        include Playlist::OwnerVisibility
         include Playlist::WaveformComments
         allow_unauthenticated_access only: %i[index show embed]
         before_action :require_user_session, only: %i[new create analytics]
@@ -521,17 +612,21 @@ recipes:
           listens = Playlist::Listen.where(playlist_track_id: track_ids)
           @listen_total = listens.count
           @listen_recent = listens.where(created_at: 7.days.ago..).count
+          @unique_listeners = listens.distinct.count(:user_id)
+          @unique_recent = listens.where(created_at: 7.days.ago..).distinct.count(:user_id)
           @listen_counts = listens.group(:playlist_track_id).count
           @analytics_entries.sort_by! { |entry| -@listen_counts.fetch(entry.playlist_track_id, 0) }
         end
 
         def embed
-          @tracks = playlist_tracks
+          return head :not_found unless @playlist.public_access? && owner_active?
+
+          @tracks = playlist_tracks(viewer: nil)
           @embed_options = {
             color: embed_color,
             show_artwork: params[:show_artwork] != "0",
             compact: params[:compact] == "1",
-            hide_branding: params[:hide_branding] == "1"
+            hide_branding: params[:hide_branding] == "1",
           }
           response.headers.delete("X-Frame-Options")
           render layout: false
@@ -565,7 +660,7 @@ recipes:
 
         def local_discovery_tracks
           scope = Playlist::Track.publicly_visible.unexpired
-            .includes(:user, :audio_file_attachment, :artwork_attachment)
+            .includes(:user, audio_file_attachment: :blob, artwork_attachment: { blob: :variant_records })
             .joins(:user)
           scope = scope.where(users: { city_id: Current.city_record.id }) if Current.city_record
           scope.recent.limit(24).to_a
@@ -591,9 +686,10 @@ recipes:
           params.require(:playlist).permit(:name, :description, :public_access, :collaborative)
         end
 
-        def playlist_tracks
+        def playlist_tracks(viewer: Current.user)
           @playlist.playlist_tracks.joins(:track).merge(Playlist::Track.unexpired)
-                   .includes(track: [ { audio_file_attachment: :blob }, { artwork_attachment: :blob } ])
+                   .includes(track: [ :user, { audio_file_attachment: :blob }, { artwork_attachment: :blob } ])
+                   .select { |entry| entry.track.playable_by?(viewer) }
         end
 
         # The canvas fillStyle wants a CSS colour; the embed links pass bare hex
@@ -616,7 +712,6 @@ recipes:
           redirect_to(playlist_path(@playlist), alert: t("shared.flash.not_authorized"))
         end
       end
-      === END
     proofs:
       - kind: rails_test
         app: brgen

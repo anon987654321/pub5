@@ -211,6 +211,8 @@ module Master
           return "recipe0: usage: /fix --list-recipes | /fix --recipe NAME --dry-run | /fix --recipe NAME --apply"
         end
 
+        # An unknown name is a refused request, not a blocked recipe.
+        recipes.fetch(tokens[1])
         case tokens[2]
         when "--dry-run" then structural_recipe_preview(recipes, tokens[1])
         else structural_recipe_apply(recipes, tokens[1], deliberation)

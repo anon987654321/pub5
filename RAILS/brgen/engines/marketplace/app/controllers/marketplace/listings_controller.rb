@@ -75,8 +75,7 @@ class Marketplace::ListingsController < Marketplace::BaseController
     @review = Marketplace::Review.new if Current.user.present? && @listing.reviewable_by?(Current.user)
     @nearby_listings = nearby_listings_for(@listing)
     @co_purchases = @listing.frequently_bought_together.to_a
-    @alternatives = policy_scope(Marketplace::Listing).where(kind: @listing.kind, category_id: @listing.category_id, currency: @listing.currency)
-      .where.not(id: [ @listing.id, *@co_purchases.map(&:id) ]).ranked.limit(6) if @listing.category_id
+    @alternatives = alternatives_for(@listing, excluding: @co_purchases) if @listing.category_id
     @questions = @listing.questions.includes(:user, :answered_by).for_display
     @variants = @listing.variants.ordered.includes(:options).in_stock
     @categories = Marketplace::Category.roots.includes(:children)
@@ -206,6 +205,14 @@ class Marketplace::ListingsController < Marketplace::BaseController
   # kind is fixed at create. Switching a goods listing to a job afterwards would
   # drop the price requirement from a listing buyers already hold offers on.
   def listing_update_params = listing_params_for_kind(@listing.kind).except(:kind)
+
+  # Same kind, category and currency, best ranked first, minus what is
+  # already shown as bought together.
+  def alternatives_for(listing, excluding:)
+    policy_scope(Marketplace::Listing)
+      .where(kind: listing.kind, category_id: listing.category_id, currency: listing.currency)
+      .where.not(id: [ listing.id, *excluding.map(&:id) ]).ranked.limit(6)
+  end
 
   def nearby_listings_for(listing)
     return Marketplace::Listing.none unless listing.geo?

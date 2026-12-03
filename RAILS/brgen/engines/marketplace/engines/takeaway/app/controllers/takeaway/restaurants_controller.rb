@@ -114,7 +114,9 @@ class Takeaway::RestaurantsController < Takeaway::BaseController
 
   def load_marketplace_store
     store_id = params[:marketplace_store_id].presence
-    @marketplace_store = Current.user.marketplace_stores.find_by!(id: store_id, vertical: "restaurants") if store_id
+    return unless store_id
+
+    @marketplace_store = Current.user.marketplace_stores.find_by!(id: store_id, vertical: "restaurants")
   end
 
   def sync_marketplace_store!(active: @restaurant.active?)
