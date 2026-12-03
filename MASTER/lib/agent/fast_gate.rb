@@ -188,15 +188,17 @@ module Master
 
         def index_freshness
           require_relative "law_index"
-          index = LawIndex.index
           expected = LawIndex.input_fingerprint
-          return check("laws_index", "PASS", "source fingerprint #{expected[0, 12]} is current") if index["input_fingerprint"] == expected
+          saved = LawIndex.saved_index
+          if LawIndex.projection_current?(saved, expected)
+            return check("laws_index", "PASS", "source fingerprint #{expected[0, 12]} is current")
+          end
 
-          check("laws_index", "FAIL", "source fingerprint changed; run bin/master laws --reindex")
-        rescue Errno::ENOENT
-          check("laws_index", "FAIL", "index missing; run bin/master laws --reindex")
-        rescue JSON::ParserError => e
-          check("laws_index", "FAIL", "laws_index.json is not valid JSON: #{e.message}")
+          current = LawIndex.rebuild_index(expected)
+          status = ENV["MASTER_STRICT_RATCHETS"] == "1" ? "FAIL" : "ADVISORY"
+          check("laws_index", status, "#{current.fetch('law_count')} laws rebuilt from current sources; saved projection stale or missing; laws --reindex exports it")
+        rescue SystemExit, LoadError, StandardError => e
+          check("laws_index", "FAIL", "current dictionary unavailable: #{e.class}: #{e.message}")
         end
       end
     end

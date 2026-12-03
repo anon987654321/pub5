@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Read the committed Law dictionary without loading the detector runtime.
+# Read the current Law dictionary without loading the full runtime.
 
 require "yaml"
 require "json"
@@ -23,11 +23,6 @@ module Master
           flags = argv.grep(/\A--/)
           argv.delete_if { |a| a.start_with?("--") }
           return reindex if flags.include?("--reindex")
-          unless File.file?(index_path)
-            warn "laws: index missing; run bin/master laws --reindex"
-            return 66
-          end
-
           id = argv.first
           if flags.include?("--json") || !id.nil?
             id ? one(id) : all_json
@@ -40,8 +35,21 @@ module Master
           @index_path ||= data_path(INDEX_FILE)
         end
 
-        def index
+        # The committed JSON is a derived projection, not law authority.
+        def index = current_index
+
+        def saved_index
           JSON.parse(File.read(index_path))
+        rescue Errno::ENOENT, JSON::ParserError
+          nil
+        end
+
+        def projection_current?(snapshot, fingerprint)
+          snapshot.is_a?(Hash) && snapshot["schema"] == 1 &&
+            snapshot["input_fingerprint"] == fingerprint &&
+            snapshot["laws"].is_a?(Hash) && !snapshot["laws"].empty? &&
+            snapshot["law_count"] == snapshot["laws"].size &&
+            snapshot["laws"].all? { |id, row| row.is_a?(Hash) && row["id"] == id }
         end
 
         def input_paths
@@ -54,6 +62,7 @@ module Master
             data_path("incidents.yml"),
             data_path("soul.yml"),
             data_path("laws.yml"),
+            File.expand_path("agent_cli.rb", __dir__),
           ]
         end
 
@@ -69,12 +78,18 @@ module Master
         # Rebuild stale evidence in memory; read-only callers never rewrite the index.
         def current_index
           fingerprint = input_fingerprint
-          saved = index if File.file?(index_path)
-          return saved if saved && saved["input_fingerprint"] == fingerprint
+          saved = saved_index
+          return saved if projection_current?(saved, fingerprint)
 
+          rebuild_index(fingerprint)
+        end
+
+        def rebuild_index(fingerprint = input_fingerprint)
           @laws_yml = nil
           current = build_index
-          raise "Law sources changed during lookup" unless current["input_fingerprint"] == fingerprint
+          unless projection_current?(current, fingerprint)
+            raise "Law sources changed or dictionary is incomplete"
+          end
 
           current
         end
@@ -114,12 +129,11 @@ module Master
         end
 
         def revision
-          @revision ||= begin
-            head = File.join(repo_root, ".git", "HEAD")
-            File.read(head).strip =~ /ref:\s*(.+)/ ? File.read(File.join(repo_root, ".git", Regexp.last_match(1))).strip : "unknown"
-          rescue StandardError
-            "unknown"
-          end
+          require "open3"
+          output, status = Open3.capture2("git", "-C", repo_root, "rev-parse", "HEAD", err: File::NULL)
+          status.success? ? output.strip : "unknown"
+        rescue SystemCallError
+          "unknown"
         end
 
         def build_index
@@ -129,8 +143,9 @@ module Master
         end
 
         def write_index!
-          payload = build_index
-          File.write(index_path, "#{JSON.pretty_generate(payload)}\n")
+          require_relative "../io/atomic_write"
+          payload = rebuild_index
+          Master::Io::AtomicWrite.write_atomic(index_path, "#{JSON.pretty_generate(payload)}\n")
           payload
         end
 

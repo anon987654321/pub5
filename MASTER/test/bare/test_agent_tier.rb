@@ -169,6 +169,46 @@ module Master
         assert_equal "test/test_adversarial_law.rb", row.dig("fixtures", "proof")
       end
 
+      def test_law_index_rebuilds_in_a_fresh_bare_process
+        require "open3"
+        script = <<~'RUBY'
+          require ARGV.fetch(0)
+          tool = Master::Agent::LawIndex
+          abort "runtime was booted" if Master.respond_to?(:law)
+          current = tool.rebuild_index
+          abort "temporary accessor leaked" if Master.respond_to?(:law)
+          abort "missing lexical detector" unless current.dig("laws", "OMIT_NEEDLESS_WORDS", "bare_detector")
+          puts current.fetch("law_count")
+        RUBY
+        out, err, status = Open3.capture3(RbConfig.ruby, "-e", script, File.join(master_root, "lib/agent/law_index.rb"))
+        assert status.success?, err
+        assert_operator Integer(out), :>, 100
+      end
+
+      def test_law_index_export_contains_its_own_current_inputs
+        require "open3"
+        Dir.mktmpdir("law-kit") do |dir|
+          ExportKit.copy_tree(dir)
+          script = <<~'RUBY'
+            require_relative "lib/agent/law_index"
+            tool = Master::Agent::LawIndex
+            abort "stale export" unless tool.projection_current?(tool.saved_index, tool.input_fingerprint)
+            puts tool.current_index.fetch("law_count")
+          RUBY
+          out, err, status = Open3.capture3(RbConfig.ruby, "-e", script, chdir: dir)
+          assert status.success?, err
+          assert_equal LawIndex.current_index.fetch("law_count"), Integer(out)
+          File.write(File.join(dir, "data/laws.yml"), "invalid: [")
+          broken = <<~'RUBY'
+            require_relative "lib/agent/fast_gate"
+            row = Master::Agent::FastGate.index_freshness
+            abort row.inspect unless row[:status] == "FAIL"
+          RUBY
+          _, err, status = Open3.capture3(RbConfig.ruby, "-e", broken, chdir: dir)
+          assert status.success?, err
+        end
+      end
+
       def test_law_index_writer_emits_a_final_newline
         Dir.mktmpdir do |dir|
           previous_path = LawIndex.instance_variable_get(:@index_path)
@@ -190,15 +230,25 @@ module Master
           output = File.join(dir, "laws_index.json")
           LawIndex.instance_variable_set(:@index_path, output)
 
-          capture_io { assert_equal 66, LawIndex.run(["--json"]) }
-          assert_equal "FAIL", FastGate.index_freshness.fetch(:status)
+          previous_strict = ENV["MASTER_STRICT_RATCHETS"]
+          ENV.delete("MASTER_STRICT_RATCHETS")
+          capture_io { assert_equal 0, LawIndex.run(["--json"]) }
+          assert_equal "ADVISORY", FastGate.index_freshness.fetch(:status)
           refute File.exist?(output)
 
           stale = '{"input_fingerprint":"stale"}'
           File.write(output, stale)
-          assert_equal "FAIL", FastGate.index_freshness.fetch(:status)
+          assert_equal "ADVISORY", FastGate.index_freshness.fetch(:status)
           assert_equal stale, File.binread(output)
+          File.write(output, "{broken")
+          assert_equal "ADVISORY", FastGate.index_freshness.fetch(:status)
+          assert_equal "{broken", File.binread(output)
+          ENV["MASTER_STRICT_RATCHETS"] = "1"
+          assert_equal "FAIL", FastGate.index_freshness.fetch(:status)
+          LawIndex.write_index!
+          assert_equal "PASS", FastGate.index_freshness.fetch(:status)
         ensure
+          ENV["MASTER_STRICT_RATCHETS"] = previous_strict
           LawIndex.instance_variable_set(:@index_path, previous_path)
         end
       end

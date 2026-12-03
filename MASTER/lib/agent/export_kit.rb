@@ -52,17 +52,23 @@ module Master
         end
 
         def copy_tree(kit)
-          %w[lib/agent data law].each { |d| FileUtils.mkdir_p(File.join(kit, d)) }
+          %w[lib/agent lib/io lib/review/scan data law checks/data].each { |d| FileUtils.mkdir_p(File.join(kit, d)) }
           %w[agent_cli.rb bare_law_loader.rb bare_scan.rb law_index.rb receipts.rb fast_gate.rb
              hooks.rb kinds_registry.rb].each do |mod|
             FileUtils.cp(File.join(master_root, "lib", "agent", mod), File.join(kit, "lib", "agent", mod))
           end
           FileUtils.cp(data_path("laws.yml"), File.join(kit, "data", "laws.yml"))
           FileUtils.cp(data_path("law_kinds.yml"), File.join(kit, "data", "law_kinds.yml"))
-          index = File.join(master_root, "data", "laws_index.json")
-          FileUtils.cp(index, File.join(kit, "data", "laws_index.json")) if File.file?(index)
+          %w[incidents.yml soul.yml].each do |name|
+            FileUtils.cp(data_path(name), File.join(kit, "data", name)) if File.file?(data_path(name))
+          end
+          %w[io/atomic_write.rb review/scan/code_metrics.rb].each do |path|
+            FileUtils.cp(File.join(master_root, "lib", path), File.join(kit, "lib", path))
+          end
           fixtures = File.join(master_root, "checks", "data", "law_fixtures.yml")
-          FileUtils.cp(fixtures, File.join(kit, "data", "law_fixtures.yml")) if File.file?(fixtures)
+          FileUtils.cp(fixtures, File.join(kit, "checks", "data", "law_fixtures.yml")) if File.file?(fixtures)
+          require_relative "law_index"
+          File.write(File.join(kit, "data", "laws_index.json"), "#{JSON.pretty_generate(LawIndex.current_index)}\n")
           FileUtils.cp(File.expand_path("../../law/lexical.rb", __dir__), File.join(kit, "law", "lexical.rb"))
           # The runner script is the kit's own bin; it binds the copied tree.
           File.write(File.join(kit, "run.sh"), <<~RUN)

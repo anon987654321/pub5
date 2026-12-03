@@ -165,6 +165,16 @@ module Master
       def with_stub_law
         @stub_mutex ||= Mutex.new
         @stub_mutex.synchronize do
+          # A lexical definition may read a constitutional section at load
+          # time. Supply the same section without loading the full runtime,
+          # and never replace an already available runtime accessor.
+          bare_accessor = !Master.respond_to?(:law)
+          if bare_accessor
+            Master.define_singleton_method(:law) do |section|
+              path = File.expand_path("../../data/laws.yml", __dir__)
+              YAML.safe_load_file(path, permitted_classes: [Date, Time], aliases: true).fetch(section.to_s)
+            end
+          end
           had_law = Object.const_defined?(:Law, false)
           previous_law = Object.const_get(:Law, false) if had_law
           Object.send(:remove_const, :Law) if had_law
@@ -183,6 +193,7 @@ module Master
             Object.send(:remove_const, :Law)
           end
           Object.const_set(:Law, previous_law) if had_law
+          Master.singleton_class.send(:remove_method, :law) if bare_accessor
         end
       end
 
