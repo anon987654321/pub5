@@ -1,5 +1,14 @@
 # frozen_string_literal: true
 
+# Run as a script, load MASTER's bundle before anything else activates a gem.
+# The linter Laws (rubocop, reek) answer only inside it; run bare they found
+# nothing without saying so, and --ratchet recorded 26245 against the 36265
+# operator measure sees - a "new low" that was 10020 findings unread.
+if $PROGRAM_NAME == __FILE__
+  ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../../Gemfile", __dir__)
+  require "bundler/setup"
+end
+
 require_relative "../io/exec"
 
 # What MASTER's own rules find in MASTER's own tree.

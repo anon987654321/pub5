@@ -6,7 +6,8 @@
 # type.
 class LinktreePage < ApplicationRecord
   belongs_to :creator_profile
-  has_many :linktree_links, -> { order(:position) }, dependent: :destroy
+  # The order scope stops Rails inferring the inverse, so it is named.
+  has_many :linktree_links, -> { order(:position) }, dependent: :destroy, inverse_of: :linktree_page
   has_many :linktree_events, dependent: :destroy
 
   validates :slug, presence: true, uniqueness: true,

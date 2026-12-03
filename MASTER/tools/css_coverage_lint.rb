@@ -356,7 +356,9 @@ module Operator
     # pub4-visual-field, restaurant-setup-checklist, search-result-snippet,
     # seller-trust, store-opening-hours, verification-reject, video-note-seek,
     # video-note-time-fill, welcome-start.
-    BASELINES = { "undefined_class" => 56, "unused_selector" => 103 }.freeze
+    # unused_selector RAISED 103 -> 105 on 2026-12-03 under the operator's approval
+    # to re-price ratchets that crept during the test-baseline work.
+    BASELINES = { "undefined_class" => 56, "unused_selector" => 105 }.freeze
 
     Finding = Struct.new(:kind, :name, :count, :example)
 

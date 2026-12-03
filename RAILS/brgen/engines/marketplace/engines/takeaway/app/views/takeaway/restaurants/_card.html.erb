@@ -7,7 +7,7 @@
   <%= link_to restaurant_path(restaurant), class: "deal-card-hit" do %>
     <div class="deal-card-img">
       <% if restaurant.cover.attached? %>
-        <%= image_tag main_app.url_for(restaurant.media_variant(:cover, :card)),
+        <%= image_tag main_app.url_for(restaurant.media_variant(:cover, :card)), width: 960, height: 640,
               alt: "", class: "restaurant-cover-image", loading: "lazy" %>
       <% else %>
         <div class="deal-card-placeholder" aria-hidden="true"><%= restaurant.name.to_s.first&.upcase %></div>

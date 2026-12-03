@@ -189,10 +189,17 @@ module Operator
       end
     end
 
+    # Catalogue keys keep their authored case (TRUTHFUL_STATUS_causal_trace_is_evidence);
+    # looking them up by the upcased id found nothing and read every child as undeclared.
+    def declared_severity(id, entry)
+      entries = master_laws.dig("law_catalogue", "entries") || {}
+      key = (entry["id"] || id).to_s
+      row = entries[key] || entries.find { |name, _row| name.to_s.casecmp?(key) }&.last
+      entry["severity"] || row&.fetch("severity", nil) || master_laws.dig("law_catalogue", "defaults", "severity")
+    end
+
     def conflict(id, home, fix, severity, entry)
-      declared = entry["severity"] ||
-                 master_laws.dig("law_catalogue", "entries", id, "severity") ||
-                 master_laws.dig("law_catalogue", "defaults", "severity")
+      declared = declared_severity(id, entry)
       reasons = []
       reasons << "severity: #{normalised(declared)} declared, #{normalised(severity)} enforced" if
         normalised(severity) != normalised(declared)

@@ -22,7 +22,7 @@
       <%= f.file_field :cover, accept: "image/jpeg,image/png,image/webp" %>
       <%= tag.p t("takeaway.restaurant_cover_hint"), class: "form-help" %>
       <% if @restaurant.cover.attached? %>
-        <%= image_tag main_app.url_for(@restaurant.media_variant(:cover, :card)), alt: "", class: "restaurant-cover-preview" %>
+        <%= image_tag main_app.url_for(@restaurant.media_variant(:cover, :card)), width: 960, height: 640, alt: "", class: "restaurant-cover-preview" %>
       <% end %>
     </div>
     <div class="field"><%= f.label :delivery_fee_cents, t("takeaway.delivery_fee") %><%= f.number_field :delivery_fee_cents, inputmode: "numeric" %></div>

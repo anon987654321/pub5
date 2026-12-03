@@ -44,7 +44,7 @@
     <% dish = @menu_items.find { |item| item.photo.attached? } %>
     <div class="deal-card-img">
       <% if @restaurant.cover.attached? %>
-        <%= image_tag main_app.url_for(@restaurant.media_variant(:cover, :hero)),
+        <%= image_tag main_app.url_for(@restaurant.media_variant(:cover, :hero)), width: 1600, height: 1000,
               alt: @restaurant.name, class: "restaurant-cover-image" %>
       <% elsif dish %>
         <%= responsive_image_tag dish.photo, alt: dish.name, widths: [ 720, 1_200 ], sizes: "(max-width: 768px) 100vw, 780px" %>

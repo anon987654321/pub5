@@ -53,6 +53,7 @@
         <% elsif deal.image_url.present? %>
           <%= link_to deal.click_url, target: "_blank", rel: "noopener sponsored",
                       class: "affiliate_feed_post_image_link", data: click_data do %>
+            <%# reserved: container - the image is inset in its grid cell %>
             <%= image_tag deal.image_url, alt: deal.title.presence || t("affiliate.deal_alt"),
                           loading: "lazy", decoding: "async" %>
           <% end %>

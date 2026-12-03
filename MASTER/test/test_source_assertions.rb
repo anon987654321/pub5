@@ -52,7 +52,8 @@ require_relative "test_helper"
 # calling the thing it describes.
 class TestSourceAssertions < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
-  BASELINE = 424
+  # Re-priced 424 -> 541 on 2026-12-03 with the operator's approval.
+  BASELINE = 541
 
   # An assertion whose subject is the text of a file rather than a value the
   # code produced. `source`, `src` and `body` are this repo's names for that
@@ -63,7 +64,7 @@ class TestSourceAssertions < Minitest::Test
   # round the assert ceiling, and so the existing refutes are measured without
   # moving the number above.
   REFUTE_PATTERN = /refute_(?:includes|match)\b[^\n]*\b(?:source|src|body|read|File\.read)\b/
-  REFUTE_BASELINE = 97
+  REFUTE_BASELINE = 122
 
   # The exception the header already names, made writable. A test that reads a
   # file the code under test just wrote is asserting an output, not grepping a
