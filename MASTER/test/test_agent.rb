@@ -644,4 +644,16 @@ end
     assert_same @agent.instance_variable_get(:@circuit_breaker), @agent.circuit_breaker
     assert_empty router.open_breakers
   end
+
+  def test_llm_router_allows_a_healthy_fallback
+    open_models = ["primary"]
+    breaker = Object.new
+    breaker.define_singleton_method(:open?) { |model| open_models.include?(model) }
+    agent = Struct.new(:candidate_models, :circuit_breaker).new(%w[primary fallback], breaker)
+    router = Master::Fix::FixLoop::LlmRouter.new(agent)
+
+    assert_empty router.open_breakers
+    open_models << "fallback"
+    assert_equal %w[primary fallback], router.open_breakers
+  end
 end

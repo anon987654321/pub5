@@ -14,8 +14,8 @@ subsystems:
     meaning: LLM fix stage only skips when every fallback-chain model is exhausted, not any one
     evidence: 'commits 2caa7e7ac, d0f488c77 -- was blocking on any unrelated model (e.g. a dead
       free-tier fallback) even when the actually-used model was healthy; found live via round 22-26 check output.
-      Re-verified 2026-09-10 by reading the predicate: lib/fix/fix_loop/llm_router.rb:26 returns the model
-      list only when models.all? { |m| registry.open?(m) }, and [] otherwise, so one open breaker skips nothing.'
+      Re-verified 2026-09-10 by reading LlmRouter#open_breakers, now in lib/fix/fix_loop/pass_runner_builder.rb.
+      The breaker check returns the model list when models.all? { |m| registry.open?(m) }, and [] otherwise.'
     last_checked: '2026-09-10'
   fix_loop.self_test_check:
     status: verified
