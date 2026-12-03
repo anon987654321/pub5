@@ -1446,7 +1446,7 @@ skills_registry:
   - name: open-resources
     description: Find and assess free, open-source and open-licensed tools, models, datasets and creative assets.
     triggers:
-    - '\b(?:free tools?|free software|free models?|open.source (?:tools?|models?|software)|open.licensed assets?|no.cost tools?|free tier|free alternative|open datasets?|royalty.free)\b'
+    - '\b(?:free tools?|free software|free models?|open.source (?:\w+ )?(?:tools?|models?|software)|open.licensed assets?|no.cost tools?|free tier|free alternative|open datasets?|royalty.free)\b'
     body: |-
       The open-resources skill finds the least costly resource that genuinely fits the job. Distinguish open-source software, open model weights, open data, public-domain works, permissively licensed assets, gratis services and time-limited trials; they are not interchangeable. Verify the source repository, maintainer, recent activity, release, platform support, licence and actual terms before recommending adoption.
 
@@ -1495,7 +1495,7 @@ skills_registry:
   - name: rails-engineering
     description: Engineer the existing Ruby on Rails applications for correctness, data integrity, performance, security and maintainability.
     triggers:
-    - '\b(?:rails engineering|active record|activerecord|n\+1 quer(?:y|ies)|slow rails|rails performance|rails migration|solid queue|hotwire|turbo streams?|stimulus controller|action cable|ruby on rails|rails upgrade|database index(?:ing)?)\b'
+    - '\b(?:rails engineering|active record|activerecord|n\+1 quer(?:y|ies)|slow rails|rails performance|rails migrations?|solid queue|hotwire|turbo streams?|stimulus controller|action cable|ruby on rails|rails upgrade|database index(?:ing)?)\b'
     body: |-
       The rails-engineering skill works within the repository's pinned Rails and Ruby versions and each app's existing architecture. Read RAILS/apps.yml, app-local conventions, shared ownership boundaries, Gemfiles/lockfiles, laws and relevant tests before editing. Do not homogenize distinct products or create a parallel frontend/backend architecture.
 
@@ -1662,7 +1662,7 @@ skills_registry:
   - name: simplicity
     description: Reduce unnecessary complexity without weakening laws, contracts, product identity or behavior.
     triggers:
-    - '\b(?:simplify (?:this |the )?(?:diff|change|code|implementation|workflow|design)|simplification|reduce complexity|remove unnecessary abstractions?|apply KISS|YAGNI|minimal solution|over.engineer(?:ed|ing)?)\b'
+    - '\b(?:simplify (?:this |the )?(?:current )?(?:diff|change|code|implementation|workflow|design)|simplification|reduce complexity|remove unnecessary abstractions?|apply KISS|YAGNI|minimal solution|over.engineer(?:ed|ing)?)\b'
     body: |-
       The simplicity skill reduces unnecessary concepts, states, branches, dependencies and duplicated mechanisms. It does not optimize line count or impose a generic minimalist style. First read the task contract, applicable MASTER Laws, tree ownership, existing implementation and tests. The authority order is unchanged: soul.yml, laws.yml, executable laws and gates, tree contracts, then Git history.
 
@@ -1732,7 +1732,7 @@ skills_registry:
     description: "Apply the existing governed /fix workflow, mode semantics, authorization gates and evidence requirements without creating a competing repair process."
     triggers:
     - "(?:\\A|\\s)/fix\\b"
-    - "\\b(?:master fix pipeline|governed repair pipeline|fix mode semantics|repair mode workflow|audit mode workflow|visual mode workflow|elevate mode workflow)\\b"
+    - "\\b(?:master fix pipeline|governed (?:repair|fix) pipeline|fix mode semantics|repair mode workflow|audit mode workflow|visual mode workflow|elevate mode workflow)\\b"
     body: |-
       /fix is pub5's governed repair and convergence path. It does not replace research, judgment, the task contract, Laws or the owning tree's acceptance profile. Read current MASTER/data/soul.yml, MASTER/data/laws.yml, executable gates, relevant tree contract and live /fix protocol before interpreting a mode or proposing a write.
 

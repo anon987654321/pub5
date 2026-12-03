@@ -163,7 +163,7 @@ class TestSkills < Minitest::Test
     assert_match(/BIZ owns aerospace programme scope/, body.call("aerospace-engineering"))
     assert_match(/Never describe a printed part, simulation or prototype as flight-qualified/, body.call("aerospace-engineering"))
     assert_match(/pledge and unveil/, body.call("openbsd-operations"))
-    assert_match(/candidate adapters, not assumed installed dependencies/, body.call("media-review"))
+    assert_match(/optional adapters, not assumed dependencies/, body.call("media-review"))
     assert_match(/Never start a physical print/, body.call("studio-3d"))
   end
 
@@ -660,9 +660,9 @@ class TestSkills < Minitest::Test
     assert_match(/MASTER\/data\/laws.yml/, body.call("master-authority-chain"))
     assert_match(/EXTERNAL_RESEARCH_IS_EVIDENCE_NOT_AUTHORITY/, body.call("master-authority-chain"))
     assert_match(/--apply, --mode=repair and a named governed target/, body.call("master-fix-pipeline"))
-    assert_match(/audit and visual modes remain read-only/, body.call("master-fix-pipeline"))
+    assert_match(/audit and visual modes remain read-only/i, body.call("master-fix-pipeline"))
     assert_match(/one writer at a time/, body.call("master-fix-pipeline"))
-    assert_match(/Applicability is neither compliance PASS/, body.call("master-law-measurement"))
+    assert_match(/applicability is neither compliance PASS/i,body.call("master-law-measurement"))
     assert_match(/required gate/, body.call("master-law-measurement"))
     assert_match(/No parallel subagents, competing writers or Git worktrees/, body.call("bounded-implementation-planning"))
     assert_match(/a routing test proves discovery/, body.call("skill-authoring-evaluation"))
@@ -745,8 +745,8 @@ class TestSkills < Minitest::Test
 
   def test_matt_pocock_workflows_obey_pub5_boundaries
     body = ->(name) { registry.fetch("skills").find { |skill| skill["name"] == name }.fetch("body") }
-    assert_match(/no parallel implementers/, body.call("implement-spec"))
-    assert_match(/no branches or worktrees/, body.call("implement-spec"))
+    assert_match(/prohibits parallel subagents, parallel implementers, branches and worktrees/,
+                 body.call("implement-spec"))
     assert_match(/Ruby or zsh/, body.call("wizard"))
     assert_match(/Do not install Husky/, body.call("setup-pre-commit"))
     assert_match(/Preserve authorized fast-forward pushes to main/, body.call("git-guardrails-claude-code"))
