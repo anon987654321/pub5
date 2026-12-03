@@ -128,6 +128,22 @@ class TestDataReachAttribution < Minitest::Test
     end
   end
 
+  def test_identifier_index_preserves_boundaries_and_literal_fallback
+    rng = Random.new(42)
+    keys = %w[a alpha alpha_beta alpha2 2 _ a2 case KEY café a-b a.b x?]
+    suffixes = ["", " ", ":", "'", '"', "2", "_more", "é", "\u0301", "!", "\n", "-b"]
+    sources = Array.new(150) do
+      prefix = ["'", '"', ":", " ", "x", "\n"].sample(random: rng)
+      "#{prefix}#{keys.sample(random: rng)}#{suffixes.sample(random: rng)}"
+    end
+    sources += [":only_é", ":only2", ":only_extra", ":separate", "fragment", "%i[listed_42]"]
+    keys += %w[only only_ only2 only_extra separate fragment listed_42]
+    lookup = Tool.name_lookup(sources)
+    keys.each do |key|
+      assert_equal sources.any? { |src| Tool.names?(key, src) }, lookup.call(key), key
+    end
+  end
+
   def test_attributed_requires_the_yaml_basename_in_the_same_file
     Tool.instance_variable_set(:@code_files, {
       "phase.rb" => "state['success_criteria']",

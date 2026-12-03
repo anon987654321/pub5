@@ -407,6 +407,11 @@ Rename candidate discovery accumulates definitions in source order rather
 than allocating an array at each AST node. Law-hygiene rows measure their
 own instruments rather than rebuilding the entire five-part report.
 
+Data-reach indexes ordinary identifier keys in one corpus pass; unusual
+keys use the original literal matching rule. Rename discovery skips parsing
+files containing neither declaration keyword, and still uses Prism to
+distinguish actual definitions from strings and comments.
+
 ### Measure before making /fix faster
 
 `MASTER_BOOT_TIMING=1` records the existing startup stages. The `review:complete` event includes `phase_elapsed_s` for the measured Pass boundaries (`observe`, `critique`, `converge`, `style` and `map`). These are accumulated durations, not a decomposition of every operation: `observe` includes its current observation work, and `converge` includes the FixLoop lifecycle. Do not rename either as a separate scan, model, verification or delivery measurement. Missing stage timings mean unmeasured, not zero.

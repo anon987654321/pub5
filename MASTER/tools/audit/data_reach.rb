@@ -186,11 +186,17 @@ module Operator
     def name_lookup(sources)
       corpus = sources.join("\0")
       words = sources.each_with_object(Set.new) { |src, all| all.merge(word_lists[src]) }
+      # Ordinary identifier keys have exactly one possible match at each
+      # quote/colon boundary. Index those once; punctuation and non-ASCII
+      # keys retain the literal regular expression with its original boundary.
+      identifiers = corpus.scan(/["':]([A-Za-z0-9_]+)\b/).flatten.to_set
       answers = {}
       ->(key) do
         name = key.to_s
         answers.fetch(name) do
-          answers[name] = if name.include?("\0")
+          answers[name] = if name.match?(/\A[A-Za-z0-9_]+\z/)
+                            words.include?(name) || identifiers.include?(name)
+                          elsif name.include?("\0")
                             sources.any? { |src| names?(name, src) }
                           else
                             words.include?(name) || corpus.match?(/["':]#{Regexp.escape(name)}\b/)

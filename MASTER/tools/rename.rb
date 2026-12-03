@@ -76,6 +76,10 @@ module Operator
     def read_definitions
       ruby_files.flat_map do |path|
         source = File.read(path)
+        # Neither declaration can exist without its literal Ruby keyword.
+        # False positives (comments, strings, heredocs) still go through Prism.
+        next [] unless source.include?("class") || source.include?("module")
+
         result = Prism.parse(source)
         next [] unless result.success?
 

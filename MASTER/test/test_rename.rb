@@ -65,6 +65,15 @@ class TestRename < Minitest::Test
     assert_includes row, "-> DemoThing"
   end
 
+  def test_definition_free_source_does_not_create_candidates
+    write("lib/ordinary.rb", "values = [1, 2, 3]\n")
+    write("lib/decoys.rb", "# class FakeManager\ntext = 'module BogusHandler'\n")
+    rows = candidates.join("\n")
+    assert_includes rows, "DemoThingManager"
+    refute_includes rows, "FakeManager"
+    refute_includes rows, "BogusHandler"
+  end
+
   def test_nested_definitions_keep_source_order_and_ignore_heredocs
     write("lib/nested.rb", <<~'RUBY')
       module Outer
