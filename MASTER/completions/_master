@@ -16,7 +16,7 @@ _master() {
     'documents:transcribe and sequence a local folder of photographed letters without altering the originals'
     'exit:leave the current MASTER session'
     'explain:the measured five-tree topology'
-    'fix:named repair and proof; bare or inferred requests preview'
+    'fix:repair and proof, write-enabled by default; --dry-run previews'
     'help:MASTER commands and syntax'
     'incident:a private dated log of what happened, kept on this machine'
     'ios:start iOS/PWA onboarding'

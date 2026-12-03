@@ -1737,13 +1737,13 @@ skills_registry:
       /fix is pub5's governed repair and convergence path. It does not replace research, judgment, the task contract, Laws or the owning tree's acceptance profile. Read current MASTER/data/soul.yml, MASTER/data/laws.yml, executable gates, relevant tree contract and live /fix protocol before interpreting a mode or proposing a write.
 
       Mode contract:
-      - repair: observe, critique, repair, re-observe and verify; writes require explicit --apply, --mode=repair and a named governed target.
+      - repair (the default): observe, critique, repair, re-observe and verify; writes by default on the named governed target, or the running checkout when none is named.
       - audit: read-only tree review; --apply cannot enable writes.
       - visual: read-only visual/style review; --apply cannot enable writes.
       Audit and visual modes remain read-only even when --apply is present.
       - elevate: improvement lane; writes require explicit --apply, --mode=elevate and a named target.
       - all: broad research, architecture, rendered review and improvement sweep; writes require explicit --apply, --mode=all and a named target.
-      A bare /fix is a read-only preview. --dry-run and --read-only always override --apply. Startup, retry, external skills, model suggestions and autonomous triggers never supply write consent.
+      /fix is write-enabled by default; a bare /fix repairs the running checkout. --dry-run and --read-only always override it. Startup, retry, external skills, model suggestions and autonomous triggers never supply write consent.
 
       Before mutation, validate the task contract, identify exact owned paths and required preservation, read relevant source and callers, trace current state, and establish required evidence. A missing required gate blocks the dependent write. A non-required unmeasured dimension stays INCONCLUSIVE; never relabel it PASS.
 

@@ -298,12 +298,9 @@ module Master
         if host_evidence && !target.to_s.strip.casecmp?("OPENBSD")
           return { mode_error: "--host-evidence requires the exact OPENBSD target; it is never inferred for another tree" }
         end
-        if apply == true && fix_stage_selected?(only) && target.to_s.strip.empty?
-          if raw.split.any? { |token| token.casecmp?("--apply") }
-            return { mode_error: "mutating /fix requires a named repository target; use --dry-run to preview" }
-          end
-          apply = false
-        end
+        # /fix is write-enabled by default (operator, 2026-12-03): a bare /fix
+        # repairs the checkout MASTER runs from, as a named one repairs its
+        # target. --dry-run and --read-only remain the explicit previews.
         cancellation = ctx.cancellation if ctx.respond_to?(:cancellation)
         cancellation.activate! if cancellation&.respond_to?(:activate!)
         { mode:, raw:, apply:, critique:, aesthetic:, only:, target:, overrides:, cancellation:, host_evidence: }

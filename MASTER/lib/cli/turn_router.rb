@@ -219,8 +219,12 @@ module Master
         dispatch_slash("/#{word.downcase} #{args}".strip, container:)
       end
 
+      # A full-workflow request ("run MASTER through itself") repairs like any
+      # /fix; it previews only when the words ask for a preview or dry run.
       def dispatch_reading(text, container:, felt_sense: nil, on_turn: nil, cancellation: nil)
-        inferred = { command: "fix", args: reading_args(pass_args_from(text)), confidence: 0.9 }
+        args = pass_args_from(text)
+        args = reading_args(args) if reading_intent?("fix", text)
+        inferred = { command: "fix", args:, confidence: 0.9 }
         dispatch_inferred(inferred, container:, felt_sense:, on_turn:, cancellation:)
       end
 
@@ -385,6 +389,10 @@ module Master
         # A direct deploy/redeploy imperative may be phrased as a polite question.
         # Recognise that explicit action before punctuation can send it to chat.
         return false if OperatorIntent.direct_deploy_request?(value)
+        # A typed --confirm is the operator's explicit approval, so the line is an
+        # instruction however politely it is phrased; the operator proposal
+        # that follows still applies its own confirmation rules.
+        return false if value.match?(/(?:\A|\s)--confirm\b/)
         return true if value.end_with?("?")
         return false if value.match?(QUESTION_IMPERATIVE)
 

@@ -612,6 +612,9 @@ class TestSkills < Minitest::Test
     assert_match(/human must inspect the evidence content/, consent)
   end
 
+  # /fix is write-enabled by default (operator, 2026-12-03).
+  FIX_REPAIRS_BY_DEFAULT = /repair \(the default\).*writes by default on the named governed target/
+
   MASTER_WORKFLOW_SKILLS = {
     "master-authority-chain" => [
       "check the source authority chain", "who owns this path and its canonical source"
@@ -659,7 +662,7 @@ class TestSkills < Minitest::Test
     assert_match(/MASTER\/data\/soul.yml/, body.call("master-authority-chain"))
     assert_match(/MASTER\/data\/laws.yml/, body.call("master-authority-chain"))
     assert_match(/EXTERNAL_RESEARCH_IS_EVIDENCE_NOT_AUTHORITY/, body.call("master-authority-chain"))
-    assert_match(/--apply, --mode=repair and a named governed target/, body.call("master-fix-pipeline"))
+    assert_match(FIX_REPAIRS_BY_DEFAULT, body.call("master-fix-pipeline"))
     assert_match(/audit and visual modes remain read-only/i, body.call("master-fix-pipeline"))
     assert_match(/one writer at a time/, body.call("master-fix-pipeline"))
     assert_match(/applicability is neither compliance PASS/i,body.call("master-law-measurement"))

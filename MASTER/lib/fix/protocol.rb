@@ -371,10 +371,10 @@ module Master
           coverage and two consecutive clean readings after the last mutation.
           Never convert unsupported or unmeasured work into a pass.
 
-          A direct named /fix requests a bounded repair of that governed
-          target. Bare and inferred /fix may inspect, critique and preview,
-          never mutate. --apply without a target is refused; --dry-run and
-          --read-only override --apply, and audit and visual remain read-only.
+          /fix is write-enabled by default: a named /fix repairs that governed
+          target, and a bare or inferred /fix repairs the checkout MASTER runs
+          from. --dry-run and --read-only override it, and audit and visual
+          remain read-only.
           Startup and retry never imply consent; autonomous tasks require
           separate admission of their exact scope and budgets.
           Never promise that literally every defect was repaired. DONE means the

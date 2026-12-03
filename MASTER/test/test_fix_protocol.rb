@@ -30,10 +30,10 @@ class TestFixProtocol < Minitest::Test
   def test_instruction_states_when_fix_can_write
     text = Master::Fix::Protocol.instruction.gsub(/\s+/, " ")
 
-    assert_includes text, "A direct named /fix requests a bounded repair of that governed target"
-    assert_includes text, "Bare and inferred /fix may inspect, critique and preview, never mutate"
-    assert_includes text, "--apply without a target is refused"
-    assert_includes text, "--dry-run and --read-only override --apply"
+    # The operator's 2026-12-03 ruling, which the protocol must teach every model.
+    assert_includes text, "/fix is write-enabled by default: a named /fix repairs that governed target"
+    assert_includes text, "a bare or inferred /fix repairs the checkout MASTER runs from"
+    assert_includes text, "--dry-run and --read-only override it"
     assert_includes text, "audit and visual remain read-only"
     assert_includes text, "Startup and retry never imply consent"
     assert_includes text, "autonomous tasks require separate admission of their exact scope and budgets"

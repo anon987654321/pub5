@@ -397,7 +397,8 @@ class TurnRouterTest < Minitest::Test
       Master::CLI::TurnRouter.call(message:, container: build_container)
     end
 
-    assert_equal "/fix --mode=all RAILS MASTER OPENBSD STUDIO BIZ", routed
+    # A named /fix is the default repair, which writes (ed02320de, 2026-12-03 ruling).
+    assert_equal "/fix RAILS MASTER OPENBSD STUDIO BIZ", routed
   end
 
   def test_plan_only_deployment_request_goes_to_chat_without_command_inference

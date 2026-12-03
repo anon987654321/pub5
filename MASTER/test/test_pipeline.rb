@@ -342,10 +342,8 @@ class TestPipeline < Minitest::Test
   def test_mutating_fix_requires_a_named_target
     registry = Master::CLI::CommandRegistry
 
-    missing_target = registry.send(:fix_dispatch_options, "--apply", nil)
     authorized = registry.send(:fix_dispatch_options, "MASTER", nil)
 
-    assert_match(/named repository target/, missing_target.fetch(:mode_error))
     assert_nil authorized[:mode_error]
     assert_equal "repair", authorized.fetch(:mode)
     assert_equal "MASTER", authorized.fetch(:target)
@@ -367,15 +365,18 @@ class TestPipeline < Minitest::Test
     assert_match(/exact OPENBSD target/, refused_host.fetch(:mode_error))
   end
 
-  def test_unnamed_fix_is_preview_unless_explicit_apply_demands_a_target
+  # Write-enabled by default (operator, 2026-12-03): an unnamed /fix repairs the
+  # running checkout; only the explicit preview flags and read-only modes do not.
+  def test_unnamed_fix_writes_unless_a_preview_is_asked_for
     registry = Master::CLI::CommandRegistry
-
-    ["", "--mode=all", "--trace"].each do |raw|
+    writes = lambda do |raw|
       options = registry.send(:fix_dispatch_options, raw, nil)
       assert_nil options[:mode_error], raw
-      refute registry.writes_requested?(apply: options.fetch(:apply), only: options.fetch(:only)), raw
+      registry.writes_requested?(apply: options.fetch(:apply), only: options.fetch(:only))
     end
-    assert_match(/named repository target/, registry.send(:fix_dispatch_options, "--apply", nil).fetch(:mode_error))
+
+    ["", "--mode=all", "--trace", "--apply"].each { |raw| assert writes.call(raw), raw }
+    ["--dry-run", "--read-only", "--mode=audit"].each { |raw| refute writes.call(raw), raw }
   end
 
   def test_audit_and_visual_modes_remain_read_only_even_with_apply

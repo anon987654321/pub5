@@ -1873,11 +1873,11 @@ end
 Law.define(:ROBUSTNESS_mutation_requires_explicit_authorization) do
   path %r{(?:^|/)MASTER/(?:lib/cli/|lib/boot/|bin/|tools/owner_registry_tasks)}
   source "laws.yml ROBUSTNESS_mutation_requires_explicit_authorization - /fix mutations require explicit scoped operator consent"
-  ask "Does mutation require an operator-requested named governed target or a separately admitted scoped task? Bare /fix, inferred commands, startup and retry alone are not consent."
-  practice "A direct named repair is write-enabled; preview flags and audit or visual modes always override it."
-  fix "Keep bare and inferred /fix read-only, refuse unscoped --apply, and preserve the same target and proof gates for named repairs and admitted tasks."
-  bad "An inferred /fix MASTER --apply begins editing a target the operator never requested."
-  good "A direct /fix MASTER requests a bounded repair; /fix alone or an inferred /fix previews."
+  ask "Does mutation follow an operator's own /fix request (typed, bare or inferred from the operator's words) or a separately admitted scoped task? Startup, retry, model suggestions and autonomous triggers alone are not consent."
+  practice "/fix is write-enabled by default (operator, 2026-12-03); a bare /fix repairs the running checkout. Preview flags and audit or visual modes always override it."
+  fix "Let the operator's /fix repair by default, honour --dry-run and --read-only, and keep the same target and proof gates for every repair; never let startup, retry or a model's suggestion supply consent."
+  bad "A boot hook or a model's suggestion starts /fix --apply on a target the operator never asked about."
+  good "The operator types /fix or asks to fix MASTER, and a bounded repair runs; --dry-run previews."
 end
 
 Law.define(:ROBUSTNESS_autonomous_triggers_are_bounded) do

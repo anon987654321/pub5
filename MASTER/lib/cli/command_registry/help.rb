@@ -12,11 +12,11 @@ module Master
       # be built without a page or paged without being built.
       HELP_TOPICS = {
         "fix" => {
-          summary: "named repair and proof; bare or inferred requests preview",
+          summary: "repair and proof, write-enabled by default; --dry-run previews",
           detail: [
-            "/fix [path] - the governed repair and proof command. A direct named",
-            "request repairs; bare and inferred /fix are read-only previews.",
-            "--apply without a target is refused. A repair validates and re-reads",
+            "/fix [path] - the governed repair and proof command. It repairs by",
+            "default; a bare /fix repairs the checkout MASTER runs from.",
+            "--dry-run or --read-only previews instead. A repair validates and re-reads",
             "the path until the tree converges, stops",
             "improving or reaches something only you can settle.",
             "The normal workflow ends here: /fix selects and runs its own scope-aware proof.",
