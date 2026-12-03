@@ -13,7 +13,13 @@ class TestCouncilDeadline < Minitest::Test
   Silence = Master::Io::LaneSilence
 
   def setup
-    @saved = %w[MASTER_COUNCIL_CALL_TIMEOUT_S MASTER_COUNCIL_PASS_BUDGET_S MASTER_FIX_COUNCIL MASTER_FIX_STALL_S].to_h { |k| [k, ENV.delete(k)] }
+    @saved = %w[MASTER_COUNCIL_CALL_TIMEOUT_S MASTER_COUNCIL_PASS_BUDGET_S MASTER_FIX_COUNCIL MASTER_FIX_STALL_S
+                MASTER_FIX_FILE_BUDGET_S].to_h { |k| [k, ENV.delete(k)] }
+    # The stall tests are written in ten-minute stall and five-minute finish
+    # windows (the window is the file budget plus a minute, at least 300 s);
+    # budgets.yml's defaults are its own.
+    ENV["MASTER_FIX_STALL_S"] = "600"
+    ENV["MASTER_FIX_FILE_BUDGET_S"] = "240"
     Clock.reset_cancel!
   end
 
