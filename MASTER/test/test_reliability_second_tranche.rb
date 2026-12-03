@@ -5,6 +5,13 @@ require_relative "test_helper"
 require "open3"
 
 class TestReliabilitySecondTranche < Minitest::Test
+  def delivery_pending?(root, id)
+    transaction = Master::Fix::Transaction::Recovery.load_persisted(root:, id:)
+    transaction.delivery.pending?
+  ensure
+    transaction&.send(:release_lock)
+  end
+
   PASS_COMMIT = Master::Fix::CommitMessage.pass(:pass, 1)
 
   def test_transaction_rolls_back_only_owned_files
@@ -450,7 +457,8 @@ class TestReliabilitySecondTranche < Minitest::Test
 
       assert resumed["resumed"]
       assert_equal "delivery_failed", resumed["resumed_from"]
-      assert_equal 2, Master::Fix::RunJournal.new(root:).next_pass(resumed)
+      # A pass whose delivery failed is not completed (cf6873826); it runs again.
+      assert_equal 1, Master::Fix::RunJournal.new(root:).next_pass(resumed)
     end
   end
 
@@ -669,7 +677,7 @@ class TestReliabilitySecondTranche < Minitest::Test
       refute competing_recovery_result.ok?, "another recovery must not enter between HEAD verification and push"
       assert_equal :infrastructure, competing_recovery_result.category
       assert_includes competing_recovery_result.message, "active transaction holds the root lock"
-      refute Master::Fix::Transaction::Recovery.persisted?(root:, id:)
+      refute delivery_pending?(root, id), "a delivered transaction is kept as evidence, finalized (061982408)"
     end
   end
 
@@ -790,7 +798,7 @@ class TestReliabilitySecondTranche < Minitest::Test
       assert retried.ok?, -> { retried.message.to_s }
       assert_equal :delivery_recovered, retried.value!
       assert_equal 2, push_count
-      refute Master::Fix::Transaction::Recovery.persisted?(root:, id:)
+      refute delivery_pending?(root, id), "a delivered transaction is kept as evidence, finalized (061982408)"
       assert_equal "committed-locally\n", File.read(path)
     end
   end

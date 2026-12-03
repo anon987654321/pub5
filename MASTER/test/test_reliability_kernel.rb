@@ -3,6 +3,10 @@
 require_relative "test_helper"
 
 class TestReliabilityKernel < Minitest::Test
+  # The journal lives in the repository's fix state, which for a bare tmpdir
+  # is root/.master, not the root itself.
+  def journal_path(root) = File.join(MasterPaths.fix_state(root:), Master::Fix::RunJournal::PATH)
+
   def test_deadline_uses_elapsed_time_not_wall_clock
     deadline = Master::Ground::Reliability::Deadline.new(1)
 
@@ -78,7 +82,7 @@ class TestReliabilityKernel < Minitest::Test
       journal = Master::Fix::RunJournal.new(root:)
       stale = journal.start_or_resume(target: studio, files: [], max_passes: 5, budget_seconds: 30)
       journal.crash(stale["id"], "file too long")
-      path = File.join(root, Master::Fix::RunJournal::PATH)
+      path = journal_path(root)
       File.write(path, File.read(path).sub(/"pid": ?\d+/, %("pid": 999999999)))
 
       fresh = Master::Fix::RunJournal.new(root:).start_or_resume(target: rails, files: [], max_passes: 5, budget_seconds: 30)
@@ -125,7 +129,7 @@ class TestReliabilityKernel < Minitest::Test
   # and reported it as an IOError where a corrupt journal was expected.
   def test_corrupt_journal_fails_loudly
     Dir.mktmpdir("master-reliability") do |root|
-      path = File.join(root, Master::Fix::RunJournal::PATH)
+      path = journal_path(root)
       FileUtils.mkdir_p(File.dirname(path))
       # The guard reads the state directory too, and a umask that hands the
       # group a write bit would test the directory refusal, not the parser.
@@ -143,7 +147,7 @@ class TestReliabilityKernel < Minitest::Test
 
   def test_a_journal_other_users_can_read_is_refused_before_it_is_parsed
     Dir.mktmpdir("master-reliability") do |root|
-      path = File.join(root, Master::Fix::RunJournal::PATH)
+      path = journal_path(root)
       FileUtils.mkdir_p(File.dirname(path))
       File.chmod(0o700, File.dirname(path))
       File.write(path, JSON.generate("version" => 1, "runs" => []))
