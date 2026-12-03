@@ -65,6 +65,27 @@ class TestRename < Minitest::Test
     assert_includes row, "-> DemoThing"
   end
 
+  def test_nested_definitions_keep_source_order_and_ignore_heredocs
+    write("lib/nested.rb", <<~'RUBY')
+      module Outer
+        class InnerManager
+          class Outer::DeepHandler
+          end
+        end
+        class Inner
+        end
+      end
+      fixture = <<~TEXT
+        class PhantomManager
+        end
+      TEXT
+    RUBY
+    rows = candidates.join("\n")
+    assert_includes rows, "InnerManager, no free name"
+    assert_includes rows, "DeepHandler, -> Deep"
+    refute_includes rows, "PhantomManager"
+  end
+
   def test_the_renamed_program_still_runs_and_says_so
     apply!
 

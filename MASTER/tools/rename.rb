@@ -88,20 +88,21 @@ module Operator
       end
     end
 
-    def collect(node, namespace, path)
-      return [] unless node.respond_to?(:child_nodes)
-
-      node.child_nodes.compact.flat_map do |child|
+    # Accumulate definitions in source order. Returning a new array from
+    # every AST node allocated and copied arrays even for ordinary expressions.
+    def collect(node, namespace, path, found = [])
+      node.compact_child_nodes.each do |child|
         case child
         when Prism::ClassNode, Prism::ModuleNode
           parts = child.constant_path.slice.split("::")
-          own = { constant: parts.last, namespace: namespace + parts[0..-2],
-                  file: path, line: child.location.start_line }
-          [own] + collect(child, namespace + parts, path)
+          found << { constant: parts.last, namespace: namespace + parts[0..-2],
+                     file: path, line: child.location.start_line }
+          collect(child, namespace + parts, path, found)
         else
-          collect(child, namespace, path)
+          collect(child, namespace, path, found)
         end
       end
+      found
     end
 
     # One row per name, not per definition. A class reopened across fourteen

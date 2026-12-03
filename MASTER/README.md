@@ -403,6 +403,10 @@ Cold cache-only reads skip Git fingerprinting when no usable receipt exists.
 Data-reach batches literal-name lookup across the source corpus, preserving
 the original per-file word-boundary rules and word-list membership.
 
+Rename candidate discovery accumulates definitions in source order rather
+than allocating an array at each AST node. Law-hygiene rows measure their
+own instruments rather than rebuilding the entire five-part report.
+
 ### Measure before making /fix faster
 
 `MASTER_BOOT_TIMING=1` records the existing startup stages. The `review:complete` event includes `phase_elapsed_s` for the measured Pass boundaries (`observe`, `critique`, `converge`, `style` and `map`). These are accumulated durations, not a decomposition of every operation: `observe` includes its current observation work, and `converge` includes the FixLoop lifecycle. Do not rename either as a separate scan, model, verification or delivery measurement. Missing stage timings mean unmeasured, not zero.

@@ -422,6 +422,19 @@ class TestRatchets < Minitest::Test
     assert_includes Operator::Ratchets.render(rows, strict: false), "0 blocking, 2 advisory deviations"
   end
 
+  def test_hygiene_rows_measure_each_instrument_without_rebuilding_report
+    require_relative "../tools/audit/law_hygiene"
+    tool = Operator::LawHygiene
+    expected = tool.report
+    tool.stub(:report, -> { flunk "rebuilt the complete hygiene report" }) do
+      rows = Operator::Ratchets.law_hygiene_rows_a + Operator::Ratchets.law_hygiene_rows_b
+      assert_equal expected.transform_keys { |key| "law_hygiene.#{key}" }.transform_values(&:size),
+                   rows.to_h { |row| [row.name, row.current] }
+      assert_equal expected.transform_keys { |key| "law_hygiene.#{key}" }.transform_values { |value| value.map(&:to_s) },
+                   rows.to_h { |row| [row.name, row.members] }
+    end
+  end
+
   def test_missing_master_measurement_source_is_not_omitted
     row = Operator::Ratchets.master_row("dup_census", "data/nonexistent-measurement.yml", "test") do
       flunk "missing source must not be measured"
