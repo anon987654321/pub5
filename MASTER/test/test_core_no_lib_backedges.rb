@@ -67,7 +67,7 @@ class NoLibBackedgesTest < Minitest::Test
     assert_includes memory, "def record(effect, observation)"
     assert_includes memory, "@proof.record_evidence(effect, observation)"
     assert_includes proof, "PRODUCERS ="
-    assert_includes proof, "PASS_THRESHOLD = 80"
+    assert_includes proof, "PASS_THRESHOLD = 100"
   end
 
   def test_repository_repair_loop_remains_distinct_from_the_effect_fold
@@ -105,7 +105,7 @@ class NoLibBackedgesTest < Minitest::Test
     assert soul_path.file?, "the canonical soul data must remain present"
     assert laws_path.file?, "the canonical law catalogue must remain present"
     assert_includes soul_path.read, "PRESERVE_FIRST"
-    assert_match(/^PRESERVE_FIRST:\n(?:  .*\n)*?  statement: "Preserve working code and behaviour/i, laws_path.read)
+    assert_match(/^PRESERVE_FIRST:\n(?:  .*\n)*?  statement: >\n    Preserve working behavior/, laws_path.read)
     contract = contract_path.read
     assert_includes contract, "MASTER/data/soul.yml"
     assert_includes contract, "MASTER/data/laws.yml"
