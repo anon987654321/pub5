@@ -27,14 +27,21 @@ class TestFixProtocol < Minitest::Test
     assert_includes fix_loop, "ground_truth:, preserve_user_intent:"
   end
 
-  def test_instruction_distinguishes_fix_from_dry_run
+  def test_instruction_states_when_fix_can_write
     text = Master::Fix::Protocol.instruction.gsub(/\s+/, " ")
 
-    assert_includes text, "/fix and --dry-run are distinct"
-    assert_includes text, "Bare /fix is read-only"
-    assert_includes text, "explicit operator authorization"
-    assert_includes text, "named governed repository target"
-    assert_includes text, "Startup, retry and autonomous triggers never imply write consent"
+    assert_includes text, "A direct named /fix requests a bounded repair of that governed target"
+    assert_includes text, "Bare and inferred /fix may inspect, critique and preview, never mutate"
+    assert_includes text, "--apply without a target is refused"
+    assert_includes text, "--dry-run and --read-only override --apply"
+    assert_includes text, "audit and visual remain read-only"
+    assert_includes text, "Startup and retry never imply consent"
+    assert_includes text, "autonomous tasks require separate admission of their exact scope and budgets"
+  end
+
+  def test_instruction_requires_evidence_before_fix_delivery
+    text = Master::Fix::Protocol.instruction.gsub(/\s+/, " ")
+
     assert_includes text, "lexical_violations"
     assert_includes text, "semantic_opportunities"
     assert_includes text, "two consecutive evidence-backed clean readings"
@@ -49,6 +56,14 @@ class TestFixProtocol < Minitest::Test
     assert_includes text, "commit and push"
     assert_includes text, "Never promise that literally every defect was repaired"
     assert_includes text, "0.3 SERIAL FIVE-TREE DELIVERY"
+    assert_includes text, "three separate completed green causal traces"
+    assert_includes text, "TaskContract.openbsd_preflight"
+    assert_includes text, "Bob2 applies to the"
+  end
+
+  def test_instruction_covers_external_review_intake
+    text = Master::Fix::Protocol.instruction.gsub(/\s+/, " ")
+
     assert_includes text, "3. REVIEW — FRESH EYES AND EXTERNAL REVIEW INTAKE"
     assert_includes text, "one in-memory intake row per distinct claim"
     assert_includes text, "inventory every supplied artifact and every numbered"
@@ -56,9 +71,6 @@ class TestFixProtocol < Minitest::Test
     assert_includes text, "A terse instruction such as \"finish\" authorises completion"
     assert_includes text, "already_implemented, partially_implemented, actionable"
     assert_includes text, "Do not create review reports, planning documents"
-    assert_includes text, "three separate completed green causal traces"
-    assert_includes text, "TaskContract.openbsd_preflight"
-    assert_includes text, "Bob2 applies to the"
   end
 
   def test_recovered_practice_laws_use_canonical_statements
