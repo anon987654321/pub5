@@ -218,17 +218,17 @@ class TraceDmesgTest < Minitest::Test
   def test_conversational_terminal_write_preserves_paragraph_breaks
     io = StringIO.new
     Master::Trace::Dmesg.terminal_write(io:, preserve_blank_lines: true) do |target|
-      target.puts("first paragraph\\n\\nsecond paragraph")
+      target.puts("first paragraph\n\nsecond paragraph")
     end
-    assert_equal "first paragraph\\n\\nsecond paragraph\\n", io.string
+    assert_equal "first paragraph\n\nsecond paragraph\n", io.string
   end
 
   def test_default_terminal_write_still_collapses_paragraph_breaks_for_dmesg
     io = StringIO.new
     Master::Trace::Dmesg.terminal_write(io:) do |target|
-      target.puts("first fact\\n\\nsecond fact")
+      target.puts("first fact\n\nsecond fact")
     end
-    assert_equal "first fact\\nsecond fact\\n", io.string
+    assert_equal "first fact\nsecond fact\n", io.string
   end
 
   def with_colorterm(value)
@@ -1365,13 +1365,13 @@ class TestTraceSupport < Minitest::Test
     console = Master::Trace::Dmesg::Console.new
     private_error = "authorization failed for https://private.example/?token=do-not-print"
 
-    legacy = Master::Trace::Dmesg.with_verbosity("verbose") do
+    legacy = Master::Trace::Dmesg.with_verbosity("trace") do
       console.lines(
         event: "llm:provider_outcome", model: "provider-a",
         status: :provider_error, error: private_error
       )
     end
-    redacted = Master::Trace::Dmesg.with_verbosity("verbose") do
+    redacted = Master::Trace::Dmesg.with_verbosity("trace") do
       console.lines(
         event: "llm:provider_outcome", model: "provider-a",
         status: :provider_error, error_digest: "a" * 64, error_bytes: private_error.bytesize
@@ -1388,18 +1388,19 @@ class TestTraceSupport < Minitest::Test
     console = Master::Trace::Dmesg::Console.new
     Fiber[:master_unit] = "master0"
 
-    send_lines = Master::Trace::Dmesg.with_verbosity("verbose") do
+    send_lines = Master::Trace::Dmesg.with_verbosity("trace") do
       console.lines(event: "llm:send", model: "test-provider:model")
     end
-    finished_lines = Master::Trace::Dmesg.with_verbosity("verbose") do
-      console.lines(event: "llm:call_finished", model: "test-provider:model", status: :crash)
+    finished_lines = Master::Trace::Dmesg.with_verbosity("trace") do
+      console.lines(event: "llm:call_finished", model: "test-provider:model", status: :crash,
+                    error_digest: "a" * 64, error_bytes: 12)
     end
 
     assert_equal ["llm0 at master0: test-provider:model"], send_lines
     assert_equal ["llm0: MASTER fault, diagnostic aaaaaaaaaaaa (12 bytes)"], finished_lines
     assert_equal "llm", Master::Trace::Dmesg.detail_unit("llm")
 
-    next_lines = Master::Trace::Dmesg.with_verbosity("verbose") do
+    next_lines = Master::Trace::Dmesg.with_verbosity("trace") do
       console.lines(event: "llm:send", model: "test-provider:model")
     end
     assert_equal ["llm1 at master0: test-provider:model"], next_lines
@@ -1411,7 +1412,7 @@ class TestTraceSupport < Minitest::Test
   def test_call_finished_after_provider_outcome_is_not_a_second_result_line
     console = Master::Trace::Dmesg::Console.new
 
-    Master::Trace::Dmesg.with_verbosity("verbose") do
+    Master::Trace::Dmesg.with_verbosity("trace") do
       console.lines(event: "llm:send", model: "test-provider:model")
       outcome = console.lines(
         event: "llm:provider_outcome", model: "test-provider:model", status: :success, latency_ms: 10
@@ -1426,7 +1427,7 @@ class TestTraceSupport < Minitest::Test
   def test_verbose_model_calls_are_visible_when_requested
     console = Master::Trace::Dmesg::Console.new
     Fiber[:master_unit] = "scan0"
-    printed = Master::Trace::Dmesg.with_verbosity("verbose") do
+    printed = Master::Trace::Dmesg.with_verbosity("trace") do
       8.times.flat_map do |i|
         console.lines(event: "llm:send", model: i.even? ? "grok-cli:auto" : "ollama:gemma3:4b") +
           console.lines(event: "llm:provider_outcome", model: "x", status: :success, latency_ms: 10)
@@ -1457,9 +1458,9 @@ class TestTraceSupport < Minitest::Test
     end
   end
 
-  # In normal mode, a provider outage should not print three near-identical
-  # lane failures before the useful aggregate. The full call stream remains
-  # available under verbose/trace and in the event ledger.
+  # In normal mode, a provider outage should not print near-identical lane
+  # failures. Since 7f9f2de6e the failures stay on the spinner; the full call
+  # stream remains available under trace and in the event ledger.
   def test_normal_model_outage_shows_only_the_first_lane_attempt
     Master::Trace::Dmesg.with_verbosity("normal") do
       console = Master::Trace::Dmesg::Console.new
@@ -1470,10 +1471,7 @@ class TestTraceSupport < Minitest::Test
                         error_digest: "a" * 64, error_bytes: 120)
       end
 
-      assert_equal 2, printed.size, printed.join("\\n")
-      assert_match(/provider-0/, printed.first)
-      assert_match(/quota_exceeded/, printed.last)
-      refute printed.join("\\n").include?("provider-1")
+      assert_equal ["llm0 at master0: provider-0"], printed
     ensure
       Fiber[:master_unit] = nil
     end
@@ -1606,7 +1604,7 @@ class TestTraceSupport < Minitest::Test
     bus.emit("pipeline:*", { event: "pipeline:stage", stage: "render", ts: 130 })
     bus.emit("gateway:*", { event: "gateway:turn_done", ts: 150 })
 
-    assert_match(/\+   30ms  pipeline:stage  \{stage: "render"\}/, recorder.pretty_last)
+    assert_match(/event0: \+30ms pipeline:stage; \{stage: "render"\}/, recorder.pretty_last)
     fresh = Master::Trace::Recorder.new(root:, event_bus: Bus.new)
     assert_match(/turn t1 .*channel=cli/, fresh.pretty_last)
   ensure
@@ -1801,9 +1799,9 @@ class TestTraceSupport < Minitest::Test
     ].flat_map { |payload| console.lines(payload) }
 
     assert_equal [
+      # A failed model call stays on the spinner outside trace (7f9f2de6e);
+      # trace's redacted provider_error line is asserted above.
       "llm0 at master0: nvidia/nemotron-3-ultra-550b-a55b",
-      # Provider text stays out of the terminal since 1ac838c8e; the category still shows.
-      "llm0: provider_error, diagnostic details redacted",
       "io0 at master0: files and commands",
       "read0 at io0: target redacted (10 bytes)",
       "read0: failed (legacy diagnostic redacted)",

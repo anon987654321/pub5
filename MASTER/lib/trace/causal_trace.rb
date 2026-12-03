@@ -26,7 +26,9 @@ module Master
       STEP_KINDS = %w[model_turn tool_call tool_result decision outcome context].freeze
       CONTEXT_KEY = :master_causal_trace_context
       SENSITIVE_KEY = /prompt|message|content|response|candidate|secret|password|authorization|api[_-]?key|credential|raw|source_code|query|body/i
-      MAX_METADATA_DEPTH = 3
+      # metadata > runtime_profile > provider_usage > models > a model name is
+      # four deep; at 3 every saved trace recorded `models: []`.
+      MAX_METADATA_DEPTH = 4
 
       module_function
 
