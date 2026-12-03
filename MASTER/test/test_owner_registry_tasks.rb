@@ -11,12 +11,9 @@ require_relative "../lib/fix/adaptive_journey"
 class TestOwnerRegistryTasks < Minitest::Test
   def entries = @entries ||= Backlog.generate
 
+  # The open owner-registry work; a workstream leaves intake when it lands.
   EXPECTED_TASK_IDS = %w[
-    inconclusive_aging constitution_self_budget brgen_feed_ranking_deterministic
-    amber_similarity_right_sized master_fleet_panel free_compute_design_of_record
-    installation fix_interruption_restart council_readiness_admission
-    task_scoped_prediction cognition_learning_benchmark
-    self_model_calibration brgen_cold_start_feed
+    amber_similarity_right_sized brgen_cold_start_feed council_readiness_admission installation
   ].sort.freeze
 
   def test_only_explicit_owner_registry_tasks_enter_unattended_intake
@@ -823,97 +820,104 @@ class TestOwnerRegistryTasks < Minitest::Test
     end
   end
 
-  def test_executor_records_a_terminal_mission_receipt_only_for_the_current_item
-    row = {
-      id: "safe-task", text: "Repair the existing MASTER source and verify it.",
-      tree: "MASTER", kind: "mechanical", scope_paths: ["MASTER/lib/example.rb"],
-      done_when: "rake test", size: "s", section: "MASTER",
-    }
+  SAFE_TASK = {
+    id: "safe-task", text: "Repair the existing MASTER source and verify it.",
+    tree: "MASTER", kind: "mechanical", scope_paths: ["MASTER/lib/example.rb"],
+    done_when: "rake test", size: "s", section: "MASTER",
+  }.freeze
 
+  def test_executor_records_a_terminal_mission_receipt_only_for_the_current_item
     Dir.mktmpdir("backlog-executor") do |root|
       executor = Backlog::Executor.new(root:, repo_root: File.expand_path("..", Backlog::MASTER_ROOT))
-      proof_types = Backlog::ProofMap.types_for(row)
-      plan = {
-        "executor" => "owner_registry",
-        "item_id" => row.fetch(:id),
-        "item_digest" => executor.send(:item_digest, row),
-        "tree" => row.fetch(:tree),
-        "done_when" => row.fetch(:done_when),
-        "proof_map_version" => Backlog::ProofMap::VERSION,
-        "proof_types" => proof_types,
-        "journey" => {
-          "route_id" => executor.send(:item_digest, row),
-          "phase" => "tree_acceptance",
-          "tree" => "MASTER",
-          "objective" => Backlog::Executor::MISSION_OBJECTIVE,
-          "priority" => 0.78,
-          "score" => 1.25,
-          "reason" => "grounded TODO, scope and allowlisted command",
-          "exploration" => false,
-          "alternatives" => [],
-        },
-      }
-      record = {
-        "origin" => "backlog", "state" => "completed", "stage" => "deliver",
-        "summary" => "proof complete; focused tests passed and pushed",
-        "finished_at" => Time.now.utc.iso8601,
-        "artifacts" => [], "repository_writes" => {},
-        "proof" => {
-          "kind" => "fix_pipeline", "status" => "pass",
-          "proof_map_version" => Backlog::ProofMap::VERSION,
-          "required_proof_types" => proof_types,
-          "scope_paths" => ["MASTER/lib/example.rb"],
-          "report_digest" => "a" * 64,
-          "proof_summary" => "fix done - 1 commit delivered - proof: 12 of 12 - hard red 0",
-          "command_evidence" => {
-            "proof_type" => "full_suite", "status" => "pass", "exit_status" => 0,
-            "command_digest" => Digest::SHA256.hexdigest("rake test"),
-            "output_digest" => "c" * 64, "output_bytes" => 128,
-            "cwd" => "MASTER", "duration_ms" => 1200,
-          },
-        },
-        "repository_pushes" => [
-          { "remote" => "origin", "branch" => "main", "commit" => "b" * 40, "pushed_at" => Time.now.utc.iso8601 },
-        ],
-        "id" => "mission-1", "plan" => JSON.generate(plan.merge("scope_paths" => ["MASTER/lib/example.rb"])),
-      }
+      plan = completion_plan(executor, SAFE_TASK)
+      record = completion_record(plan)
 
-      Backlog.stub(:generate, [row]) do
-        missing_command = Marshal.load(Marshal.dump(record))
-        missing_command.fetch("proof").delete("command_evidence")
-        refute executor.record_completion!(record: missing_command)
-
-        stale_command = Marshal.load(Marshal.dump(record))
-        stale_command.fetch("proof").fetch("command_evidence")["command_digest"] = "d" * 64
-        refute executor.record_completion!(record: stale_command)
-
-        stale_journey = Marshal.load(Marshal.dump(record))
-        stale_plan = JSON.parse(stale_journey.fetch("plan"))
-        stale_plan.fetch("journey")["priority"] = 1.0
-        stale_journey["plan"] = JSON.generate(stale_plan)
-        refute executor.record_completion!(record: stale_journey)
-
-        assert executor.record_completion!(record:)
-        assert executor.record_completion!(record:)
-
-        # Receipt validation re-reads the current TODO owner. Keep the fixture
-        # row installed until both the receipt and its learning projection are
-        # checked; outside this stub, "safe-task" is not a real TODO item.
-        receipts = File.readlines(File.join(root, Backlog::Executor::RECEIPT_PATH)).map { |line| JSON.parse(line) }
-        assert_equal 1, receipts.length
-        receipt = receipts.first
-        assert_equal "safe-task", receipt.fetch("item_id")
-        assert_equal "verified_fix_pipeline_acceptance_and_origin_main", receipt.fetch("proof_status")
-        assert_equal 0, receipt.dig("evidence", "pending_repository_writes")
-        assert_equal "fix_pipeline", receipt.dig("proof", "kind")
-        assert_equal "origin", receipt.dig("repository_pushes", 0, "remote")
-        history = executor.send(:verified_route_history)
-        assert_equal 1, history.size
-        assert_equal plan.fetch("item_digest"), history.first.fetch("route_id")
-        assert_equal "PASS", history.first.fetch("status")
-        assert_equal "a" * 64, history.first.fetch("evidence_id")
+      # Receipt validation re-reads the current TODO owner. Keep the fixture
+      # row installed until both the receipt and its learning projection are
+      # checked; outside this stub, "safe-task" is not a real TODO item.
+      Backlog.stub(:generate, [SAFE_TASK]) do
+        assert_stale_completions_refused(executor, record)
+        2.times { assert executor.record_completion!(record:) }
+        assert_single_verified_receipt(root:, executor:, plan:)
       end
     end
   end
 
+  def completion_plan(executor, row)
+    digest = executor.send(:item_digest, row)
+
+    {
+      "executor" => "owner_registry", "item_id" => row.fetch(:id), "item_digest" => digest,
+      "registry_digest" => Backlog.registry_digest(row), "tree" => row.fetch(:tree),
+      "done_when" => row.fetch(:done_when), "proof_map_version" => Backlog::ProofMap::VERSION,
+      "proof_types" => Backlog::ProofMap.types_for(row),
+      "journey" => {
+        "route_id" => digest, "phase" => "tree_acceptance", "tree" => "MASTER",
+        "objective" => Backlog::Executor::MISSION_OBJECTIVE, "priority" => 0.78, "score" => 1.25,
+        "reason" => "grounded TODO, scope and allowlisted command", "exploration" => false, "alternatives" => [],
+      },
+    }
+  end
+
+  def completion_record(plan)
+    {
+      "origin" => "backlog", "state" => "completed", "stage" => "deliver",
+      "summary" => "proof complete; focused tests passed and pushed", "finished_at" => Time.now.utc.iso8601,
+      "artifacts" => [], "repository_writes" => {}, "proof" => completion_proof(plan.fetch("proof_types")),
+      "repository_pushes" => [
+        { "remote" => "origin", "branch" => "main", "commit" => "b" * 40, "pushed_at" => Time.now.utc.iso8601 },
+      ],
+      "id" => "mission-1", "plan" => JSON.generate(plan.merge("scope_paths" => ["MASTER/lib/example.rb"])),
+    }
+  end
+
+  def completion_proof(proof_types)
+    {
+      "kind" => "fix_pipeline", "status" => "pass", "proof_map_version" => Backlog::ProofMap::VERSION,
+      "required_proof_types" => proof_types, "scope_paths" => ["MASTER/lib/example.rb"],
+      "report_digest" => "a" * 64, "proof_summary" => "fix done - 1 commit delivered - proof: 12 of 12 - hard red 0",
+      "command_evidence" => {
+        "proof_type" => "full_suite", "status" => "pass", "exit_status" => 0,
+        "command_digest" => Digest::SHA256.hexdigest("rake test"),
+        "output_digest" => "c" * 64, "output_bytes" => 128, "cwd" => "MASTER", "duration_ms" => 1200,
+      },
+    }
+  end
+
+  # A missing command, a stale command digest and a stale journey priority.
+  STALE_COMPLETIONS = [
+    ->(copy) { copy.fetch("proof").delete("command_evidence") },
+    ->(copy) { copy.fetch("proof").fetch("command_evidence")["command_digest"] = "d" * 64 },
+    lambda do |copy|
+      plan = JSON.parse(copy.fetch("plan"))
+      plan.fetch("journey")["priority"] = 1.0
+      copy["plan"] = JSON.generate(plan)
+    end,
+  ].freeze
+
+  def assert_stale_completions_refused(executor, record)
+    STALE_COMPLETIONS.each do |mutate|
+      copy = Marshal.load(Marshal.dump(record))
+      mutate.call(copy)
+      refute executor.record_completion!(record: copy)
+    end
+  end
+
+  def assert_single_verified_receipt(root:, executor:, plan:)
+    receipts = File.readlines(File.join(root, Backlog::Executor::RECEIPT_PATH)).map { |line| JSON.parse(line) }
+    assert_equal 1, receipts.length
+    receipt = receipts.first
+    assert_equal %w[safe-task verified_fix_pipeline_acceptance_and_origin_main fix_pipeline origin],
+                 [receipt.fetch("item_id"), receipt.fetch("proof_status"), receipt.dig("proof", "kind"),
+                  receipt.dig("repository_pushes", 0, "remote")]
+    assert_equal 0, receipt.dig("evidence", "pending_repository_writes")
+    assert_route_history(executor, plan)
+  end
+
+  def assert_route_history(executor, plan)
+    history = executor.send(:verified_route_history)
+
+    assert_equal [[plan.fetch("item_digest"), "PASS", "a" * 64]],
+                 history.map { |row| row.values_at("route_id", "status", "evidence_id") }
+  end
 end

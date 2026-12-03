@@ -437,17 +437,15 @@ class TestCliFaceDispatch < Minitest::Test
     assert_equal 1, shell_lines.size
     timeout = defined?(Master::Io::Shell::TIMEOUT) ? Master::Io::Shell::TIMEOUT : 30
     assert_includes shell_lines.first, "#{timeout}s"
-    assert_includes output, "<< starts multiline input; a blank line sends it."
-    assert_includes output, "/stop cancels and pauses"
+    assert_includes output, "<< starts multiline; a blank line sends."
+    assert_includes output, "/stop pauses"
     refute_includes output, "30-second timeout"
     refute_includes output, "Anything else is a prompt"
   end
 
   def test_operation_report_includes_new_dmesg_lines_and_the_final_result
-    snapshots = [
-      ["older event"],
-      ["older event", "fix0: pass 1", "test0: 4 runs, 8 assertions"],
-    ]
+    # The "before" snapshot is passed in; the report reads the log once, after.
+    snapshots = [["older event", "fix0: pass 1", "test0: 4 runs, 8 assertions"]]
     logger = Object.new
     logger.define_singleton_method(:snapshot) { snapshots.shift }
     session = Master::CLI::Session.allocate
