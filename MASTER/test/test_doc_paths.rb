@@ -95,10 +95,18 @@ class TestDocPaths < Minitest::Test
     assert_includes readme, "constitutional_scan"
   end
 
+  # The operator's root TODO.md (2026-12-03) lives exactly as long as it holds
+  # unchecked work; once every item is checked it must be deleted.
+  def root_todo_open?
+    path = File.join(REPO, "TODO.md")
+    File.file?(path) && File.read(path).match?(/^\s*- \[ \]/)
+  end
+
   def test_no_markdown_backlog_files_are_tracked
     forbidden = tracked.select do |path|
       %w[todo.md backlog.md backlogs.md tasks.md].include?(File.basename(path).downcase)
     end
+    forbidden -= ["TODO.md"] if root_todo_open?
 
     assert_empty forbidden, "open work belongs in the existing owner registries: #{forbidden.join(", ")}"
   end
@@ -242,8 +250,12 @@ class TestDocPaths < Minitest::Test
     assert_empty files, "docs folders are retired; keep live contracts beside their owners: #{files.join(", ")}"
   end
 
+  # Folder anchors that keep a LoRA subject's preserved sources, dataset, weights
+  # and cache folders in Git (b7646094a); they describe a folder, not a project.
+  LORA_ANCHOR = %r{\ASTUDIO/lora/[^/]+/(?:\.cache|dataset|sources|weights)(?:/[^/]+)*/README\.md\z}
+
   def test_each_project_has_one_readme_at_its_project_root
-    readmes = tracked.select { |path| File.basename(path) == "README.md" }.sort
+    readmes = tracked.select { |path| File.basename(path) == "README.md" && !path.match?(LORA_ANCHOR) }.sort
 
     assert_equal PROJECT_READMES.sort, readmes,
                  "keep one README per project; move useful content into its owner README:\n" \
@@ -251,20 +263,19 @@ class TestDocPaths < Minitest::Test
                  "extra: #{(readmes - PROJECT_READMES).sort.join(", ")}"
   end
 
+  def standing_markdown?(path)
+    name = File.basename(path)
+    name == "README.md" || name.match?(/\A(?:AGENTS|CLAUDE|GEMINI|GLM)\.md\z/) ||
+      path == "OPENBSD/RUNBOOK.md" || path.match?(%r{\AMASTER/data/(?:SOUL|IDENTITY|CANON)\.md\z}) ||
+      (path == "TODO.md" && root_todo_open?) || MARKDOWN_REFERENCE_EXCEPTIONS.include?(path)
+  end
+
   def test_markdown_stays_at_meaningful_boundaries
-    tracked_md = tracked.select { |path| path.end_with?(".md") }
     stale_exceptions = MARKDOWN_REFERENCE_EXCEPTIONS - tracked
     assert_empty stale_exceptions,
                  "remove retired Markdown reference exceptions: #{stale_exceptions.join(", ")}"
 
-    extras = tracked_md.reject do |path|
-      File.basename(path) == "README.md" ||
-        File.basename(path).match?(/\A(?:AGENTS|CLAUDE|GEMINI|GLM)\.md\z/) ||
-        path == "OPENBSD/RUNBOOK.md" ||
-        path.match?(%r{\AMASTER/data/(?:SOUL|IDENTITY|CANON)\.md\z}) ||
-        MARKDOWN_REFERENCE_EXCEPTIONS.include?(path)
-    end
-
+    extras = tracked.select { |path| path.end_with?(".md") }.reject { |path| standing_markdown?(path) }
     assert_empty extras,
                  "non-README Markdown needs a documented exception: #{extras.join(", ")}"
   end
