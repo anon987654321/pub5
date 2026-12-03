@@ -148,13 +148,7 @@ module Operator
 
     def commit(file, message, root:, transaction:)
       repository = File.realpath(root)
-      prefix = "#{repository}#{File::SEPARATOR}"
-      relative = Array(file).map do |path|
-        absolute = File.expand_path(path, repository)
-        raise ArgumentError, "design commit path escapes repository" unless absolute.start_with?(prefix)
-
-        Pathname.new(absolute).relative_path_from(Pathname.new(repository)).to_s
-      end
+      relative = Array(file).map { |path| repository_relative(path, repository) }
       before = git_head(repository)
       expected_hashes = relative.to_h do |path|
         hash = transaction.observed_content_hash(path)
@@ -207,6 +201,17 @@ module Operator
 
       say("not committed: #{e.message.lines.map(&:strip).reject(&:empty?).last(4).join(' / ')[0, 400]}")
       false
+    end
+
+    # Resolved like the repository: /var/... for a /private/var/... checkout
+    # escaped it, and a symlink inside it that points outside still does.
+    def repository_relative(path, repository)
+      absolute = File.expand_path(path, repository)
+      absolute = File.realpath(absolute) if File.exist?(absolute)
+      inside = absolute.start_with?("#{repository}#{File::SEPARATOR}")
+      raise ArgumentError, "design commit path escapes repository" unless inside
+
+      Pathname.new(absolute).relative_path_from(Pathname.new(repository)).to_s
     end
 
     def git_head(root)

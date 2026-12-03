@@ -679,7 +679,9 @@ class TestDesignLoop < Minitest::Test
   def test_anchorless_surfaces_are_skipped
     with_sheet do |path|
       stub_scoring do
-        assert_empty loop_for(path, committed: [], classes: []).run
+        # A rendered element with no class or id: valid geometry, nothing to edit.
+        # No elements at all is an invalid capture, not a sparse page.
+        assert_empty loop_for(path, committed: [], classes: ["div"]).run
       end
     end
   end
@@ -719,7 +721,8 @@ class TestDesignLoop < Minitest::Test
 
         assert_equal :kept, rounds.first.outcome
         transaction_root = File.join(root, Master::Fix::Transaction::ROOT_DIR)
-        assert_empty Dir.children(transaction_root)
+        # Cleanup removes the directory once its last transaction is gone.
+        assert_empty(Dir.exist?(transaction_root) ? Dir.children(transaction_root) : [])
       end
     end
   end
@@ -840,8 +843,12 @@ class TestDesignLoop < Minitest::Test
         builds += 1
         File.write(path, ".card {\n  padding: 4px;\n  color: #111;\n}\n/* another writer */\n") if builds == 2
       end
+
       stub_scoring do
-        rounds = loop_for(path, committed:, on_build:).run
+        # One round: a later round re-measures the changed source and may
+        # rightly keep a fresh candidate measured against it.
+        plan = LOOP::Plan.new(surfaces: HOME_AND_FEED, root: File.dirname(path), rounds: 1, candidates: 1)
+        rounds = LOOP.new(plan:, world: world_for(path, committed:, on_build:)).run
 
         assert_equal :failed, rounds.first.outcome
         assert_empty committed
@@ -1280,7 +1287,8 @@ class TestDesignRun < Minitest::Test
       lines, ordinary = commit_preserved_then_ordinary(root)
 
       assert_match(/base\.json is a preserved project asset/, lines.first)
-      assert_equal "design: css\nbase\n", IO.popen(["git", "-C", root, "log", "--format=%s"], &:read)
+      # The commit-format rule capitalises the subject.
+      assert_equal "Design: css\nbase\n", IO.popen(["git", "-C", root, "log", "--format=%s"], &:read)
       refute ordinary.active?
     end
   end
@@ -1291,11 +1299,13 @@ class TestDesignRun < Minitest::Test
     preserved_path = File.join(root, "RAILS", "visual_contract", "base.json")
     preserved = transaction(root, preserved_path, id: "design-#{'a' * 20}")
     ordinary_path = File.join(root, "app.css")
-    ordinary = transaction(root, ordinary_path, id: "design-#{'b' * 20}")
+    ordinary = nil
 
     RUN.stub(:say, ->(text) { lines << text }) do
       refute RUN.commit(preserved_path, "design: contract", root:, transaction: preserved)
       assert preserved.rollback!.ok?
+      # An active transaction holds the root lock, so the next one begins after.
+      ordinary = transaction(root, ordinary_path, id: "design-#{'b' * 20}")
       assert RUN.commit(ordinary_path, "design: css", root:, transaction: ordinary)
     end
 
