@@ -21,53 +21,65 @@ class TestToolsMedia < Minitest::Test
     files.map { |path| File.read(path) }.join("\n")
   end
 
-  def test_studio_replicate_pagination_rejects_external_cursor_urls
-    client = Studio::ReplicateClient.new(token: "studio-replicate-test")
-    request = nil
-    response = Struct.new(:code, :body).new(
-      "200",
-      JSON.generate("results" => [], "next" => "https://attacker.invalid/v1/models?cursor=secret"),
-    )
-    # attempt_request reads the body through the streaming request block, so
-    # the fake answers the block the way a real Net::HTTP connection does.
-    response.define_singleton_method(:[]) { |_name| nil }
-    response.define_singleton_method(:read_body) { |&block| block.call(body) }
-    http = Object.new
-    http.define_singleton_method(:request) do |value, &stream|
-      request = value
-      stream.call(response)
+  # The client pins Replicate's resolved address and builds its connection with
+  # Net::HTTP.new, so a fake must stand in for both or the test reaches the
+  # real API. It answers the streaming request block the way a real
+  # connection does and records the TLS settings it was given.
+  class FakeReplicate
+    attr_reader :requests, :host, :port, :settings
+
+    def initialize(body)
+      @body = body
+      @requests = []
+      @settings = {}
     end
 
-    Net::HTTP.stub(:start, ->(_host, _port, **_options, &block) { block.call(http) }) do
+    def connect(host, port, *)
+      @host = host
+      @port = port
+      self
+    end
+
+    %i[ipaddr use_ssl open_timeout read_timeout write_timeout].each do |name|
+      define_method(:"#{name}=") { |value| @settings[name] = value }
+    end
+
+    def start = yield(self)
+
+    def request(value)
+      @requests << value
+      response = Struct.new(:code, :body).new("200", @body)
+      response.define_singleton_method(:[]) { |_name| nil }
+      response.define_singleton_method(:read_body) { |&block| block.call(body) }
+      yield response
+    end
+  end
+
+  def with_fake_replicate(body)
+    fake = FakeReplicate.new(body)
+    Studio::ReplicateClient.stub(:public_download_address!, "203.0.113.7") do
+      client = Studio::ReplicateClient.new(token: "studio-replicate-test")
+      Net::HTTP.stub(:new, fake.method(:connect)) { yield fake, client }
+    end
+  end
+
+  def test_studio_replicate_pagination_rejects_external_cursor_urls
+    body = JSON.generate("results" => [], "next" => "https://attacker.invalid/v1/models?cursor=secret")
+    with_fake_replicate(body) do |fake, client|
       error = assert_raises(ArgumentError) { client.models }
       assert_match(/outside the Replicate API origin/, error.message)
+      assert_equal "Bearer studio-replicate-test", fake.requests.first["Authorization"]
+      assert_equal "/v1/models", fake.requests.first.path
     end
-
-    assert_equal "Bearer studio-replicate-test", request["Authorization"]
-    assert_equal "/v1/models", request.path
   end
 
   def test_studio_replicate_pagination_rejects_a_repeated_cursor
-    client = Studio::ReplicateClient.new(token: "studio-replicate-test")
-    request_count = 0
-    page = Struct.new(:code, :body).new(
-      "200",
-      JSON.generate("results" => [], "next" => "#{Studio::ReplicateClient::BASE}/models"),
-    )
-    page.define_singleton_method(:[]) { |_name| nil }
-    page.define_singleton_method(:read_body) { |&block| block.call(body) }
-    http = Object.new
-    http.define_singleton_method(:request) do |_value, &stream|
-      request_count += 1
-      stream.call(page)
-    end
-
-    Net::HTTP.stub(:start, ->(_host, _port, **_options, &block) { block.call(http) }) do
+    body = JSON.generate("results" => [], "next" => "#{Studio::ReplicateClient::BASE}/models")
+    with_fake_replicate(body) do |fake, client|
       error = assert_raises(ArgumentError) { client.models }
       assert_match(/repeated a cursor/, error.message)
+      assert_equal 1, fake.requests.size
     end
-
-    assert_equal 1, request_count
   end
 
   def test_studio_replicate_token_files_must_be_private_regular_user_files
@@ -89,29 +101,15 @@ class TestToolsMedia < Minitest::Test
   end
 
   def test_studio_replicate_api_requests_use_the_declared_tls_timeouts
-    client = Studio::ReplicateClient.new(token: "studio-replicate-test")
-    request = nil
-    response = Struct.new(:code, :body).new("200", JSON.generate("username" => "studio"))
-    response.define_singleton_method(:[]) { |_name| nil }
-    response.define_singleton_method(:read_body) { |&block| block.call(body) }
-    http = Object.new
-    http.define_singleton_method(:request) do |value, &stream|
-      request = value
-      stream.call(response)
-    end
-
-    Net::HTTP.stub(:start, lambda { |host, port, **options, &block|
-      assert_equal "api.replicate.com", host
-      assert_equal 443, port
-      assert_equal true, options.fetch(:use_ssl)
-      assert_equal Studio::ReplicateClient::OPEN_TIMEOUT_SECONDS, options.fetch(:open_timeout)
-      assert_equal Studio::ReplicateClient::READ_TIMEOUT_SECONDS, options.fetch(:read_timeout)
-      block.call(http)
-    }) do
+    with_fake_replicate(JSON.generate("username" => "studio")) do |fake, client|
       assert_equal "studio", client.account_username
+      assert_equal ["api.replicate.com", 443], [fake.host, fake.port]
+      assert_equal({ ipaddr: "203.0.113.7", use_ssl: true,
+                     open_timeout: Studio::ReplicateClient::OPEN_TIMEOUT_SECONDS,
+                     read_timeout: Studio::ReplicateClient::READ_TIMEOUT_SECONDS,
+                     write_timeout: Studio::ReplicateClient::WRITE_TIMEOUT_SECONDS }, fake.settings)
+      assert_equal "Bearer studio-replicate-test", fake.requests.first["Authorization"]
     end
-
-    assert_equal "Bearer studio-replicate-test", request["Authorization"]
   end
 
   def test_postpro_key_readers_cover_every_declared_preset_knob

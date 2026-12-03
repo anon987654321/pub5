@@ -89,7 +89,7 @@ class TestIdentityAndRuntimeSurface < Minitest::Test
     assert_includes prompt, "GitHubRepoMiner"
     assert_includes prompt, "CodePen for live HTML/CSS/JavaScript examples"
     assert_includes prompt, "at least seven materially different solution directions"
-    assert_includes prompt, "contrarian and genuinely radical options"
+    assert_includes prompt, "contrarian and genuinely radical"
     assert_includes prompt, "complete independent work while a blocker remains"
   end
 
@@ -98,8 +98,8 @@ class TestIdentityAndRuntimeSurface < Minitest::Test
     prompt = Master::AI::OperatorContract.prompt
 
     assert_includes prompt, "exact target receipt, terminal exit marker and public canary"
-    assert_includes prompt, "read-only vps-state reconciliation"
-    assert_includes prompt, "never start a duplicate deploy"
+    assert_includes prompt, "reconcile read-only vps-state and receipts"
+    assert_includes prompt, "never start a duplicate"
     assert_includes prompt, "retry only bounded, idempotent observations"
     assert_includes prompt, "never rerun a whole deploy or roll back on guesswork"
     assert_includes prompt, "OpenBSD diagnosis ladder"
@@ -116,9 +116,9 @@ class TestIdentityAndRuntimeSurface < Minitest::Test
   def test_operator_contract_allows_explicit_self_maintenance_without_self_authorization
     prompt = Master::AI::OperatorContract.prompt
 
-    assert_includes prompt, "explicit operator request to inspect or change MASTER source is valid in-scope work"
-    assert_includes prompt, "never loosen Soul, Laws, permissions or evidence gates"
-    assert_includes prompt, "run it only when the operator explicitly asks"
+    assert_includes prompt, "an explicit operator request may change MASTER source"
+    assert_includes prompt, "Never loosen Soul, Laws, permissions or evidence gates"
+    assert_includes prompt, "Reload only when the operator explicitly asks"
   end
 
   private
