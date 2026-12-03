@@ -75,18 +75,33 @@ class TestFixRepoScope < Minitest::Test
     end
   end
 
-  def test_changes_beside_master_are_named_relative_to_it
-    committer, = scoped("/repo", inside: ["lib/a.rb"], everywhere: ["MASTER/lib/a.rb", "RAILS/amber/app/b.rb"])
+  # The scope resolves real paths, so the repository must exist on disk.
+  def with_repo
+    Dir.mktmpdir do |repo|
+      FileUtils.mkdir_p(File.join(repo, "MASTER"))
+      yield File.realpath(repo)
+    end
+  end
 
-    assert_equal ["lib/a.rb", "../RAILS/amber/app/b.rb"], committer.changed_everywhere
+  # Every /fix commit passes CommitMessage, so the fixture is a valid one.
+  MESSAGE = "Repair a file beside MASTER\n\nThe change crosses into RAILS.\n\nWritten by MASTER /fix"
+
+  def test_changes_beside_master_are_named_relative_to_it
+    with_repo do |repo|
+      committer, = scoped(repo, inside: ["lib/a.rb"], everywhere: ["MASTER/lib/a.rb", "RAILS/amber/app/b.rb"])
+
+      assert_equal ["lib/a.rb", "../RAILS/amber/app/b.rb"], committer.changed_everywhere
+    end
   end
 
   def test_a_commit_holding_a_rails_file_goes_through_the_repository
-    committer, repo_git = scoped("/repo")
+    with_repo do |repo|
+      committer, repo_git = scoped(repo)
 
-    committer.commit_scoped("fix", paths: ["lib/a.rb", "../RAILS/amber/app/b.rb"])
+      committer.commit_scoped(MESSAGE, paths: ["lib/a.rb", "../RAILS/amber/app/b.rb"])
 
-    assert_equal [["fix", ["MASTER/lib/a.rb", "RAILS/amber/app/b.rb"]]], repo_git.commits
+      assert_equal [[MESSAGE, ["MASTER/lib/a.rb", "RAILS/amber/app/b.rb"]]], repo_git.commits
+    end
   end
 
   # A transaction rooted in <repo>/MASTER inside a temporary repository.

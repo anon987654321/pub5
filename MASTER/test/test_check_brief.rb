@@ -32,8 +32,8 @@ class TestCheckBrief < Minitest::Test
     )
     metadata = {
       repository: "anon987654321/pub5", branch: "main",
-      main_sha: "a".repeat(40), main_ref: "refs/heads/main",
-      checked_out_sha: "b".repeat(40), clean_checkout: true,
+      main_sha: "a" * 40, main_ref: "refs/heads/main",
+      checked_out_sha: "b" * 40, clean_checkout: true,
       environment: "ruby 3.4.0"
     }
 

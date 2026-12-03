@@ -197,77 +197,100 @@ module Operator
       JSON.pretty_generate(receipt) << "\n"
     end
 
+    # The identities an artifact was opened under: its path and parent, the open
+    # file's stat and the parent's stat before opening.
+    Seen = Data.define(:target, :parent, :opened, :parent_before)
+
     # Hash a private local artifact without copying its body into the receipt.
     # Paths are confined to the repository and must name a singly-linked file.
     def file_evidence(root:, path:)
       return unless path
 
-      expanded_root = File.realpath(root)
-      expanded_path = File.expand_path(path, expanded_root)
-      prefix = expanded_root + File::SEPARATOR
-      raise ArgumentError, "artifact path escapes repository" unless expanded_path.start_with?(prefix)
+      real_root = File.realpath(root)
+      target = confined_artifact(root:, path:, real_root:)
+      parent_before = real_parent!(File.dirname(target))
+      path_before = File.lstat(target)
+      raise IOError, "artifact must be a singly-linked regular file" unless single_file?(path_before)
 
-      parent = File.dirname(expanded_path)
-      parent_real = File.realpath(parent)
-      raise IOError, "artifact parent is reached through a symlink" unless parent_real == parent
+      File.open(target, no_follow_flags) do |file|
+        seen = Seen.new(target:, parent: File.dirname(target), opened: file.stat, parent_before:)
+        opened_as_listed!(seen, path_before)
+        sha256, byte_count = hash_stream(file)
+        stable_after_hash!(file, seen, byte_count)
+        { "path" => target.delete_prefix("#{real_root}#{File::SEPARATOR}"),
+          "byte_count" => byte_count, "sha256" => sha256 }
+      end
+    end
 
-      parent_before = File.lstat(parent)
-      unless parent_before.directory? && !parent_before.symlink?
-        raise IOError, "artifact parent must be a real directory"
+    # A path spelled under the root as given (/var/... for a /private/var
+    # root) is re-expressed under the real root; only the root is resolved,
+    # so a symlink below it is still caught by the checks that follow.
+    def confined_artifact(root:, path:, real_root:)
+      prefix = "#{real_root}#{File::SEPARATOR}"
+      given = File.expand_path(path, root)
+      spelled = "#{File.expand_path(root)}#{File::SEPARATOR}"
+      target = given.start_with?(spelled) ? prefix + given.delete_prefix(spelled) : File.expand_path(path, real_root)
+      raise ArgumentError, "artifact path escapes repository" unless target.start_with?(prefix)
+
+      target
+    end
+
+    def real_parent!(parent)
+      raise IOError, "artifact parent is reached through a symlink" unless File.realpath(parent) == parent
+
+      stat = File.lstat(parent)
+      raise IOError, "artifact parent must be a real directory" unless real_dir?(stat)
+
+      stat
+    end
+
+    def no_follow_flags = File::RDONLY | (File.const_defined?(:NOFOLLOW) ? File::NOFOLLOW : 0)
+
+    def single_file?(stat) = stat.file? && !stat.symlink? && stat.nlink == 1
+
+    def real_dir?(stat) = stat.directory? && !stat.symlink?
+
+    def same_inode?(left, right) = left.dev == right.dev && left.ino == right.ino
+
+    def parent_unchanged?(seen)
+      directory = File.lstat(seen.parent)
+      real_dir?(directory) && same_inode?(directory, seen.parent_before)
+    end
+
+    def opened_as_listed!(seen, path_before)
+      opened = seen.opened
+      unless opened.file? && opened.nlink == 1 && same_inode?(opened, path_before)
+        raise IOError, "artifact identity changed while opening"
       end
 
-      path_before = File.lstat(expanded_path)
-      unless path_before.file? && !path_before.symlink? && path_before.nlink == 1
-        raise IOError, "artifact must be a singly-linked regular file"
+      current = File.lstat(seen.target)
+      return if single_file?(current) && same_inode?(current, opened) && parent_unchanged?(seen)
+
+      raise IOError, "artifact path changed before hashing"
+    end
+
+    def hash_stream(file)
+      digest = Digest::SHA256.new
+      byte_count = 0
+      while (chunk = file.read(64 * 1024))
+        digest.update(chunk)
+        byte_count += chunk.bytesize
       end
+      [digest.hexdigest, byte_count]
+    end
 
-      flags = File::RDONLY
-      flags |= File::NOFOLLOW if File.const_defined?(:NOFOLLOW)
-      File.open(expanded_path, flags) do |file|
-        opened_before = file.stat
-        unless opened_before.file? && opened_before.nlink == 1 &&
-               opened_before.dev == path_before.dev && opened_before.ino == path_before.ino
-          raise IOError, "artifact identity changed while opening"
-        end
+    def stable_after_hash!(file, seen, byte_count)
+      after = file.stat
+      raise IOError, "artifact changed while hashing" unless file_unchanged?(after, seen) && parent_unchanged?(seen)
+      raise IOError, "artifact byte count changed while hashing" unless byte_count == after.size
+    end
 
-        current_path = File.lstat(expanded_path)
-        current_parent = File.lstat(parent)
-        unless current_path.file? && !current_path.symlink? && current_path.nlink == 1 &&
-               current_path.dev == opened_before.dev && current_path.ino == opened_before.ino &&
-               current_parent.directory? && !current_parent.symlink? &&
-               current_parent.dev == parent_before.dev && current_parent.ino == parent_before.ino
-          raise IOError, "artifact path changed before hashing"
-        end
-
-        digest = Digest::SHA256.new
-        byte_count = 0
-        while (chunk = file.read(64 * 1024))
-          digest.update(chunk)
-          byte_count += chunk.bytesize
-        end
-
-        opened_after = file.stat
-        path_after = File.lstat(expanded_path)
-        parent_after = File.lstat(parent)
-        stable_file = opened_after.dev == opened_before.dev &&
-                      opened_after.ino == opened_before.ino &&
-                      opened_after.size == opened_before.size &&
-                      opened_after.mtime == opened_before.mtime &&
-                      opened_after.ctime == opened_before.ctime &&
-                      path_after.file? && !path_after.symlink? && path_after.nlink == 1 &&
-                      path_after.dev == opened_after.dev && path_after.ino == opened_after.ino &&
-                      path_after.size == opened_after.size
-        stable_parent = parent_after.directory? && !parent_after.symlink? &&
-                        parent_after.dev == parent_before.dev && parent_after.ino == parent_before.ino
-        raise IOError, "artifact changed while hashing" unless stable_file && stable_parent
-        raise IOError, "artifact byte count changed while hashing" unless byte_count == opened_after.size
-
-        {
-          "path" => expanded_path.delete_prefix(prefix),
-          "byte_count" => byte_count,
-          "sha256" => digest.hexdigest,
-        }
-      end
+    def file_unchanged?(after, seen)
+      opened = seen.opened
+      path_after = File.lstat(seen.target)
+      same_stat = %i[size mtime ctime].all? { |field| after.public_send(field) == opened.public_send(field) }
+      same_inode?(after, opened) && same_stat &&
+        single_file?(path_after) && same_inode?(path_after, after) && path_after.size == after.size
     end
 
     # Persist one immutable check receipt beneath the private runtime area.
