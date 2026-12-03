@@ -113,7 +113,10 @@ def publish_pending! = :nothing_to_publish
     system("git", "-C", @root, "init", "-q", "--initial-branch=main", out: File::NULL, err: File::NULL) || raise("git init failed")
     # Every checkout ignores MASTER's own state; unignored, the run's .master/ files joined the
     # plan's exclusions after pass one and reset its stagnation counters.
-    File.write(File.join(@root, ".git", "info", "exclude"), ".master/\n")
+    # data/ holds only the fixture soul the path checks read. Since the operator's
+    # 2026-11-09 decree the soul is collected like any other path, so it is kept
+    # out of the scan here; the corpus under test is dummy.yml alone.
+    File.write(File.join(@root, ".git", "info", "exclude"), ".master/\ndata/\n")
     @bus = FakeBus.new
   end
 
@@ -301,7 +304,9 @@ def publish_pending! = :nothing_to_publish
     result = loop.run(@root, max_passes: 5)
 
     assert result.ok?, -> { result.message }
-    assert_match(/\ABLOCKED: four-stream assessment receipt is not complete, verified and plan-bound/, result.value!)
+    # Only a DONE without the four-stream proof is withheld as BLOCKED; a
+    # plateau claims no success, so it ends as the plateau it is.
+    assert_match(/\APLATEAU: no further improvement after \d+ pass\(es\)/, result.value!)
     assert_equal 1, @bus.events.count { |event| event[:event] == "fix_loop:plateau" }
     assert_equal [:abort], committer.calls
   end
