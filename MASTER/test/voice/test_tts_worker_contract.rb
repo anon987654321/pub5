@@ -12,6 +12,8 @@ class TtsWorkerContractTest < Minitest::Test
       include Master::Voice::SpeechWorker
       def self.name; "TestSpeech"; end
       def warn_tts(msg); end
+      # Speech supplies note_tts to the mixin; the worker records failures through it.
+      def note_tts(msg); end
       def fast_tts_mode?; false; end
     end
     @speech = @speech_class.new
@@ -102,7 +104,7 @@ class TtsWorkerContractTest < Minitest::Test
 
   def test_missing_replacement_socket_preserves_the_failed_retry_state
     warnings = []
-    @speech.define_singleton_method(:warn_tts) { |message| warnings << message }
+    @speech.define_singleton_method(:note_tts) { |message| warnings << message }
     @speech.define_singleton_method(:resolve_socket_path) { nil }
 
     result = @speech.synthesize_edge_socket(

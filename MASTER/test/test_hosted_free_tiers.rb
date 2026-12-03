@@ -48,7 +48,7 @@ class TestHostedFreeTiers < Minitest::Test
   def test_multiple_populated_keys_for_one_provider_are_refused
     with_two_keys do
       error = assert_raises(ArgumentError) { Rotator.active_key_for("cerebras") }
-      assert_includes error.message, "multiple populated credentials"
+      assert_includes error.message, "multiple distinct populated credentials"
       refute Rotator.rotate_for("cerebras:llama-3.3-70b")
     end
   end
@@ -61,7 +61,7 @@ class TestHostedFreeTiers < Minitest::Test
     ENV[names[2]] = long("p")
     Master.stub(:models_config, CONFIG) do
       error = assert_raises(ArgumentError) { Rotator.active_key }
-      assert_includes error.message, "multiple populated credentials"
+      assert_includes error.message, "multiple distinct populated credentials"
     end
   ensure
     saved.each { |var, value| value.nil? ? ENV.delete(var) : ENV[var] = value }

@@ -145,19 +145,26 @@ class WorldTest < Minitest::Test
     end
   end
 
+  # Swapped by hand: the spine tests run without test_helper's minitest/mock.
+  def with_fsync_observer(observer)
+    atomic = Master::Io::AtomicWrite.singleton_class
+    original = atomic.instance_method(:fsync_directory)
+    atomic.define_method(:fsync_directory, &observer)
+    yield
+  ensure
+    atomic.define_method(:fsync_directory, original)
+  end
+
   def test_write_fsyncs_the_parent_directory_after_rename
     with_world do |world, root|
       observed = []
       observer = lambda do |directory, expected: nil|
         observed << [directory, File.read(File.join(directory, "durable.txt")), expected&.ino]
       end
-      result = nil
-      Master::Io::AtomicWrite.stub(:fsync_directory, observer) do
-        result = world.perform(E.write("durable.txt", "durable\n"))
-      end
+      result = with_fsync_observer(observer) { world.perform(E.write("durable.txt", "durable\n")) }
 
       assert result.ok?, result.message
-      assert_equal [[root, "durable\n", File.stat(root).ino]], observed
+      assert_equal [[File.realpath(root), "durable\n", File.stat(root).ino]], observed
     end
   end
 
@@ -513,7 +520,9 @@ class WorldTest < Minitest::Test
 
   def test_bounded_capture_still_returns_output_and_status_normally
     with_world do |world|
-      out, status = world.send(:bounded_capture2e, RbConfig.ruby, "-e", "$stdout.print 'o'; $stderr.print 'e'")
+      # stdout to a pipe is buffered until exit; flushing it pins the order.
+      script = "$stdout.print 'o'; $stdout.flush; $stderr.print 'e'"
+      out, status = world.send(:bounded_capture2e, RbConfig.ruby, "-e", script)
 
       assert_equal "oe", out, "stdout and stderr are merged, in that order"
       assert status.success?
