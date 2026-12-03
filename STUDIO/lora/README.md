@@ -333,12 +333,18 @@ A Git checkout writes tracked files with ordinary read permissions. The
 consent and IdeaPicture gates still require owner-only files. Before running a
 generation, consent check or gallery rebuild from a checkout, run:
 
-    chmod 700 STUDIO/lora/*/evidence STUDIO/lora/merethe/sources \
-      STUDIO/lora/merethe/sources/additional STUDIO/lora/merethe/dataset \
-      STUDIO/lora/merethe/weights
+    for descriptor in STUDIO/lora/*/subject.env; do
+      subject_dir="${descriptor%/*}"
+      chmod 700 "$subject_dir"
+      for photos in "$subject_dir/sources" "$subject_dir/dataset"; do
+        [ -d "$photos" ] || continue
+        find "$photos" -type d -exec chmod 700 {} +
+        find "$photos" -type f -exec chmod 600 {} +
+      done
+    done
+    chmod 700 STUDIO/lora/*/evidence STUDIO/lora/merethe/weights
     chmod 600 STUDIO/lora/*/subject.env STUDIO/lora/*/consent.yml \
       STUDIO/lora/*/evidence/* STUDIO/lora/merethe/weights/merethe/replicate_training.json
-    find STUDIO/lora/merethe/sources STUDIO/lora/merethe/dataset -type f -exec chmod 600 {} +
 
 The committed renders and `selfies/manifest.js` are static and need no gate.
 

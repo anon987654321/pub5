@@ -2,8 +2,8 @@
 
 require "minitest/autorun"
 require "tmpdir"
-require_relative "../lora/lora"
-require_relative "../replicate/motion"
+require_relative "../../lora/lora"
+require_relative "../motion"
 
 class TestCinematicCraft < Minitest::Test
   Selfie = Studio::Lora::Selfie

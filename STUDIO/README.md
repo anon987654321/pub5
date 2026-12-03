@@ -1,6 +1,9 @@
 # STUDIO
 
-The source root has four code owners: `dilla/` (music and RG-69), `lora/` (subjects and selfie gallery), `postpro/` (image and film processing), and `replicate/` (shared runtime, CLI, checks, tests, and the Replicate client). The root-level `test/` directory contains only two compatibility proof entrypoints; the canonical suites live under `replicate/test/`.
+The source root has four code owners. `dilla/` owns music and RG-69, `lora/`
+owns subjects and the selfie gallery, and `postpro/` owns image and film
+processing. `replicate/` owns the shared runtime, CLI, checks and Replicate
+client. The Ruby test suite lives under `replicate/test/`.
 
 **STUDIO owns pub5's music, image and video tools.** Its tracked source
 travels with the pinned full-repository checkout on vm23, and the full production

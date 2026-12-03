@@ -211,16 +211,26 @@ version. Then run:
 
 `bp_check.mjs` delegates common HTML, prose and hygiene Laws to `MASTER/bin/operator lint` for the business-plan outputs and Ragnhild's funding guide. Business-plan checks remain specific to the Bob2/print contract and independently re-read financial arithmetic; the funding guide has a separate profile check for its five-page structure, accessible calendar headers, cited source links, source-check date and explicit eligibility/deadline caveats. The guide is not passed through the business-plan finance model or Bob2 skin.
 
-`bp_print.mjs` checks `BIZ_CHROME_BIN`, then `CHROME_BIN`, then common
-macOS and Linux Chrome/Chromium executable names. Set `BIZ_CHROME_BIN` to
-the exact executable path only when automatic discovery cannot find it.
-`bp_print.mjs` prints with headless Chromium (no Python anywhere in the
-chain, per laws.yml REACH_non_native_tool) and checks every page size
-against the hefte canon (156mm 234mm); it also verifies the funding guide's five-page output. Raster generation is not visual approval. `bp_print.mjs` writes a per-document `biz.print.v2` `.print.json` receipt binding the source HTML, every declared editable/build/check/print input, PDF and cover PNG by SHA-256, with page geometry and explicit `NOT_REVIEWED` visual/accessibility states. `BIZ/tools/paths.mjs` owns the single `PUBLISHED_INPUTS` manifest consumed by both printer and index. The printer checks these input hashes before and after rendering and refuses a receipt if an input changes during the run.. The receipt travels beside the published HTML/PDF/PNG and is not an approval record. `bp_index.mjs` requires matching receipts for active plans and Ragnhild's funding guide; it also fails if a published or archived link lacks its HTML/PDF pair, if its PDF predates its HTML, if a known editable source or print tool is newer than its corresponding published artifact, if a workstream directory is unlisted, or if the retained `bob`, `bob2` and `bob3` templates are missing or unpaired. The timestamp check is a local freshness tripwire, not a substitute for the receipt's hashes or for human review. It lists guidance separately from plans;
-it derives the Innovasjon Norge request only from that explicit row in each
-plan's financing table and reports source-only drafts separately. The retired
-poise/cover generation (bp_cover.mjs) left with its generation; its history
-is in git.
+`bp_print.mjs` tries `BIZ_CHROME_BIN`, `CHROME_BIN`, then common Chrome and
+Chromium executable names on macOS and Linux. It prints with headless Chromium
+and verifies each page against the 156 × 234 mm hefte format. It also checks
+that the funding guide has five pages.
+
+The printer writes one `biz.print.v2` receipt beside each published HTML,
+PDF and cover PNG. The receipt records page geometry and SHA-256 hashes for
+those files and the declared editable, build, check and print inputs. Both the
+printer and the index read `PUBLISHED_INPUTS` from `BIZ/tools/paths.mjs`. The
+printer compares input hashes before and after rendering and refuses a receipt
+if an input changes during the run. Visual and accessibility review remain
+`NOT_REVIEWED` in the receipt.
+
+`bp_index.mjs` requires matching receipts for active plans and the funding
+guide. It checks that linked HTML/PDF pairs exist, that their PDFs are current,
+that workstream directories are listed and that the retained `bob`, `bob2` and
+`bob3` templates have both files. It uses timestamps to flag published files
+that predate their inputs. The index lists guides and source-only drafts
+separately and takes each Innovasjon Norge request from the labelled row in its
+plan's financing table. Git retains the retired `bp_cover.mjs` generation.
 
 RESTORATION_REPORT.md beside this file records how the corpus was restored
 and what the archive generations were.

@@ -160,20 +160,13 @@ class TestRuns < Minitest::Test
                     "only #{cross_language.size} Node/shell tests are in the reachability census"
   end
 
-  def test_studio_is_in_the_census_and_its_runner_reaches_both_suites
-    studio = Operator::Runs.test_files.select { |path| path.start_with?("STUDIO/") }
+  def test_studio_runner_reaches_music_and_photograph_suites
+    %w[cinematic_craft dilla idea_picture selfie_series].each do |suite|
+      path = "STUDIO/replicate/test/#{suite}_test.rb"
 
-    assert_operator studio.size, :>=, 2, "STUDIO's two maintained suites are not being read"
-    assert_includes studio, "STUDIO/replicate/test/dilla_test.rb"
-    assert_includes studio, "STUDIO/replicate/test/idea_picture_test.rb"
-    assert_includes Operator::Runs.who_runs("STUDIO/replicate/test/dilla_test.rb"), "STUDIO/replicate/Rakefile"
-    assert_includes Operator::Runs.who_runs("STUDIO/replicate/test/idea_picture_test.rb"), "STUDIO/replicate/Rakefile"
-    assert_includes studio, "STUDIO/test/idea_picture_test.rb"
-    assert_includes studio, "STUDIO/test/selfie_series_test.rb"
-    assert_includes Operator::Runs.who_runs("STUDIO/test/idea_picture_test.rb"), "STUDIO/replicate/Rakefile"
-    studio_rakefile = File.read(File.join(Operator::Runs::ROOT, "STUDIO", "replicate", "Rakefile"))
-    assert_includes studio_rakefile, 'Dir[File.join(STUDIO_ROOT, "test", "*_test.rb")]'
-    assert_includes studio_rakefile, "tests.concat(root_proofs).sort!"
+      assert_includes Operator::Runs.test_files, path
+      assert_includes Operator::Runs.who_runs(path), "STUDIO/replicate/Rakefile"
+    end
   end
 
   # What makes a file a test is the directory, not the name — three source files

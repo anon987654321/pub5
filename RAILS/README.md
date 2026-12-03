@@ -44,8 +44,8 @@ Record which consumers were measured and which could not be run. Do not
 homogenize Brgen, Amber or BSDPorts to make a shared implementation easier;
 share stable behavior, not their distinct product identities.
 
-brgen is not a folder of apps. Every city apex in `Brgen::DomainRegistry` serves
-the feed, and the verticals are engines reached on subdomains of that apex, so
+Brgen serves the feed on every city apex in `Brgen::DomainRegistry`.
+Its engines are reached on subdomains of those apexes, so
 `dating.brgen.no` and `dating.lsangeles.com` are the same code under two city
 names. The canonical engines live under `brgen/engines/`: dating, maps,
 marketplace, messenger, and radio (playlist and tv). Food ordering is nested
@@ -63,14 +63,12 @@ master does not mount the engine and is not copied: it runs in place under
 `/home/dev/pub5/MASTER/web`, deployed by `OPENBSD/bin/vps_deploy_master.sh`,
 and its own `CLAUDE.md` governs it.
 
-Everything that builds, tests or probes these apps now lives under MASTER. The
-legacy RAILS `bin` command suite is gone; `bin/cities` remains as a read-only
-inventory helper. Build, test and probe work lives in `MASTER/tools/rails`,
-reached through the operator: `triangle` reads `apps.yml` and boots every live
-entry (Brgen, Amber, BSDPorts, Mr Damascy and the MASTER face) on its declared
-port; `premerge` runs the premerge proof, `ci` runs each app's own `bin/ci`,
-and `coverage` runs the full coverage pass. Each app
-also keeps its own `bin/ci` for RuboCop, Brakeman, bundler-audit and the tests.
+Cross-app build, test and probe tools live in `MASTER/tools/rails`. From the
+repository root, use `MASTER/bin/operator cities` to list the owned apexes in
+`apps.yml` without starting Rails. The `triangle` command boots
+the live entries on their declared ports. `premerge` runs premerge proof,
+`coverage` runs the full coverage pass, and `ci` delegates to the
+`bin/ci` in each app for RuboCop, Brakeman, bundler-audit and tests.
 The design tokens come from `MASTER/data/tokens.yml`, and the shared engine's
 `design_tokens.yml` is a file generated from it, not a second source.
 

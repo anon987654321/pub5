@@ -4740,14 +4740,14 @@ architecture:
     studio:
       path: STUDIO
       # b5acc93bc flattened the photograph tree; the public entry it preserved
-      # is the photograph loader, guarded by STUDIO/test/idea_picture_test.rb.
+      # is the photograph loader, guarded by STUDIO/replicate/test/idea_picture_test.rb.
       # The LoRA and postpro gates are pinned one assertion per file under
       # STUDIO/replicate/test/: dataset diversity, approval decay, review
       # provenance, grade replay and the spend envelope.
       entry: STUDIO/lora/photograph.rb
       owner: studio
       depends_on: []
-      check: cd STUDIO && ruby -Itest test/idea_picture_test.rb && ruby replicate/test/lora_dataset_diversity_test.rb && ruby replicate/test/lora_approval_decay_test.rb && ruby replicate/test/lora_provenance_test.rb && ruby replicate/test/postpro_verify_test.rb && ruby replicate/test/lora_spend_test.rb
+      check: cd STUDIO && ruby replicate/test/idea_picture_test.rb && ruby replicate/test/lora_dataset_diversity_test.rb && ruby replicate/test/lora_approval_decay_test.rb && ruby replicate/test/lora_provenance_test.rb && ruby replicate/test/postpro_verify_test.rb && ruby replicate/test/lora_spend_test.rb
 
 # Sole runtime scoring source for Master::CLI::Pipeline. A clean self-scan
 # contributes scan_clean automatically; test_pass and code_review come from

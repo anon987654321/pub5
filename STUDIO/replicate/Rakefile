@@ -11,9 +11,7 @@ RUBY = RbConfig.ruby
 desc "Load every STUDIO entrypoint and prove the contracts answer"
 task :check do
   expected_owners = %w[dilla lora postpro replicate].sort
-  # README.md documents the tree; test/ holds compatibility proof entrypoints.
-  # Neither is a fifth code owner.
-  allowed_entries = (expected_owners + %w[README.md test]).sort
+  allowed_entries = expected_owners + %w[README.md]
   # Judge tracked entries: Dir.children failed the check on Finder's
   # gitignored .DS_Store (2026-11-24).
   tracked, status = Open3.capture2("git", "-C", STUDIO_ROOT, "ls-files", "-z", "--", ".")
@@ -25,16 +23,8 @@ task :check do
   end
   unexpected_entries = actual_entries - allowed_entries
   unless unexpected_entries.empty? && invalid_owners.empty?
-    raise "STUDIO root boundary failed: expected owners #{expected_owners.join(', ')} " \
-          "and optional test/ proof entrypoints; found #{actual_entries.join(', ')}"
-  end
-  proof_root = File.join(STUDIO_ROOT, "test")
-  if File.directory?(proof_root) && !File.symlink?(proof_root)
-    invalid_proofs = Dir.children(proof_root).reject do |entry|
-      path = File.join(proof_root, entry)
-      entry.match?(/\A[a-z0-9_]+_test\.rb\z/) && File.file?(path) && !File.symlink?(path)
-    end
-    raise "STUDIO root proof entrypoints are invalid: #{invalid_proofs.join(', ')}" unless invalid_proofs.empty?
+    raise "STUDIO root boundary failed: expected #{allowed_entries.sort.join(', ')}; " \
+          "found #{actual_entries.join(', ')}"
   end
 
   require_relative "output_paths"
@@ -141,10 +131,6 @@ task :test do
   require_relative "test_runner"
 
   tests = Dir[File.join(__dir__, "test", "*_test.rb")].sort
-  root_proofs = Dir[File.join(STUDIO_ROOT, "test", "*_test.rb")].sort
-  proofed_names = root_proofs.map { |path| File.basename(path) }
-  tests.reject! { |path| proofed_names.include?(File.basename(path)) }
-  tests.concat(root_proofs).sort!
   abort "no studio tests found" if tests.empty?
 
   timeout_s = Integer(ENV.fetch("STUDIO_TEST_TIMEOUT_S", "300"))

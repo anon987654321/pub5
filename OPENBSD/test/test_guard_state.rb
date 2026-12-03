@@ -29,6 +29,7 @@ class TestGuardState < Minitest::Test
     assert_match(/amber, bsdports shed and still down/, message)
     assert_match(/relayd answers TLS/, message, "the message should say why nothing else reports it")
     assert_match(/rcctl restart amber/, message, "name the command that fixes it")
+    assert_includes message, "OPENBSD/mirror/usr/local/bin/resource_guard.sh"
   end
 
   def test_reports_only_the_ones_actually_down
