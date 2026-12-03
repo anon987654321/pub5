@@ -5,7 +5,7 @@ doc_numbers:
     why: Typography research quoting the canonical measure formula
       (max-width:min(66ch, 100% − 3rem)) as scholarship about why the tokens
       exist; the page prescribes no live dimension of its own.
-  RAILS/mrdamascy/APP_SPEC.md:
+  RAILS/mrdamascy/README.md:
   - value: 10px
     why: 'Declared, not prescribed. The value is inside this app''s own fenced :root
       block (--shadow): the app owns its shadow and radius scale locally instead of
@@ -13,13 +13,19 @@ doc_numbers:
       so an app-local declaration can never trace; promoting this scale into tokens.yml
       is an open design decision.'
   - value: 14px
-    why: Same app-local :root block (--radius-sm). Section 1 now cites --radius by
-      name, but a custom property declared inside the document is invisible to a detector
-      that resolves only against MASTER/data/tokens.yml.
+    why: Same app-local :root block (--radius-sm), invisible to a detector that
+      resolves only against MASTER/data/tokens.yml.
   - value: 20px
-    why: App-local --radius, declared at line 23 and cited by name at line 30. Priced
-      here because tokens.yml has no 20px radius step; whether it should grow one
-      is a design decision, not a documentation repair.
+    why: App-local --radius. tokens.yml has no 20px radius step; whether it should
+      grow one is a design decision, not a documentation repair.
+  MASTER/data/receipts/fix-session-2026-11-22-qoder.md:
+  - value: 1.75rem
+    why: A dated session receipt recording what that run changed; history, not a
+      prescription for current styles.
+  - value: 44px
+    why: Same receipt, quoting the tap-target size the run measured.
+  - value: 48px
+    why: Same receipt, quoting the size the run set at the time.
 doc_paths:
   OPENBSD/RUNBOOK.md:
   - path: db/seeds/launch.rb

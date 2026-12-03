@@ -259,7 +259,7 @@ allow the emulator to wrap long text, and never pad fields into fixed columns.
 MASTER uses semantic ANSI colour only on an eligible TTY; pipes, NO_COLOR
 and dumb terminals receive plain text. Nerd Font private-use icons are optional
 and never replace words or ASCII-safe output. The browser uses locally served Geist Mono, with JetBrains Mono as fallback,
-at 20px on desktop and 16px on narrow screens, 1.5 leading and a 66ch measure.
+sized by `--terminal-font-size` (web/public/face.css), smaller on narrow screens, with 1.5 leading and a 66ch measure.
 The face occupies its own region above the scrollable transcript. The native
 terminal may select Geist Mono or keep JetBrains Mono Nerd Font for optional glyphs.
 
@@ -584,6 +584,7 @@ The near horizon is self-maintenance: `/fix` holding this repository's suites an
 - CSS cascade order and thresholds: `data/css_architecture.yml`, `data/tokens.yml` and the corresponding Laws.
 - Cross-tree implementation and proof state: `convergence.yml`; product gaps: `data/gaps.yml`; operator-only evidence: `data/operator_seams.yml`; UX acceptance: `data/law/ux_refinements.yml`; RAILS-specific refinement: `../RAILS/refinements.yml`. `bin/master status --agent` is the read-only union view, not another owner.
 Use `bin/master --help` and `bin/operator --help` for the current command surface.
+The manual pages render from the repository root with `MANPATH="$PWD/MASTER/man" man master`.
 
 ## Consolidated component references
 

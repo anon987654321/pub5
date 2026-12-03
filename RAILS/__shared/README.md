@@ -98,7 +98,7 @@ tokens, the animations, the buttons and the components, and then writes its own
 rules below. The button partial's position is a cascade contract and not an
 ordering convenience.
 Button size follows semantic action groups, not a size class in markup.
-Compact padding and type retain the 44px minimum touch target in both axes.
+Compact padding and type retain the `--tap-min` touch target in both axes.
 Hover-only fills are confined to hover-capable pointers; keyboard focus remains
 independent of hover.
 
@@ -240,7 +240,7 @@ Brgen also exposes the existing comment count as a direct jump from the detail a
 
 ## Small details worth keeping
 
-Use the browser's native overlay primitives where they fit. Keep 44px interaction geometry
+Use the browser's native overlay primitives where they fit. Keep `--tap-min` interaction geometry
 (shared_chrome.tap_min in MASTER/data/tokens.yml), visible focus, one reading measure, no
 duplicated nav, staged live arrivals, and explicit sponsored labeling. Avoid copying colors,
 gradients, radius values or visual chrome merely because another service uses them; those values
