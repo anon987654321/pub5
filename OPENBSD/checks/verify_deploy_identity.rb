@@ -58,18 +58,22 @@ shared_functions += File.file?(RAILS_TASK) ? File.read(RAILS_TASK) : ""
 failures << "missing shared deploy functions: #{SHARED_DEPLOY}" if shared_functions.empty?
 missing_functions = File.file?(FUNCTION_LIBRARY) ? shell_functions_missing(FUNCTION_LIBRARY, SHARED_FUNCTIONS) : SHARED_FUNCTIONS
 failures << "sourcing #{FUNCTION_LIBRARY} defines no #{missing_functions.join(', ')}" if missing_functions.any?
+# Deployment mode's guarantee is the frozen lockfile; rails-task.ksh sets it on
+# every bundle check and install rather than through `config set deployment`.
 failures << "shared bundler helper missing deployment config" unless shared_functions.include?(
-  "config set --local deployment true",
-)
+  "BUNDLE_FROZEN=true $bundle check",
+) && shared_functions.include?("BUNDLE_FROZEN=true nice")
 
 failures << "shared bundler helper missing without config" unless shared_functions.include?(
-  'config set --local without \"development test\"',
+  "export BUNDLE_WITHOUT=development:test",
 )
+# vm23 verifies the workstation-built bundle; it never installs one itself.
+deploy_source = File.file?(SHARED_DEPLOY) ? File.read(SHARED_DEPLOY) : ""
+failures << "shared deploy helper installs gems on the host" if deploy_source.include?("bundle_install_as_app")
 
 shared_checks = {
   'need_cmd "$RUBY" "$BUNDLE" doas' => "shared deploy helper must require the resolved ruby, bundle and doas",
-  "mkdir -p .bundle" => "shared deploy helper missing app .bundle mkdir",
-  'bundle_install_as_app "$APP_NAME" "$APP_DIR"' => "shared deploy helper missing bundler install",
+  'run_rails_as_app "$app_name" "$APP_DIR" "bundle-check"' => "shared deploy helper missing the read-only bundle check",
   'install_rcd "$APP_NAME" "$APP_DIR" "$APP_PORT" "$APP_NAME"' => "shared deploy helper missing standard rc.d install call",
   'relayd_add_relay "$APP_NAME" "$APP_DOMAIN" "$APP_PORT"' => "shared deploy helper missing standard relay call"
 }
