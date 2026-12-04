@@ -106,7 +106,7 @@ require_relative "../lib/trace/dmesg"
 # The command table is read first, gem-free: loading the tier for a command
 # it does not own would activate default gems ahead of the bundle's pins.
 require_relative "../lib/agent/commands"
-if ARGV.first == "--agent-jsonl" || Master::Agent::COMMANDS.key?(ARGV.first.to_s)
+if ARGV.first == "--agent-jsonl" || Master::Agent::Commands::TABLE.key?(ARGV.first.to_s)
   require_relative "../lib/agent/agent_cli"
   exit(Master::Agent::CLI.run_jsonl(ARGV.drop(1))) if ARGV.first == "--agent-jsonl"
   exit(Master::Agent::CLI.run(ARGV))

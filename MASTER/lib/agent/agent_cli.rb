@@ -91,7 +91,7 @@ module Master
     module CLI
       extend Base
 
-      COMMANDS = Agent::COMMANDS
+      COMMANDS = Agent::Commands::TABLE
 
       class << self
         include Base

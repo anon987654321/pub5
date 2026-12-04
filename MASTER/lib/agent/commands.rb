@@ -9,40 +9,42 @@
 
 module Master
   module Agent
-    COMMANDS = {
-      # Reading the tree and the Laws.
-      "scan" => "bare_scan",
-      "laws" => "law_index",
-      "status" => "status_view",
-      "owns" => "owns",
-      "orient" => "orient",
-      "export" => "export_kit",
+    module Commands
+      TABLE = {
+        # Reading the tree and the Laws.
+        "scan" => "bare_scan",
+        "laws" => "law_index",
+        "status" => "status_view",
+        "owns" => "owns",
+        "orient" => "orient",
+        "export" => "export_kit",
 
-      # Proof, hooks and coverage.
-      "receipt" => "receipts",
-      "hooks" => "hooks",
-      "selfcheck" => "fast_gate",
-      "openbsd-tier" => "openbsd_tier",
-      "coverage" => "coverage_map",
+        # Proof, hooks and coverage.
+        "receipt" => "receipts",
+        "hooks" => "hooks",
+        "selfcheck" => "fast_gate",
+        "openbsd-tier" => "openbsd_tier",
+        "coverage" => "coverage_map",
 
-      # Judgement and the operator's ledgers.
-      "predict" => "predict",
-      "falsify" => "falsify",
-      "taste" => "taste",
-      "reconcile" => "reconcile",
+        # Judgement and the operator's ledgers.
+        "predict" => "predict",
+        "falsify" => "falsify",
+        "taste" => "taste",
+        "reconcile" => "reconcile",
 
-      # Precedent, trust and what the tier has learned.
-      "precedent" => "precedent",
-      "trust" => "trust",
-      "court" => "court",
-      "scars" => "scars",
-      "pedagogy" => "pedagogy",
+        # Precedent, trust and what the tier has learned.
+        "precedent" => "precedent",
+        "trust" => "trust",
+        "court" => "court",
+        "scars" => "scars",
+        "pedagogy" => "pedagogy",
 
-      # The tier's own lifecycle.
-      "prune" => "prune",
-      "capability" => "capability",
-      "sunset" => "sunset",
-      "kinds" => "kinds_registry",
-    }.freeze
+        # The tier's own lifecycle.
+        "prune" => "prune",
+        "capability" => "capability",
+        "sunset" => "sunset",
+        "kinds" => "kinds_registry",
+      }.freeze
+    end
   end
 end
