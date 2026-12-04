@@ -444,6 +444,13 @@ standalone sprawl pass. Explicit stage selections (including sprawl) and
 the standalone check ladder retain their behavior. A missing or failed
 ratchet measurement is not replaced by a green structural verdict.
 
+Selfcheck has no recorded numerical ceiling. A completed observation,
+including a clean zero, can be reused from an exact input receipt; an
+absent or failed observation remains inconclusive or blocking. Deep
+subprocess measurements require a consistent count and exit status and
+disable implicit ratchet writes. Law trace reads the registered IDs
+against the current principle map without changing its ceiling.
+
 ### Measure before making /fix faster
 
 `MASTER_BOOT_TIMING=1` records the existing startup stages. The `review:complete` event includes `phase_elapsed_s` for the measured Pass boundaries (`observe`, `critique`, `converge`, `style` and `map`). These are accumulated durations, not a decomposition of every operation: `observe` includes its current observation work, and `converge` includes the FixLoop lifecycle. Do not rename either as a separate scan, model, verification or delivery measurement. Missing stage timings mean unmeasured, not zero.

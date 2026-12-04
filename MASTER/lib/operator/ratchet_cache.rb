@@ -117,7 +117,7 @@ module Operator
     private
 
     def cacheable?(row)
-      row.readable? && row.current.is_a?(Numeric) && row.ceiling.is_a?(Numeric) &&
+      (row.observed? || (row.readable? && row.current.is_a?(Numeric) && row.ceiling.is_a?(Numeric))) &&
         !row.note.to_s.match?(/\A(?:unreadable|INCONCLUSIVE|NOT_RUN)\b|stale receipt:/i)
     end
 

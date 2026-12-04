@@ -95,6 +95,54 @@ class TestRatchets < Minitest::Test
   end
 
   # law_trace is a deep row, so it is built here with the rake command unrun.
+  def test_shell_measurements_require_a_complete_count_and_matching_exit
+    ratchets = Operator::Ratchets
+    status = Struct.new(:exitstatus)
+    pattern = /^selfcheck: (?:(\d+) violation\(s\) across \d+ rule\(s\)|clean)$/
+    cases = [
+      ["selfcheck: clean", 0, 0],
+      ["selfcheck: 4 violation(s) across 2 rule(s)", 1, 4],
+      ["selfcheck: clean", 124, nil],
+      ["selfcheck: failed - unavailable", 1, nil],
+      ["selfcheck: 4 violation(s) across 2 rule(s)", 0, nil],
+      ["selfcheck: clean\nselfcheck: 4 violation(s) across 2 rule(s)", 1, nil],
+      ["selfcheck: clean", nil, nil]
+    ]
+    cases.each do |output, code, expected|
+      child = ->(*, **opts) do
+        assert_nil opts.fetch(:env).fetch("RATCHET")
+        [output, status.new(code)]
+      end
+      Master::Io::Exec.stub(:capture2e, child) do
+        row = ratchets.shell_row("selfcheck", "MASTER", "bundle exec rake selfcheck", pattern, nil)
+        if expected.nil?
+          assert_nil row.current
+          assert row.blocking?(strict: false)
+        else
+          assert_equal expected, row.current
+          assert_equal "observed", row.state
+          refute row.blocking?(strict: true)
+        end
+      end
+    end
+  end
+
+  def test_required_shell_measurement_rejects_missing_ceiling_and_child_failure
+    ratchets = Operator::Ratchets
+    status = Struct.new(:exitstatus)
+    pattern = /^self-test: (\d+) violations$/
+    [[0, 0, 0], [2, 1, 2], [2, 124, nil], [0, 1, nil]].each do |count, code, expected|
+      Master::Io::Exec.stub(:capture2e, ["self-test: #{count} violations", status.new(code)]) do
+        row = ratchets.shell_row("selftest", "MASTER", "bundle exec rake selftest", pattern, 0)
+        expected.nil? ? assert_nil(row.current) : assert_equal(expected, row.current)
+        assert_equal expected != 0, row.blocking?(strict: false)
+      end
+    end
+    Master::Io::Exec.stub(:capture2e, ["self-test: 0 violations", status.new(0)]) do
+      assert ratchets.shell_row("selftest", "MASTER", "bundle exec rake selftest", pattern, nil).blocking?(strict: false)
+    end
+  end
+
   def test_law_trace_reads_the_recorded_ceiling
     unrun = lambda do |name, _dir, _command, _pattern, ceiling|
       Operator::Ratchets::Row.new(name:, current: nil, ceiling:, direction: :down, source: "", note: nil)

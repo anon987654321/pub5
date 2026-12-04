@@ -60,6 +60,29 @@ class TestRatchetCache < Minitest::Test
     end
   end
 
+  def test_unratcheted_selfcheck_observation_is_exactly_reusable
+    with_repo do |root|
+      row = Row.new(name: "selfcheck", current: 0, ceiling: nil, direction: :down, note: "no recorded ceiling")
+      read = -> { @cache.fetch("selfcheck", trees: %w[MASTER], row_class: Row, cache_only: true) { flunk "cold scan launched" } }
+      assert Operator::Ratchets.inconclusive?(read.call)
+      @cache.fetch("selfcheck", trees: %w[MASTER], row_class: Row) { [row] }
+      result = read.call.first
+      assert_equal 0, result.current
+      assert_equal "observed", result.state
+      refute Operator::Ratchets.inconclusive?([result])
+      File.write(File.join(root, "MASTER", "a.rb"), "x = 2\n")
+      assert Operator::Ratchets.inconclusive?(read.call)
+    end
+  end
+
+  def test_unknown_missing_ceiling_is_not_a_cacheable_observation
+    with_repo do
+      row = Row.new(name: "other", current: 0, ceiling: nil, direction: :down, note: "no recorded ceiling")
+      @cache.fetch("other", trees: %w[MASTER], row_class: Row) { [row] }
+      refute File.exist?(@cache_path)
+    end
+  end
+
   def test_group_fingerprint_batches_git_queries_without_losing_scope
     with_repo do |root|
       calls = []

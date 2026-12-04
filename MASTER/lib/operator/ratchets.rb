@@ -65,10 +65,14 @@ module Operator
     Row = Struct.new(:name, :current, :ceiling, :direction, :source, :note, :members, keyword_init: true) do
       def readable? = !current.nil? && !ceiling.nil?
 
+      # Selfcheck reports an observation, not a second recorded ratchet.
+      def observed? = name == "selfcheck" && current.is_a?(Integer) && current >= 0 && ceiling.nil? && note == "no recorded ceiling"
+
       def over? = readable? && current > ceiling
       def slack? = readable? && current < ceiling
 
       def state
+        return "observed" if observed?
         return "unreadable" unless readable?
         return "OVER +#{current - ceiling}" if over?
         return "SLACK -#{ceiling - current}" if slack?
@@ -718,23 +722,24 @@ def deep_rows(rails: true, stale_ok: false, cache_only: false)
 
   [
         *cached("selftest", %w[MASTER], stale_ok:, cache_only:) do
-          [shell_row("selftest", "MASTER", "bundle exec rake selftest", /self-test: (\d+) violation/, 0)]
+          [shell_row("selftest", "MASTER", "bundle exec rake selftest", /^(?:selftest: )?self-test: (\d+) violations$/, 0)]
         end,
-        (cache_only ? Row.new(name: "selfcheck", direction: :down, source: "MASTER: bundle exec rake selfcheck",
-                              note: "INCONCLUSIVE: final measurement required") :
-                      shell_row("selfcheck", "MASTER", "bundle exec rake selfcheck", /selfcheck: (\d+) violation/, nil)),
+        *cached("selfcheck", %w[MASTER RAILS OPENBSD STUDIO BIZ], stale_ok:, cache_only:) do
+          [shell_row("selfcheck", "MASTER", "bundle exec rake selfcheck",
+                     /^selfcheck: (?:(\d+) violation\(s\) across \d+ rule\(s\)|clean)$/, nil)]
+        end,
         # Deep because the rule registry is global and a suite run has test-defined
         # rules in it: measured in-process it reads high and fails a green tree.
         *cached("law_trace", %w[MASTER], stale_ok:, cache_only:) do
           [shell_row("law_trace", "MASTER", "bundle exec rake lint:law_trace",
-                     /law_trace: (\d+)[\/ ]/, law_trace_ceiling)]
+                     /^lint:law_trace: (\d+)(?:\/\d+ (?:untraced|of \d+ registered laws untraced)| registered laws trace to no principle)/, law_trace_ceiling)]
         end,
         # Deep because it scans every RAILS view and stylesheet with the full
         # design rule set — the layout campaign's ratchet (2026-08-21).
         *(if rails
              cached("design_baseline", %w[MASTER RAILS], stale_ok:, cache_only:) do
                [shell_row("design_baseline", "MASTER", "bundle exec ruby tools/audit/design_baseline.rb",
-                          /design_baseline: (\d+) violation/,
+                          /^design_baseline: (\d+) violation\(s\) \(ceiling (?:\d+|unrecorded)\)$/,
                           YAML.safe_load_file(File.join(MASTER, "data/law/design_baseline.yml")).fetch("total", nil))]
              end
            end),
@@ -743,11 +748,30 @@ def deep_rows(rails: true, stale_ok: false, cache_only: false)
     def shell_row(name, dir, command, pattern, ceiling)
       # The commands in deep_rows are fixed literals with no quoting, so the
       # split is faithful; the arg-array form keeps the shell out entirely.
-      output, _status = Master::Io::Exec.capture2e(*command.split, chdir: File.join(ROOT, dir), timeout: 1_800)
-      current = output[pattern, 1]&.to_i
-      Row.new(name:, current:, ceiling:, direction: :down,
-              source: "#{dir}: #{command}",
-              note: ceiling.nil? ? "no recorded ceiling" : nil)
+      source = "#{dir}: #{command}"
+      output, status = Master::Io::Exec.capture2e(*command.split, chdir: File.join(ROOT, dir), timeout: 1_800,
+                                                env: { "RATCHET" => nil })
+      observation = name == "selfcheck" && ceiling.nil?
+      return unreadable_row(name, source, "missing recorded ceiling") unless observation || ceiling.is_a?(Numeric)
+
+      counts = output.lines.filter_map do |line|
+        match = pattern.match(line.chomp)
+        next unless match
+
+        match[1] ? Integer(match[1], 10) : (0 if observation && line.chomp == "selfcheck: clean")
+      end.uniq
+      return unreadable_row(name, source, "missing or conflicting measurement count") unless counts.size == 1
+
+      current = counts.first
+      expected_exit = current > (observation ? 0 : ceiling) ? 1 : 0
+      unless status.exitstatus == expected_exit
+        return unreadable_row(name, source, "exit #{status.exitstatus || 'signal'} disagrees with measured count #{current}")
+      end
+
+      Row.new(name:, current:, ceiling:, direction: :down, source:,
+              note: observation ? "no recorded ceiling" : nil)
+    rescue StandardError => error
+      unreadable_row(name, source, "#{error.class}: #{error.message.lines.first.to_s.strip}")
     end
 
     def relative_to_root(path)
@@ -765,7 +789,8 @@ def deep_rows(rails: true, stale_ok: false, cache_only: false)
         fields << "blocking=#{row.blocking?(strict:)}"
         fields << "source=#{row.source}" if row.state != "at" && !row.source.to_s.empty?
         fields << "note=#{row.note}" if row.note
-        fields << "policy=#{row.advisory? && !strict ? "advisory" : "required"}"
+        policy = row.observed? ? "observational" : (row.advisory? && !strict ? "advisory" : "required")
+        fields << "policy=#{policy}"
         fields.join("; ")
       end
       blocking = rows.select { |row| row.blocking?(strict:) }

@@ -185,6 +185,11 @@ module Master
             entry = self[law_id]
             entry ? entry.law_ids : []
           end
+
+          def untraced_laws(registered_law_ids:)
+            mapped = laws.values.flat_map(&:law_ids).map { |id| id.to_s.downcase }.to_set
+            (registered_law_ids.map { |id| id.to_s.downcase }.to_set - mapped).to_a.sort
+          end
         end
 
         include Queries

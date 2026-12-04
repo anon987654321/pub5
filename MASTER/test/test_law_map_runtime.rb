@@ -14,6 +14,15 @@ class TestLawMapRuntime < Minitest::Test
     assert map.aesthetic.any?, "aesthetic/ui cluster should be non-empty"
   end
 
+  def test_law_trace_matches_registered_ids_case_insensitively
+    map = Master::Ground::Map::LawMap.load(root: @root)
+    mapped = map.laws.values.flat_map(&:law_ids).first
+    assert_equal %w[missing_a missing_b], map.untraced_laws(
+      registered_law_ids: [mapped.upcase, mapped.downcase, :MISSING_B, "missing_a", "MISSING_A"]
+    )
+    assert_empty map.untraced_laws(registered_law_ids: [])
+  end
+
   def test_law_map_reports_unmapped_concepts_instead_of_hiding_them
     map = Master::Ground::Map::LawMap.load(root: @root)
 
