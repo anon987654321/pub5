@@ -33,7 +33,8 @@ class ImagePresenterTest < ActiveSupport::TestCase
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
       output, status = presenter.send(
-        :run_bounded, [RbConfig.ruby, "-e", parent_code], chdir: dir, timeout_s: 0.2
+        # Long enough for two Ruby startups, far short of the child's 30 s hold.
+        :run_bounded, [RbConfig.ruby, "-e", parent_code], chdir: dir, timeout_s: 1.5
       )
 
       elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started

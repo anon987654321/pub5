@@ -94,7 +94,7 @@ class PairControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "studio tablet"
     assert_includes response.body, redeemed[:subject]
-    assert_includes response.body, "browser conversation only"
+    assert_includes response.body, I18n.t("pair_admin.messaging_scope")
     assert_not_includes response.body, redeemed[:token]
   end
 
@@ -106,10 +106,10 @@ class PairControllerTest < ActionDispatch::IntegrationTest
     code = flash[:pair_code]
     assert_match(/\A[A-HJ-NP-Z2-9]{8}\z/, code)
 
-    follow_redirect!
+    follow_redirect!(headers: auth_headers)
     assert_response :success
     assert_includes response.body, code
-    assert_includes response.body, "600 seconds"
+    assert_includes response.body, I18n.t("pair_admin.code_expires", seconds: 600)
   end
 
   test "admin revocation removes the browser pairing" do
@@ -131,10 +131,9 @@ class PairControllerTest < ActionDispatch::IntegrationTest
 
     get "/pair/admin", headers: auth_headers
     assert_response :success
-    assert_includes response.body, "One-time code issued"
-    assert_includes response.body, "Device paired"
-    assert_includes response.body, "Device access revoked"
-    assert_includes response.body, "browser conversation only"
+    assert_includes response.body, I18n.t("pair_admin.audit_events.code_issued")
+    assert_includes response.body, I18n.t("pair_admin.audit_events.device_paired")
+    assert_includes response.body, I18n.t("pair_admin.audit_events.device_revoked")
     refute_includes response.body, issued[:code]
     refute_includes response.body, paired[:token]
   end

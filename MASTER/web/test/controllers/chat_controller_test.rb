@@ -83,13 +83,13 @@ class ChatControllerTest < ActionDispatch::IntegrationTest
   test "face mask identity and profile remain stable when the same chat is reloaded" do
     get root_path
     assert_response :success
-    first_session = response.body.match(/window\.MASTER_FACE_MASK_SESSION = "([^"]+)";/).fetch(1)
-    first_profile = response.body.match(/window\.MASTER_FACE_MASK_PROFILE = "([^"]*)";/).fetch(1)
+    first_session = face_global(:session)
+    first_profile = face_global(:profile, allow_empty: true)
 
     get root_path
     assert_response :success
-    second_session = response.body.match(/window\.MASTER_FACE_MASK_SESSION = "([^"]+)";/).fetch(1)
-    second_profile = response.body.match(/window\.MASTER_FACE_MASK_PROFILE = "([^"]*)";/).fetch(1)
+    second_session = face_global(:session)
+    second_profile = face_global(:profile, allow_empty: true)
 
     assert_equal first_session, second_session
     assert_equal first_profile, second_profile
@@ -101,7 +101,7 @@ class ChatControllerTest < ActionDispatch::IntegrationTest
     get root_path
     assert_response :success
     first_conversation = cookies[:master_conversation]
-    first_profile = response.body.match(/window\.MASTER_FACE_MASK_PROFILE = "([^"]+)";/).fetch(1)
+    first_profile = face_global(:profile)
 
     post "/chat/new"
     assert_response :success
@@ -116,9 +116,9 @@ class ChatControllerTest < ActionDispatch::IntegrationTest
 
     get root_path
     assert_response :success
-    second_profile = response.body.match(/window\.MASTER_FACE_MASK_PROFILE = "([^"]+)";/).fetch(1)
+    second_profile = face_global(:profile)
     assert_equal payload.fetch("face_profile"), second_profile
-    assert_equal payload.fetch("face_session"), response.body.match(/window\.MASTER_FACE_MASK_SESSION = "([^"]+)";/).fetch(1)
+    assert_equal payload.fetch("face_session"), face_global(:session)
   end
 
   test "character delivery notes come only from repository-owned profile data" do
@@ -248,7 +248,9 @@ class ChatControllerTest < ActionDispatch::IntegrationTest
     get root_path, env: { "SCRIPT_NAME" => "/master" }
 
     assert_response :success
-    assert_select ".brand-mark .brand-text", text: "face.example.test"
+    # The brand is MASTER's canonical domain from the app registry, whatever host served it.
+    registry = YAML.load_file(Rails.root.join("../../RAILS/apps.yml"), aliases: true)
+    assert_select ".brand-mark .brand-text", text: registry.dig("apps", "master", "domain")
     assert_select "a.brand-mark[href='/master/']"
     assert_select ".master-session-tabs, .master-session-tab", count: 0
     assert_select "main#chat-shell:not([role])"
@@ -269,5 +271,12 @@ class ChatControllerTest < ActionDispatch::IntegrationTest
 
     assert_includes response.body, %(window.MASTER_CACHE_VERSION = #{revision.to_json};)
     refute_includes response.body, %(window.MASTER_CACHE_VERSION = "v2";)
+  end
+  # The value of window.MASTER_FACE_MASK_<NAME> in the rendered chat page.
+  def face_global(name, allow_empty: false)
+    value = response.body[/window\.MASTER_FACE_MASK_#{name.upcase} = "([^"]*)";/, 1]
+    assert value, "the chat page sets MASTER_FACE_MASK_#{name.upcase}"
+    assert_predicate value, :present? unless allow_empty
+    value
   end
 end
