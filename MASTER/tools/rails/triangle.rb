@@ -201,8 +201,10 @@ module Deploy
 
       warn "triangle: #{app[:name]} bundle install failed\n#{failure_excerpt(out)}"
       false
-    rescue Master::Io::Exec::TimeoutError
-      warn "triangle: #{app[:name]} bundle install timed out after #{PREPARE_TIMEOUT}s"
+    rescue Master::Io::Exec::TimeoutError => error
+      # The excerpt says why it hung, as the db:prepare timeout already does.
+      warn "triangle: #{app[:name]} bundle install timed out after #{PREPARE_TIMEOUT}s\n" \
+           "#{failure_excerpt(Array(error.result).first)}"
       false
     end
 

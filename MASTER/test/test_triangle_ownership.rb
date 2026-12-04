@@ -6,22 +6,37 @@ require "tmpdir"
 require_relative "../tools/rails/triangle"
 
 class TestTriangleOwnership < Minitest::Test
+  # db:prepare has its own budget and reports why it hung; the CSS build and
+  # the bundle step before it are stubbed through.
   def test_prepare_budget_is_independent_of_http_readiness
-    app = { name: "brgen", dir: Dir.tmpdir, port: 1234 }
-    runner = Deploy::Triangle
     calls = []
-    capture = ->(*args, **opts) { calls << opts; raise Master::Io::Exec::TimeoutError.new("timeout", result: ["Bundler::GemNotFound: missing gem\n" + "stack\n" * 20]) }
-    runner.stub(:seed_from_main, nil) do
-      runner.stub(:build_css, true) do
-        Master::Io::Exec.stub(:capture2e, capture) do
-          _, err = capture_io { refute runner.migrate(app) }
-          assert_includes err, "timed out after #{runner::PREPARE_TIMEOUT}s"
-          assert_includes err, "Bundler::GemNotFound: missing gem"
-        end
-      end
-    end
-    assert_equal runner::PREPARE_TIMEOUT, calls.first.fetch(:timeout)
+    err = prepare_timing_out(calls)
+
+    assert_includes err, "timed out after #{Deploy::Triangle::PREPARE_TIMEOUT}s"
+    assert_includes err, "Bundler::GemNotFound: missing gem"
+    assert_equal Deploy::Triangle::PREPARE_TIMEOUT, calls.first.fetch(:timeout)
     assert calls.first.fetch(:raise_on_timeout)
+  end
+
+  BRGEN = { name: "brgen", dir: Dir.tmpdir, port: 1234 }.freeze
+  STALLED = "Bundler::GemNotFound: missing gem\n#{"stack\n" * 20}".freeze
+
+  # Runs migrate with every prepare command timing out; returns what it warned.
+  def prepare_timing_out(calls)
+    runner = Deploy::Triangle
+    timeout = Master::Io::Exec::TimeoutError.new("timeout", result: [STALLED])
+    capture = ->(*_args, **opts) { (calls << opts) && raise(timeout) }
+    stubbed(runner, seed_from_main: nil, build_css: true, ensure_bundle: true) do
+      Master::Io::Exec.stub(:capture2e, capture) { capture_io { refute runner.migrate(BRGEN) }.last }
+    end
+  end
+
+  # Stubs each named method of object for the block.
+  def stubbed(object, answers, &block)
+    return yield if answers.empty?
+
+    (name, answer), *rest = answers.to_a
+    object.stub(name, answer) { stubbed(object, rest.to_h, &block) }
   end
 
   def test_apps_use_the_shared_installed_ruby_and_bundler

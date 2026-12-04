@@ -74,13 +74,20 @@ class TestEventBus < Minitest::Test
     assert_equal Master::Trace::EventBus::MAX_DISPATCHED_EVENTS, seen
   end
 
+  # Wired as at runtime, Swallow reports onto this same bus: the handler's
+  # failure warns once, the failing reporter warns once, and nothing recurses.
   def test_handler_failure_never_recurses_through_error_reporting
+    previous = Master::Ground::Swallow.instance_variable_get(:@event_bus)
+    Master::Ground::Swallow.event_bus = @bus
     @bus.subscribe("outer") { raise "outer failure" }
     @bus.subscribe("error:swallowed") { raise "error reporter failure" }
 
     @bus.publish("outer")
 
-    assert_equal 1, @bus.instance_variable_get(:@failure_warnings).values.count(true)
+    warned = @bus.instance_variable_get(:@failure_warnings).select { |_key, value| value }.keys
+    assert_equal ["handler outer", "handler error:swallowed"], warned
+  ensure
+    Master::Ground::Swallow.event_bus = previous
   end
 
   def test_dispatch_restores_the_fiber_conversation_when_persistence_aborts

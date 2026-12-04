@@ -109,17 +109,26 @@ class TestGap < Minitest::Test
 
   def test_the_council_that_cannot_sit_says_why_and_whose_call_it_is
     council = Master::Review::Council::Deliberation.allocate
-    out, = capture_io do
-      err = council.send(:unconvened, "council: no provider", :validation, Master::Gap.new(horizon: :never, cost_to_check: :minutes))
-      assert_equal :validation, err.category
-      assert_equal :never, err.gap.horizon
-      council.send(:unconvened, "council: no provider", :validation, err.gap)
+    gap = Master::Gap.new(horizon: :never, cost_to_check: :minutes)
+    out, = fresh_once do
+      capture_io do
+        err = council.send(:unconvened, "council: no provider", :validation, gap)
+        assert_equal [:validation, :never], [err.category, err.gap.horizon]
+        council.send(:unconvened, "council: no provider", :validation, err.gap)
+      end
     end
     assert_equal 1, out.scan("council0: cannot convene, gap: never resolves alone").size, "once, not once per file"
 
     spend = council.send(:spend_gap)
     assert_equal :operator, spend.cost_to_check
     assert_predicate spend.horizon, :positive?
+  end
+
+  # Dmesg.once remembers lines for the whole process, so an earlier test may
+  # already have printed the one under test.
+  def fresh_once
+    Master::Trace::Dmesg.instance_variable_set(:@once, {})
+    yield
   end
 
   def test_visual_custody_names_what_is_environment_and_what_is_the_operators_call
