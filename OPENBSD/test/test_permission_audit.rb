@@ -95,7 +95,9 @@ class TestPermissionAudit < Minitest::Test
   end
 
   def test_path_component_symlinks_are_found_not_only_leaf_symlinks
-    Dir.mktmpdir("permission-audit") do |root|
+    Dir.mktmpdir("permission-audit") do |tmp|
+      # macOS /var is itself a symlink; start from the real path.
+      root = File.realpath(tmp)
       real_dir = File.join(root, "real")
       FileUtils.mkdir_p(real_dir)
       target = File.join(real_dir, "brgen.env")

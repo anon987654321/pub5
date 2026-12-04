@@ -83,8 +83,11 @@ module Operator
     # service itself says it is deliberately not enabled by default. All four
     # *_jobs workers and irc_gateway take the second route and document the
     # rcctl lines to run by hand, which is a decision rather than a gap.
+    # rc.conf.local's pkg_scripts is how boot starts a service (rc.conf(8)), so a
+    # service named there is enabled as surely as by a script.
     def starters
-      (Dir.glob(File.join(root, "*.sh")) + Dir.glob(File.join(root, "bin", "*")))
+      (Dir.glob(File.join(root, "*.sh")) + Dir.glob(File.join(root, "bin", "*")) +
+       [File.join(root, "mirror", "etc", "rc.conf.local")])
         .select { |f| File.file?(f) }
         .map { |f| File.read(f, encoding: "UTF-8") rescue "" }
         .join("\n")

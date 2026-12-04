@@ -147,8 +147,29 @@ class ScheduledJobsTest < Minitest::Test
 
   def rrsig(expiry) = "brgen.no. 3600 IN RRSIG SOA 13 2 3600 #{expiry} 20260901000000 4242 brgen.no. c2ln\n"
 
-  def resign(*args)
-    Open3.capture2e({ "NSD_ZONES_DIR" => @tmp }, RbConfig.ruby, File.join(BIN, "nsd-resign"), *args)
+  # signer: true puts a stand-in ldns-signzone first on PATH. Like the real one,
+  # it writes ZONE.signed beside the zone; the host may not have ldns installed.
+  def resign(*args, signer: false)
+    env = { "NSD_ZONES_DIR" => @tmp }
+    env["PATH"] = [stand_in_signer, ENV.fetch("PATH")].join(":") if signer
+    Open3.capture2e(env, RbConfig.ruby, File.join(BIN, "nsd-resign"), *args)
+  end
+
+  def stand_in_signer
+    path = write("fakebin/ldns-signzone", "#!/bin/sh\nprintf 'signed\\n' > \"$3.signed\"\n")
+    File.chmod(0o755, path)
+    File.dirname(path)
+  end
+
+  # nsd-resign reads NSD_ZONES_DIR once, when it is loaded.
+  def with_zones_dir
+    previous = ENV["NSD_ZONES_DIR"]
+    ENV["NSD_ZONES_DIR"] = @tmp
+    Object.send(:remove_const, :ZONES_DIR) if Object.const_defined?(:ZONES_DIR)
+    load File.join(BIN, "nsd-resign")
+    yield
+  ensure
+    previous ? ENV["NSD_ZONES_DIR"] = previous : ENV.delete("NSD_ZONES_DIR")
   end
 
   def write_zone_keys(zone = "brgen.no", ksk: "AAAA", zsk: "AAAB")
@@ -191,7 +212,7 @@ class ScheduledJobsTest < Minitest::Test
     write("brgen.no.zone", "$ORIGIN brgen.no.\n")
     write_zone_keys
     write("other.example.zone", "$ORIGIN other.example.\n")
-    out, status = resign
+    out, status = resign(signer: true)
 
     refute status.success?
     assert_includes out, "other.example: missing, ambiguous or unpublished active KSK/ZSK key material"
@@ -207,8 +228,7 @@ class ScheduledJobsTest < Minitest::Test
     zsk = File.read(File.join(@tmp, "Kbrgen.no.+013+05242.key"))
     signed = write("brgen.no.zone.signed", active + zsk + rrsig((Date.today + 25).strftime("%Y%m%d000000")))
 
-    load File.join(BIN, "nsd-resign")
-    selected = keys_for("brgen.no", signed)
+    selected = with_zones_dir { keys_for("brgen.no", signed) }
 
     assert_includes selected, File.join(@tmp, "Kbrgen.no.+013+04242")
     refute_includes selected, File.join(@tmp, "Kbrgen.no.+013+06242")
@@ -248,7 +268,8 @@ class ScheduledJobsTest < Minitest::Test
   # No ruby here, so the load never reads low: every tick waits and the run
   # ends in a skip, exit 0, without reaching an app.
   def test_prune_guests_waits_every_tick_then_skips
-    env = { "PRUNE_GUESTS_LOAD_CEILING" => "0", "PRUNE_GUESTS_WAIT_TICKS" => "2", "PRUNE_GUESTS_TICK_SECONDS" => "1" }
+    env = { "PUB5_RUBY" => RbConfig.ruby,
+            "PRUNE_GUESTS_LOAD_CEILING" => "0", "PRUNE_GUESTS_WAIT_TICKS" => "2", "PRUNE_GUESTS_TICK_SECONDS" => "1" }
     started = Time.now
     out, status = Open3.capture2e(env, "sh", File.join(BIN, "prune-guests.sh"))
 
@@ -259,7 +280,8 @@ class ScheduledJobsTest < Minitest::Test
   end
 
   def test_drain_jobs_waits_every_tick_then_skips
-    env = { "DRAIN_JOBS_LOAD_CEILING" => "0", "DRAIN_JOBS_WAIT_TICKS" => "2", "DRAIN_JOBS_TICK_SECONDS" => "1" }
+    env = { "PUB5_RUBY" => RbConfig.ruby,
+            "DRAIN_JOBS_LOAD_CEILING" => "0", "DRAIN_JOBS_WAIT_TICKS" => "2", "DRAIN_JOBS_TICK_SECONDS" => "1" }
     started = Time.now
     out, status = Open3.capture2e(env, "sh", File.join(BIN, "drain-jobs.sh"))
 
@@ -269,7 +291,8 @@ class ScheduledJobsTest < Minitest::Test
   end
 
   def test_declutter_hygiene_waits_every_tick_then_skips
-    env = { "DECLUTTER_HYGIENE_LOAD_CEILING" => "0", "DECLUTTER_HYGIENE_WAIT_TICKS" => "2",
+    env = { "PUB5_RUBY" => RbConfig.ruby,
+            "DECLUTTER_HYGIENE_LOAD_CEILING" => "0", "DECLUTTER_HYGIENE_WAIT_TICKS" => "2",
             "DECLUTTER_HYGIENE_TICK_SECONDS" => "1" }
     started = Time.now
     out, status = Open3.capture2e(env, "sh", File.join(BIN, "declutter-hygiene.sh"))
@@ -281,7 +304,7 @@ class ScheduledJobsTest < Minitest::Test
   end
 
   def test_ports_import_waits_every_tick_then_skips
-    env = { "PORTS_IMPORT_LOAD_CEILING" => "0", "PORTS_IMPORT_WAIT_TICKS" => "2",
+    env = { "PUB5_RUBY" => RbConfig.ruby, "PORTS_IMPORT_LOAD_CEILING" => "0", "PORTS_IMPORT_WAIT_TICKS" => "2",
             "PORTS_IMPORT_TICK_SECONDS" => "1" }
     started = Time.now
     out, status = Open3.capture2e(env, "sh", File.join(BIN, "ports-import.sh"))

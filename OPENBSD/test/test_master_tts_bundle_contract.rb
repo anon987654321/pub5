@@ -30,8 +30,11 @@ class MasterTtsBundleContractTest < Minitest::Test
     refute_includes checks, '"OPENBSD/OPERATOR.sh" => :via_rc_d'
   end
 
+  # The deploy no longer writes a bundle config on vm23: it exports MASTER's
+  # bundle path, frozen and without the dev and test groups, for its own commands.
   def test_the_deploy_records_the_bundle_path_in_masters_own_bundle_config
-    assert_match(/bundle_config_once "\$ROOT\/MASTER" PATH "\$BUNDLE_PATH_DEV"/, DEPLOY)
+    refute_match(/bundle_config_once/, DEPLOY)
+    assert_match(/^export BUNDLE_WITHOUT=development:test BUNDLE_PATH="\$BUNDLE_PATH_DEV" BUNDLE_FROZEN=true$/, DEPLOY)
     assert_match(/^BUNDLE_PATH_DEV=\/home\/dev\/\.bundle\/master$/, DEPLOY)
   end
 

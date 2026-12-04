@@ -62,6 +62,12 @@ class RestoreScriptsTest < Minitest::Test
     end
   end
 
+  def assert_master_deploy_refuses_unpinned
+    master_deploy = File.read(File.join(ROOT, "bin/vps_deploy_master.sh"))
+    refute_includes master_deploy, "pull --ff-only origin main"
+    assert_includes master_deploy, "does not match pinned SHA"
+  end
+
   def test_vps_deploy_stamps_head_after_the_work
     source = File.read(File.join(ROOT, "bin/vps-deploy"))
     assert_includes source, "write_stamp()"
@@ -73,10 +79,10 @@ class RestoreScriptsTest < Minitest::Test
     assert write, "write_stamp function missing"
     assert_includes write, "sha=$(git_as_deploy_user rev-parse --short HEAD)"
     refute_match(/rev-parse --short HEAD/, source.split("write_stamp()")[0], "HEAD is read before the work it stamps")
-    # The pin moves the checkout (merge --ff-only of the pinned SHA); a hand run of
-    # vps_deploy_master.sh without a pin still pulls.
+    # The pin moves the checkout (merge --ff-only of the pinned SHA), and a
+    # vps_deploy_master.sh run that does not match its pin is refused, never pulled.
     assert_includes source, %q{merge -q --ff-only "$pin"}
-    assert_includes File.read(File.join(ROOT, "bin/vps_deploy_master.sh")), "pull --ff-only origin main"
+    assert_master_deploy_refuses_unpinned
     # Master deploys through the generic app loop since the mirror
     # reorganization: the failure contract is that the branch which runs
     # vps_deploy_master.sh stamps the app itself, so last_deploy_master.json
