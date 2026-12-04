@@ -52,6 +52,11 @@ ownership:
     purpose: the Rails face - chat shell, TTS endpoints, WebGL face assets
     risk: high
     check: bin/check --profile=web
+  contracts/:
+    purpose: MASTER's adapters into its sibling trees (RAILS, STUDIO, OPENBSD) and
+      the MASTER client those trees call; runtime lib/ crosses a tree only through them
+    risk: high
+    check: ruby -Ilib:test test/test_tree_boundaries.rb
   checks/:
     purpose: checks that measure MASTER itself - its face, its assets, its own scan
       chain - declared in MASTER/checks/checks.yml and run by that runner

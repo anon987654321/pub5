@@ -5,7 +5,7 @@ require "net/http"
 require "uri"
 require_relative "../io/ssrf_guard"
 
-require_relative "../../../OPENBSD/lib/secret_redaction"
+require_relative "../../contracts/openbsd"
 
 module Master
   module Fix

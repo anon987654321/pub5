@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+# The lane-writer test stubs RubyLLM.chat; boot loads the gem lazily.
+require "ruby_llm"
 
 class TestVoiceNarrator < Minitest::Test
   Narrator = Master::Voice::Narrator
@@ -130,19 +132,24 @@ class TestVoiceNarrator < Minitest::Test
     n = build
     n.observe("scan0: reading 14 files")
     window(n)
-    messages = []
-
-    Master::Trace::Dmesg.stub(:once, ->(unit, message, **) { messages << [unit, message] }) do
-      Master::Ground::Swallow.stub(:log, ->(*, **) { flunk "expected lane unavailability is not a defect" }) do
-        assert_equal :spoken, n.tick
-      end
-    end
+    messages = verbose_once_messages { assert_equal :spoken, n.tick }
 
     assert_match(/reading 14 files/, @spoken.join)
     assert_equal 1, n.instance_variable_get(:@model_failures)
     assert_equal "voice0", messages.first.first
-    assert_match(/using deterministic templates/, messages.first.last)
-    assert_match(/no lane/, messages.first.last)
+    assert_match(/using deterministic templates.*no lane/, messages.first.last)
+  end
+
+  # The Dmesg.once lines a block emits in verbose mode, where the lane's reason
+  # is shown, failing if anything is swallowed as a defect.
+  def verbose_once_messages
+    messages = []
+    Master::Trace::Dmesg.with_verbosity("verbose") do
+      Master::Trace::Dmesg.stub(:once, ->(unit, message, **) { messages << [unit, message] }) do
+        Master::Ground::Swallow.stub(:log, ->(*, **) { flunk "expected lane unavailability is not a defect" }) { yield }
+      end
+    end
+    messages
   end
 
   def test_missing_optional_ruby_llm_constant_does_not_mask_writer_errors

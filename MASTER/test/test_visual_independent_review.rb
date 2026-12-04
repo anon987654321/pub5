@@ -35,7 +35,9 @@ class TestVisualIndependentReview < Minitest::Test
       assert_match(/Laws: RenderedGeometryCheck\/geometry spacing/, brief)
       assert_match(/Swiss\/International typographic style.*Bringhurst.*Mueller-Brockmann/m, brief)
       assert_match(/R1 0,0 8x8/, brief)
-      assert_equal [64, 64], Deploy::PixelMatch.read(crops.first).size
+      # The whole screenshot leads, then each changed region at 4x.
+      assert_equal File.join(dir, "a.png"), crops.first
+      assert_equal [64, 64], Deploy::PixelMatch.read(crops.last).size
     end
   end
 

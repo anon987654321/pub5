@@ -42,7 +42,7 @@ class WhyExplainerTest < Minitest::Test
   def test_explain_kernel_law_from_registry
     out = explainer.explain("BE_CONCISE")
     assert_includes out, "law: BE_CONCISE"
-    assert_includes out, "omit needless words"
+    assert_includes out, "Omit needless words"
   end
 
   def test_explain_soul_code_law_when_not_in_registry

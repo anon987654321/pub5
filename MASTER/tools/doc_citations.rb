@@ -36,7 +36,8 @@ module Operator
     ROOT = File.expand_path("../..", __dir__)
     MASTER = File.join(ROOT, "MASTER")
     TREES = MasterPaths::TREES
-    SKIP = %r{/(node_modules|vendor|knowledge|output|tmp|\.master|\.git)/}
+    # Receipts are dated records: a count quoted there was true on its day.
+    SKIP = %r{/(node_modules|vendor|knowledge|output|tmp|receipts|\.master|\.git)/}
 
     CITE = /<!--\s*cite:\s*([^\s#]+)#([^\s]+)\s*-->/
     NUMBER = /(-?\d[\d,_]*(?:\.\d+)?)(?!.*\d)/m

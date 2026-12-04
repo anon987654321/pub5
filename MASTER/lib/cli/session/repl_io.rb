@@ -259,7 +259,7 @@ module Master
       # The second Tab after a valid target offers the review gate, never an
       # automatic deployment.
       def deploy_completion(line, target)
-        require_relative "../../../../OPENBSD/lib/deploy_inventory" unless defined?(Deploy::Inventory)
+        require_relative "../../../contracts/openbsd" unless defined?(Deploy::Inventory)
         inventory = Deploy::Inventory.new(root: completion_root)
         current = target.to_s.downcase
         arguments = line.split.drop(1)

@@ -27,11 +27,12 @@ class TestVoiceBard < Minitest::Test
     assert_equal Narrator.load_config["max_tokens"], CONFIG["max_tokens"], "unset knobs come from the narrator"
   end
 
-  def test_the_bard_has_its_own_dry_voice_without_changing_the_narrator
-    assert_equal "davis", CONFIG["voice"]
-    assert_equal "-10%", CONFIG["rate"]
-    assert_equal "-14Hz", CONFIG["pitch"]
-    refute_equal CONFIG["voice"], Narrator.load_config["voice"]
+  # The operator chose Christopher's default delivery for the bard
+  # (e280ed3d1): no lowered voice, and the rate and pitch are left unset.
+  def test_the_bard_speaks_in_christophers_default_delivery
+    assert_equal "christopher", CONFIG["voice"]
+    assert_equal "", CONFIG["rate"]
+    assert_equal "", CONFIG["pitch"]
   end
 
   def test_the_script_lays_the_bard_over_the_narration_filters

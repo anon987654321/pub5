@@ -12,7 +12,7 @@ require_relative "../io/exec"
 require_relative "../io/ssrf_guard"
 require_relative "ci_receipt"
 require_relative "ruby_runner"
-require_relative "../../../OPENBSD/lib/deploy_inventory"
+require_relative "../../contracts/openbsd"
 
 module Operator
   # The post-deploy canary. It answers one question after vps-deploy: is the box

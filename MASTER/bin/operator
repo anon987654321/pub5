@@ -625,9 +625,11 @@ when "fix"
   # the newest run's detailed NDJSON evidence instead. The main checkout is
   # searched too, because a /fix child writes its transcript there and not in its worktree.
   sub = ARGV.shift
-  usage = "usage, bin/operator fix status [--trees=A,B] [--detail|--json] | fix tail [--tail[=N]] [--transcript] " \
+  # Not `usage`: a top-level local of that name would shadow the usage method
+  # for the rest of this script and empty the help text.
+  fix_usage = "usage, bin/operator fix status [--trees=A,B] [--detail|--json] | fix tail [--tail[=N]] [--transcript] " \
           "[--once] | fix abandon REASON"
-  die("fix", usage, 64) unless %w[tail status abandon].include?(sub)
+  die("fix", fix_usage, 64) unless %w[tail status abandon].include?(sub)
   if sub == "abandon"
     # The one write here: closes a resumable run that cannot resume, so the next /fix starts fresh.
     reason = ARGV.join(" ").strip

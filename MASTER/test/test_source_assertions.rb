@@ -53,7 +53,7 @@ require_relative "test_helper"
 class TestSourceAssertions < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
   # Re-priced 424 -> 541 on 2026-12-03 with the operator's approval.
-  BASELINE = 541
+  BASELINE = 540
 
   # An assertion whose subject is the text of a file rather than a value the
   # code produced. `source`, `src` and `body` are this repo's names for that

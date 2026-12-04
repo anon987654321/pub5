@@ -64,7 +64,8 @@ class VisualLanguageTest < Minitest::Test
     assert_includes brief, "aesthetic_direction=conversational"
     assert_includes brief, "design_coordinates="
     assert_includes brief, "Direction is an intent hypothesis"
-    refute_match(/score|rank|winner/i, brief)
+    # A score or rank as a value, not the brief's own warnings that a score is no verdict.
+    refute_match(/\b(?:score|rank)\s*[=:]|\bwinner\b/i, brief)
   end
 
   def test_fingerprint_captures_rendered_language

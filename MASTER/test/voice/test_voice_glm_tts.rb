@@ -50,7 +50,8 @@ class TestVoiceGlmTts < Minitest::Test
   end
 
   def test_glm_tts_ready_when_script_and_credential_exist
-    Engines.stub(:glm_tts_script, __FILE__) do
+    # Any executable stands in for the bridge; readiness checks the execute bit.
+    Engines.stub(:glm_tts_script, RbConfig.ruby) do
       Engines.stub(:glm_tts_config?, true) do
         assert Engines.glm_tts_ready?
       end

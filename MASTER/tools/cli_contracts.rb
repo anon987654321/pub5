@@ -55,7 +55,8 @@ module CliContracts
   # including a usage refusal (bin/operator answers 2) - the contract pins it.
   def contract(root, path)
     code, out, err = run(root, path)
-    text = normalise(out + err)
+    # The entrypoint's dependency check reports itself first; it is not the help.
+    text = normalise(out + err).lines.reject { |line| line.start_with?("depsN:") }.join
     {
       "exit" => code,
       "head" => text.lines.find { |line| !line.strip.empty? }&.sub(/\A(helpN at \w+: |helpN: )/, "")&.chomp,
