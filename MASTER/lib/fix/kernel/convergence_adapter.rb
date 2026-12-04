@@ -40,7 +40,6 @@ require_relative "../severity"
 require_relative "../violation"
 require_relative "../wishlist"
 require_relative "../outcome_policy"
-require_relative "../protocol"
 require_relative "../architecture_exploration"
 require_relative "../transformation_plan"
 require_relative "../../review/reference_graph"
@@ -675,11 +674,17 @@ module Master
       def collect_files(target) = @file_collector.collect(target)
 
       def self.preamble_from_soul
+        require_relative "repair_adapter"
+        require_relative "../protocol"
         plan = TransformationPlan.new(root: Master::ROOT)
-        [RepairLoop.soul_preamble, Protocol.instruction, plan.research_instructions].join("\n\n")
+        [Kernel::RepairAdapter.soul_preamble, Protocol.instruction, plan.research_instructions].join("\n\n")
       end
 
       private
+
+      def base_repair_preamble
+        @base_repair_preamble ||= self.class.preamble_from_soul
+      end
 
       def journal_phase(run_id, name)
         @run_journal.phase_start(run_id, name)
@@ -798,7 +803,7 @@ module Master
         @kernel.build_repair_loop(
           law: VisualPass::Law.new(VisualPass::LAW_ID), agent: @agent, scanner: @repair_kit.fetch(:scanner),
           root: @root, bus: @bus, learnings: @repair_kit.fetch(:learnings), committer: @committer, stage_commit: true
-        ).tap { |loop| loop.injected_preamble = [@repair_kit.fetch(:preamble), brief].join("\n\n") }
+        ).tap { |loop| loop.injected_preamble = [@repair_kit.fetch(:preamble).call, brief].join("\n\n") }
       end
 
       # Both cost minutes of model and web time before the first repair; only --lane all asks for them.

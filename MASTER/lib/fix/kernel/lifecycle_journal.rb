@@ -253,24 +253,10 @@ module Master
         end
 
         # Re-check a saved receipt whenever a later tool needs to rely on it.
-        def verify_assessment_report(run_id)
-          with_lock do
-            context, failure = assessment_report_receipt_context(run_id.to_s)
-            return failure if failure
-
-            artifact, failure = assessment_report_payload(context)
-            return failure if failure
-
-            document = JSON.parse(artifact[:payload])
-            report, failure = assessment_report_identity(document, context)
-            return failure if failure
-
-            failure = assessment_report_provenance_failure(report, context)
-            return failure if failure
-
-            assessment_report_verified_summary(report, context, artifact)
-
-          end
+        # Status takes a shared lock on the existing journal and never prepares state.
+        def verify_assessment_report(run_id, read_only: false)
+          lock = read_only ? method(:with_read_lock) : method(:with_lock)
+          lock.call { verify_locked_assessment_report(run_id.to_s) }
         rescue JSON::ParserError => e
           { "status" => "invalid_json", "message" => e.message.to_s[0, 180] }
         rescue StandardError => e
@@ -385,6 +371,23 @@ module Master
           end
         end
 
+        def verify_locked_assessment_report(id)
+          context, failure = assessment_report_receipt_context(id)
+          return failure if failure
+
+          artifact, failure = assessment_report_payload(context)
+          return failure if failure
+
+          document = JSON.parse(artifact[:payload])
+          report, failure = assessment_report_identity(document, context)
+          return failure if failure
+
+          failure = assessment_report_provenance_failure(report, context)
+          return failure if failure
+
+          assessment_report_verified_summary(report, context, artifact)
+        end
+
         def assessment_report_receipt_context(id)
           return [nil, { "status" => "invalid_run_id" }] unless id.match?(/\A[a-f0-9]{20}\z/)
 
@@ -392,7 +395,7 @@ module Master
           return [nil, { "status" => "journal_directory_symlink" }] if File.symlink?(@state_root)
           return [nil, { "status" => "assessment_directory_symlink" }] if File.symlink?(assessment_dir)
 
-          run = history(limit: MAX_RUNS).find { |entry| entry["id"] == id }
+          run = read_journal.fetch("runs").last(MAX_RUNS).find { |entry| entry["id"] == id }
           return [nil, { "status" => "run_not_found" }] unless run
 
           receipt = run["assessment_receipt"]
@@ -1594,6 +1597,10 @@ module Master
 
         def load
           ensure_state_directory!
+          read_journal
+        end
+
+        def read_journal
           directory = File.expand_path(@state_root)
           path = File.join(directory, PATH)
           return empty_journal if journal_directory_absent?(directory, path)
@@ -1733,18 +1740,28 @@ module Master
         end
 
         def with_lock
+          ensure_state_directory!
+          with_journal_lock(File::RDWR | File::CREAT, File::LOCK_EX) do
+            migrate_legacy_state!
+            yield
+          end
+        end
+
+        def with_read_lock(&)
+          with_journal_lock(File::RDONLY, File::LOCK_SH, &)
+        end
+
+        def with_journal_lock(flags, lock_mode)
           directory = File.expand_path(@state_root)
           lock_path = File.join(directory, LOCK)
-          ensure_state_directory!
           verify_lock_directory!(directory)
           raise IOError, "refusing symlinked journal lock" if File.symlink?(lock_path)
 
-          flags = File::RDWR | File::CREAT
           flags |= File::NOFOLLOW if File.const_defined?(:NOFOLLOW)
           File.open(lock_path, flags, 0o600) do |io|
             opened_stat = io.stat
             verify_lock_file!(lock_path, opened_stat)
-            raise IOError, "could not acquire journal lock" unless io.flock(File::LOCK_EX)
+            raise IOError, "could not acquire journal lock" unless io.flock(lock_mode)
 
             hold_journal_lock(lock_path, io, opened_stat) { yield }
           end
@@ -1778,7 +1795,6 @@ module Master
                  current_stat.dev == opened_stat.dev && current_stat.ino == opened_stat.ino
             raise IOError, "journal lock path changed while waiting for its lock"
           end
-          migrate_legacy_state!
           yield
         ensure
           io.flock(File::LOCK_UN)

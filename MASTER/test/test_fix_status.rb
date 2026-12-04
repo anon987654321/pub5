@@ -4,6 +4,7 @@ require_relative "test_helper"
 require "tmpdir"
 require "fileutils"
 require "json"
+require "open3"
 require "operator/fix_status"
 
 class TestFixStatus < Minitest::Test
@@ -74,6 +75,58 @@ class TestFixStatus < Minitest::Test
     assert_equal "last line", payload[:logs].first[:last]
     assert_equal 2, payload[:mission][:attempts]
     assert_equal before, Dir.glob(File.join(@root, "**", "*"), File::FNM_DOTMATCH).sort
+  end
+
+  def test_status_without_an_assessment_does_not_load_the_fix_kernel
+    write_mission(JSON.generate("state" => "running", "stage" => "execute", "scope" => "RAILS"))
+
+    script = <<~'RUBY'
+      require "operator/fix_status"
+      status = Operator::FixStatus.new(root: ARGV.fetch(0))
+      status.define_singleton_method(:processes) { [] }
+      status.payload
+      puts $LOADED_FEATURES.grep(%r{/fix/kernel(?:/|\.rb\z)})
+    RUBY
+    output, status = Open3.capture2e(RbConfig.ruby, "-I", $LOAD_PATH.join(File::PATH_SEPARATOR), "-e", script, @root)
+
+    assert status.success?, output
+    assert_empty output.lines.grep(%r{/fix/kernel(?:/|\.rb)}), output
+  end
+
+  def record_assessment
+    require "fix/kernel/lifecycle_journal"
+
+    journal = Master::Fix::Kernel::LifecycleJournal.new(root: File.join(@root, "MASTER"))
+    target = File.join(@root, "RAILS")
+    run_id = journal.start_or_resume(target:, files: [], max_passes: 1, budget_seconds: 60).fetch("id")
+    report = { "schema_version" => 3, "status" => "not_measured" }
+    journal.persist_assessment_report(run_id, target:, report:)
+  end
+
+  def assessment_proof
+    Operator::FixStatus.new(root: @root).payload.fetch(:runs).first.fetch(:assessment_details)
+  end
+
+  def test_status_verifies_an_assessment_without_migrating_the_journal
+    receipt = record_assessment
+    marker = File.join(@root, ".master", ".legacy-migration.json")
+    File.unlink(marker)
+
+    proof = assessment_proof
+    assert_equal "verified", proof.fetch("status"), proof.inspect
+    assert_equal receipt.fetch("sha256"), proof.fetch("sha256")
+    refute File.exist?(marker)
+  end
+
+  def test_status_does_not_create_a_missing_journal_lock
+    record_assessment
+    lock = File.join(@root, ".master", "fix_runs.lock")
+    File.unlink(lock)
+
+    proof = assessment_proof
+    assert_equal "verification_failed", proof.fetch("status")
+    assert_equal "Errno::ENOENT", proof.fetch("error_class")
+    refute File.exist?(lock)
   end
 
   def test_tail_keeps_history_but_status_requires_a_live_receipt

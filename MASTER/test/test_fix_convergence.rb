@@ -981,6 +981,24 @@ end
     assert_equal before, checkout_digest(@root), "preview changed the checkout"
   end
 
+  def test_preview_defers_assembling_the_repair_preamble
+    calls = 0
+    build_preamble = -> { calls += 1; "  soul and repair protocol  " }
+
+    Master::Fix::FixLoop.stub(:preamble_from_soul, build_preamble) do
+      loop = build_loop([])
+      assert loop.preview(@root).ok?
+      runner = loop.instance_variable_get(:@pass_runner)
+      runner.research_brief = "  research brief  "
+      assert_equal 0, calls
+
+      assert_equal "soul and repair protocol\n\nresearch brief", runner.repair_preamble
+      runner.research_brief = nil
+      assert_equal "  soul and repair protocol  ", runner.repair_preamble
+      assert_equal 1, calls
+    end
+  end
+
   def test_dry_run_does_not_run_mutating_check_verification
     File.write(File.join(@root, "tracked.rb"), "puts 1\n")
     commit_fixture!

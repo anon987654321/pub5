@@ -55,10 +55,10 @@ module Master
         include AssessmentMatrix
 
         def initialize(bus:, committer:, conflict_resolver:, llm_router:, root:,
-                       laws:, agent:, scanner:, learnings:, preamble:,
+                       laws:, agent:, scanner:, learnings:, preamble: nil,
                        clean_runs_required:, plateau_window:, ground_truth: nil, homeostat: nil, council: nil,
                        visual_pass: nil, opportunity_pass: nil, preflight: nil, discipline:, wishlist:,
-                       reference_graph: nil, kernel: nil)
+                       reference_graph: nil, kernel: nil, &preamble_builder)
           @bus = bus
           @committer = committer
           @conflict_resolver = conflict_resolver
@@ -78,8 +78,8 @@ module Master
           @skip_guard = ScanSkipGuard.new
           @preflight = preflight || Preflight.new(root:, bus:)
           @learnings = learnings
-          @preamble = preamble
           @base_preamble = preamble
+          @preamble_builder = preamble_builder
           @law_order = LawOrder.new(laws:, learnings:, bus:, root:)
           take_limits(clean_runs_required:, plateau_window:, ground_truth:, homeostat:, council:, visual_pass:, opportunity_pass:, discipline:, wishlist:)
         end
@@ -158,8 +158,15 @@ module Master
         end
 
         def research_brief=(brief)
-          detail = brief.to_s.strip
-          @preamble = detail.empty? ? @base_preamble : [@base_preamble.to_s.strip, detail].join("\n\n")
+          @research_brief = brief.to_s.strip
+          @preamble = nil
+        end
+
+        def repair_preamble
+          @preamble ||= begin
+            base = @preamble_builder&.call || @base_preamble
+            @research_brief.to_s.empty? ? base : [base.to_s.strip, @research_brief].join("\n\n")
+          end
         end
 
         # The conversation stage's findings ride one repair pass, like the wishlist's:
@@ -213,6 +220,7 @@ module Master
         # All production pass repairs go through the Kernel-owned repair policy.
         # Standalone runners load the same implementation rather than a second class.
         def build_repair_loop(**options)
+          repair_preamble
           return @kernel.build_repair_loop(**options) if @kernel
 
           require_relative "../kernel/repair_adapter"

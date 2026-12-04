@@ -15,16 +15,16 @@ module Master
           council = CouncilRound.new(agent:, root:, bus:, discipline:)
           visual_pass = VisualPass.new(agent:, root:, bus:)
           opportunity_pass = OpportunityPass.new(root:, bus:)
-          preamble = self.class.preamble_from_soul
+          preamble = method(:base_repair_preamble)
           @repair_kit = { scanner:, learnings:, preamble: }
 
           PassRunner.new(
             bus:, committer:, conflict_resolver:, llm_router:, root:,
-            laws:, agent:, scanner:, learnings:, preamble:,
+            laws:, agent:, scanner:, learnings:,
             clean_runs_required:,
             plateau_window:,
             ground_truth:, homeostat:, council:, visual_pass:, opportunity_pass:, discipline:, wishlist:,
-            reference_graph:, kernel:
+            reference_graph:, kernel:, &preamble
           )
         end
       end

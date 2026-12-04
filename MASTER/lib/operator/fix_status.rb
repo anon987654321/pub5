@@ -10,7 +10,6 @@ require_relative "../io/lane_health"
 require_relative "../io/lane_state"
 require_relative "../io/lane_selection"
 require_relative "../boot/paths"
-require_relative "../fix/kernel"
 
 module Operator
   # Read the run journal, mission, logs, process table and Git without starting a repair.
@@ -34,8 +33,6 @@ module Operator
       ].map { |path| File.expand_path(path) }.uniq
       @state_migration_pending = !File.file?(File.join(@state_root, ".legacy-migration.json")) &&
                                  legacy_state_present?
-      @kernel = Master::Fix::Kernel.new(root: File.join(@root, "MASTER"), actor: "fix-status")
-      @run_journal = @kernel.lifecycle_journal
     end
 
     def payload
@@ -315,7 +312,11 @@ module Operator
       return { "status" => "not_recorded" } unless receipt.is_a?(Hash)
       return { "status" => "legacy_state_not_migrated" } if @state_migration_pending
 
-      @run_journal.verify_assessment_report(run["id"])
+      require_relative "../fix/kernel/lifecycle_journal"
+      @run_journal ||= Master::Fix::Kernel::LifecycleJournal.new(
+        root: File.join(@root, "MASTER"), state_root: @state_root
+      )
+      @run_journal.verify_assessment_report(run["id"], read_only: true)
     rescue StandardError => e
       { "status" => "unavailable", "error_class" => e.class.name }
     end
