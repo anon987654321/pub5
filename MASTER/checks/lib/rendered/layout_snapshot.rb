@@ -1,12 +1,11 @@
 # frozen_string_literal: true
 
-require "json"
 require_relative "../../../lib/gap"
-require "fileutils"
 require_relative "../../support/check_result"
 require_relative "../../support/geometry_probe"
 require_relative "../../support/check_autofix"
 require_relative "../../support/layout_snapshot_drift"
+require_relative "../../support/layout_baselines"
 
 module Deploy
   # Structural pixel-perfect: a committed, diffable JSON baseline of what the
@@ -40,125 +39,36 @@ module Deploy
     # Below this many tracked elements a surface is too thin to be a baseline.
     MIN_ELEMENTS = 5
 
+    Reading = Data.define(:surface, :reference, :current)
+
+    attr_reader :baselines
+
+    def initialize(baselines: LayoutBaselines.new(directory: DIR))
+      @baselines = baselines
+    end
+
     def self.run = new.run
 
     def self.update? = %w[1 true yes on].include?(ENV["CHECK_SNAPSHOT_UPDATE"].to_s.strip.downcase)
 
     def run
       @result = CheckResult.new
-      unless GeometryProbe.available?
-        @result.inconclusive!("layout_snapshot: no Chrome/Chromium - snapshots not compared", gap: Master::Gap::NO_BROWSER)
-        return @result
-      end
+      live = reachable_surfaces
+      return @result if live.empty?
 
-      surfaces = GeometryProbe.surfaces.select(&:snapshot)
-      GeometryProbe.unreachable_apps(surfaces).each do |app|
-        @result.skipped_live("layout_snapshot: #{app} port closed - snapshots skipped")
-      end
-      live = GeometryProbe.reachable(surfaces)
-      if live.empty?
-        @result.inconclusive!("layout_snapshot: no app reachable - nothing compared")
-        return @result
-      end
-
-      FileUtils.mkdir_p(DIR)
-      compared = 0
-      written = 0
-      accepted_updates = {}
-      pending_updates = {}
-      alias_conflict = false
-
-      GeometryProbe.each_payload(live) do |surface, payload|
-        if payload["error"]
-          if GeometryProbe.timeout?(payload)
-            @result.incomplete!("layout_snapshot: #{surface.id} not compared - #{payload["error"]}")
-          else
-            @result.fail("layout_snapshot: #{surface.id} probe failed - #{payload["error"]}")
-          end
-
-          next
-        end
-        status = payload["status"].to_i
-        unless status.zero? || status.between?(200, 399)
-          @result.fail("layout_snapshot: #{surface.id} served HTTP #{status} - not snapshotting an error page")
-          next
-        end
-
-        current = distill(payload)
-        if current["elements"].size < MIN_ELEMENTS
-          @result.fail("layout_snapshot: #{surface.id} only #{current["elements"].size} stable elements - too thin to baseline",
-                       severity: :soft)
-          next
-        end
-
-        path = baseline_path(surface)
-        if self.class.update? && (previous = accepted_updates[path])
-          compared += 1
-          diffs = compare(previous.fetch(:current), current)
-          if diffs.any?
-            alias_conflict = true
-
-            @result.fail(
-              "layout_snapshot: #{surface.id} disagrees with #{previous.fetch(:surface)} " \
-              "for shared baseline #{rel(path)} - #{tally(diffs)}",
-            )
-          end
-          next
-        end
-
-        accepted_updates[path] = { surface: surface.id, current: } if self.class.update?
-        if !File.file?(path)
-          if self.class.update?
-            pending_updates[path] = current
-            written += 1
-
-            @result.warn("layout_snapshot: #{surface.id} baseline creation proposed (#{current["elements"].size} elements)")
-          else
-            @result.fail("layout_snapshot: #{surface.id} has no committed baseline - " \
-                         "run with CHECK_SNAPSHOT_UPDATE=1 to record #{rel(path)}", severity: :soft)
-          end
-          next
-        end
-
-        compared += 1
-        baseline = JSON.parse(File.read(path))
-        diffs = compare(baseline, current)
-        if diffs.empty?
-          next
-        elsif self.class.update?
-          pending_updates[path] = current
-
-          written += 1
-          @result.warn("layout_snapshot: #{surface.id} baseline update proposed (#{diffs.size} change(s): #{tally(diffs)})")
-        else
-          report(surface, diffs, path)
-        end
-      end
-
-      if alias_conflict
-        # Never partially accept a multi-surface baseline update: all surfaces
-        # sharing a baseline must agree before any proposed baseline is written.
-        written = 0
-        @result.warn("layout_snapshot: baseline writes withheld because aliased surfaces disagree") if pending_updates.any?
-      else
-        pending_updates.each { |path, data| write(path, data) }
-      end
-
-      # What was actually measured, so a check that compared some surfaces and
-      # skipped others is not reported as having measured nothing.
-      @result.checked!(compared + written)
-
-      @result.warn("layout_snapshot: compared #{compared} surface(s), wrote #{written}") if compared.positive? || written.positive?
-      @result
+      @updating = self.class.update?
+      @compared = 0
+      @accepted_updates = {}
+      @pending_updates = {}
+      @alias_conflict = false
+      GeometryProbe.each_payload(live) { |surface, payload| compare_surface(surface, payload) }
+      finish_run
     end
 
-    # baseline_path, distill, compare and write are public: Fix::VisualCustody
-    # judges a /fix pass against the same baselines with the same rules.
-    def baseline_path(surface)
+    # Layout references, distillation and comparison are shared with Fix::VisualCustody.
+    def baseline_reference(surface)
       id = surface.id
-      canonical = GeometryProbe.config.dig("snapshot_aliases", id) || id
-      app, label, viewport = canonical.split("/", 3)
-      File.join(DIR, "#{app}-#{label}-#{viewport}.json")
+      baselines.reference(GeometryProbe.config.dig("snapshot_aliases", id) || id)
     end
 
     # Keep only what is structural. Feed items, timestamps and seeded records
@@ -239,11 +149,125 @@ module Deploy
     # holds the classes and why they run in that order.
     def compare(baseline, current) = Drift.new(baseline, current).differences
 
-    def write(path, data)
-      File.write(path, JSON.pretty_generate(data) + "\n")
+    private
+
+    def reachable_surfaces
+      unless GeometryProbe.available?
+        @result.inconclusive!("layout_snapshot: no Chrome/Chromium - snapshots not compared", gap: Master::Gap::NO_BROWSER)
+        return []
+      end
+
+      surfaces = GeometryProbe.surfaces.select(&:snapshot)
+      GeometryProbe.unreachable_apps(surfaces).each do |app|
+        @result.skipped_live("layout_snapshot: #{app} port closed - snapshots skipped")
+      end
+      live = GeometryProbe.reachable(surfaces)
+      @result.inconclusive!("layout_snapshot: no app reachable - nothing compared") if live.empty?
+      live
     end
 
-    private
+    def compare_surface(surface, payload)
+      current = measured_snapshot(surface, payload)
+      return unless current
+
+      reference = baseline_reference(surface)
+      reading = Reading.new(surface, reference, current)
+      if @updating
+        previous = @accepted_updates[reference]
+        return compare_alias(reading, previous) if previous
+
+        @accepted_updates[reference] = reading
+      end
+      compare_committed(reading)
+    end
+
+    def measured_snapshot(surface, payload)
+      return report_probe_error(surface, payload) if payload["error"]
+
+      status = payload["status"].to_i
+      unless status.zero? || status.between?(200, 399)
+        @result.fail("layout_snapshot: #{surface.id} served HTTP #{status} - not snapshotting an error page")
+        return
+      end
+
+      current = distill(payload)
+      count = current.fetch("elements").size
+      return current if count >= MIN_ELEMENTS
+
+      @result.fail("layout_snapshot: #{surface.id} only #{count} stable elements - too thin to baseline", severity: :soft)
+      nil
+    end
+
+    def report_probe_error(surface, payload)
+      if GeometryProbe.timeout?(payload)
+        @result.incomplete!("layout_snapshot: #{surface.id} not compared - #{payload["error"]}")
+      else
+        @result.fail("layout_snapshot: #{surface.id} probe failed - #{payload["error"]}")
+      end
+      nil
+    end
+
+    def compare_alias(reading, previous)
+      @compared += 1
+      diffs = compare(previous.current, reading.current)
+      return if diffs.empty?
+
+      @alias_conflict = true
+      @result.fail(
+        "layout_snapshot: #{reading.surface.id} disagrees with #{previous.surface.id} " \
+        "for shared baseline #{rel(reading.reference.to_s)} - #{tally(diffs)}",
+      )
+    end
+
+    def compare_committed(reading)
+      baseline = baselines.read(reading.reference)
+      unless baseline
+        missing_baseline(reading)
+        return
+      end
+
+      @compared += 1
+      diffs = compare(baseline, reading.current)
+      return if diffs.empty?
+
+      if @updating
+        queue_update(reading, baseline:, diffs:)
+      else
+        report(reading.surface, diffs, reading.reference.to_s)
+      end
+    end
+
+    def queue_update(reading, baseline:, diffs:)
+      @pending_updates[reading.reference] = LayoutBaselines::Change.new(baseline, reading.current)
+      @result.warn("layout_snapshot: #{reading.surface.id} baseline update proposed (#{diffs.size} change(s): #{tally(diffs)})")
+    end
+
+    def missing_baseline(reading)
+      id = reading.surface.id
+      unless @updating
+        @result.fail("layout_snapshot: #{id} has no committed baseline - " \
+                     "run with CHECK_SNAPSHOT_UPDATE=1 to record #{rel(reading.reference.to_s)}", severity: :soft)
+        return
+      end
+
+      @pending_updates[reading.reference] = LayoutBaselines::Change.new(nil, reading.current)
+      @result.warn("layout_snapshot: #{id} baseline creation proposed (#{reading.current["elements"].size} elements)")
+    end
+
+    def finish_run
+      written = 0
+      if @alias_conflict
+        # Every route sharing an entry must agree before any baseline is written.
+        @result.warn("layout_snapshot: baseline writes withheld because aliased surfaces disagree") if @pending_updates.any?
+      elsif @pending_updates.any?
+        baselines.with_write_lock { baselines.write(@pending_updates) }
+        written = @pending_updates.size
+      end
+
+      @result.checked!(@compared + written)
+      @result.warn("layout_snapshot: compared #{@compared} surface(s), wrote #{written}") if @compared.positive? || written.positive?
+      @result
+    end
 
     def rel(path) = path.sub(ROOT + "/", "")
 

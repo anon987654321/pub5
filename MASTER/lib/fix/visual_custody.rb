@@ -76,30 +76,12 @@ module Master
           prior = Result.ok(state: :authorized_layout_completion)
         end
 
-        if updates.any?
-          return Result.err("layout snapshot promotion requires the active /fix transaction", category: :policy, gap: Master::Gap::OPERATOR_DECISION) unless committer
-          enlisted = committer.enlist_related_visual_baselines!(updates.keys)
-          return enlisted unless enlisted.ok?
+        return VisualQualityChecks.judge(measured, root: @root, prior:, anchors:) if updates.empty?
+        return Result.err("layout snapshot promotion requires the active /fix transaction", category: :policy, gap: Master::Gap::OPERATOR_DECISION) unless committer
+
+        promote_baselines(updates, committer) do
+          VisualQualityChecks.judge(measured, root: @root, prior:, anchors:, allow_layout_change: true)
         end
-
-        quality = VisualQualityChecks.judge(
-          measured, root: @root, prior:, anchors:, allow_layout_change: updates.any? && layout_completion?
-        )
-        return quality unless quality.ok?
-        return quality if updates.empty?
-
-        original_bytes = updates.keys.to_h { |path| [path, File.binread(path)] }
-        begin
-          updates.each { |path, data| @snapshot_check.write(path, data) }
-          observed = committer.observe_related_visual_baseline_writes!(updates.keys)
-          raise observed.message unless observed.ok?
-        rescue StandardError => e
-          restore_snapshot_bytes(original_bytes)
-          return Result.err("layout snapshot promotion failed and was restored: #{e.class}: #{e.message}", category: :infrastructure, gap: UNMEASURABLE)
-        end
-
-        @bus&.publish("fix_loop:layout_snapshot_promoted", paths: updates.keys.map { |path| relative(path) })
-        Result.ok(state: :authorized_layout_completion, snapshots_updated: updates.size)
       rescue LayoutCompletionEvidenceMissing => e
         inconclusive("layout completion could not verify every snapshot: #{e.message}")
       rescue LayoutCompletionConflict => e
@@ -110,6 +92,30 @@ module Master
       end
 
       private
+
+      def promote_baselines(updates, committer)
+        paths = updates.keys.map(&:path).uniq
+        store = @snapshot_check.baselines
+        store.with_write_lock do
+          enlisted = committer.enlist_related_visual_baselines!(paths)
+          return enlisted unless enlisted.ok?
+
+          quality = yield
+          return quality unless quality.ok?
+
+          store.write(updates) do
+            observed = committer.observe_related_visual_baseline_writes!(paths)
+            raise observed.message unless observed.ok?
+          end
+        end
+
+        report_promotion(paths, updates)
+        Result.ok(state: :authorized_layout_completion, snapshots_updated: updates.size)
+      end
+
+      def report_promotion(paths, updates)
+        @bus&.publish("fix_loop:layout_snapshot_promoted", paths: paths.map { |path| relative(path) }, surfaces: updates.keys.map(&:id))
+      end
 
       def compare_captures(captures, label)
         rows = captures.filter_map do |capture|
@@ -148,34 +154,24 @@ module Master
             raise LayoutCompletionEvidenceMissing, "#{surface.id}: HTTP #{status}"
           end
 
-          path = baseline_path(surface)
-          raise LayoutCompletionEvidenceMissing, "#{surface.id}: baseline missing" unless File.file?(path)
+          reference = @snapshot_check.baseline_reference(surface)
+          baseline = @snapshot_check.baselines.read(reference)
+          raise LayoutCompletionEvidenceMissing, "#{surface.id}: baseline missing" if baseline.nil?
 
-          baseline = JSON.parse(File.read(path))
           current = @snapshot_check.distill(payload)
           if require_stable_elements && current.fetch("elements", []).size < Deploy::LayoutSnapshotCheck::MIN_ELEMENTS
             raise LayoutCompletionEvidenceMissing, "#{surface.id}: fewer than #{Deploy::LayoutSnapshotCheck::MIN_ELEMENTS} stable elements"
           end
 
-          if grouped.key?(path) && grouped.fetch(path).fetch(:current) != current
-            raise LayoutCompletionConflict, "#{surface.id} disagrees with another surface sharing #{relative(path)}"
+          if grouped.key?(reference) && grouped.fetch(reference).after != current
+            raise LayoutCompletionConflict, "#{surface.id} disagrees with another surface sharing #{relative(reference.to_s)}"
           end
-          grouped[path] ||= { baseline:, current: }
+          grouped[reference] ||= Deploy::LayoutBaselines::Change.new(baseline, current)
         end
 
-        grouped.filter_map do |path, row|
-          changed = @snapshot_check.compare(row.fetch(:baseline), row.fetch(:current))
-          [path, row.fetch(:current)] unless changed.empty?
-        end.to_h
+        grouped.reject { |_reference, change| @snapshot_check.compare(change.before, change.after).empty? }
       rescue JSON::ParserError => e
         raise LayoutCompletionEvidenceMissing, "snapshot JSON is unreadable: #{e.message}"
-      end
-
-      def restore_snapshot_bytes(original_bytes)
-        original_bytes.each { |path, bytes| File.binwrite(path, bytes) }
-      rescue StandardError => e
-        Master::Ground::Swallow.log(e, context: "fix.visual_custody.restore_snapshots", event_bus: @bus, severity: :load_bearing)
-        raise "could not restore structural snapshots: #{e.class}: #{e.message}"
       end
 
       def compare_payloads(rows, label)
@@ -184,9 +180,10 @@ module Master
         checked = 0
         missing = []
         failures = rows.filter_map do |surface, payload|
-          path = baseline_path(surface)
-          unless File.file?(path)
-            missing << "#{surface.id}: missing committed baseline #{relative(path)}"
+          reference = @snapshot_check.baseline_reference(surface)
+          baseline = @snapshot_check.baselines.read(reference)
+          unless baseline
+            missing << "#{surface.id}: missing committed baseline #{relative(reference.to_s)}"
             next
           end
 
@@ -194,7 +191,6 @@ module Master
             next "#{surface.id}: render was not measurable: #{payload["error"] || "unknown probe error"}"
           end
 
-          baseline = JSON.parse(File.read(path))
           current = @snapshot_check.distill(payload)
           diffs = @snapshot_check.compare(baseline, current)
           checked += 1
@@ -219,10 +215,6 @@ module Master
         )
       rescue JSON::ParserError => e
         Result.err("visual custody: committed baseline unreadable: #{e.message}", category: :inconclusive, gap: UNMEASURABLE)
-      end
-
-      def baseline_path(surface)
-        @snapshot_check.baseline_path(surface)
       end
 
       def relative(path)
