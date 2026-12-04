@@ -174,7 +174,7 @@ class TestSweep < Minitest::Test
     # the plan folders it reads.
     {
       "OPENBSD" => "bin/reach",
-      "STUDIO" => "Rakefile",
+      "STUDIO" => "replicate/Rakefile",
       "BIZ" => nil
     }.each do |tree, script|
       next if script.nil?

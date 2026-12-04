@@ -65,7 +65,7 @@ module Master
         SAFE_CHECK_PATTERNS = [
           /\A(?:bundle exec )?rake (?:test|test:serial|test:all_trees|audit|selftest|selfcheck)\z/,
           /\A(?:bundle exec )?rake -f MASTER\/Rakefile (?:test|test:serial|test:core|test:subsystems|test:all_trees|audit|selftest|selfcheck|lint:law_parity|ux:baymard)\z/,
-          /\A(?:bundle exec )?rake -f STUDIO\/Rakefile (?:check|test)\z/,
+          /\A(?:bundle exec )?rake -f STUDIO\/replicate\/Rakefile (?:check|test)\z/,
           /\Aruby RAILS\/test\/run_all\.rb\z/,
           /\Aruby OPENBSD\/test\/run_all\.rb\z/,
           /\Aruby MASTER\/checks\/runner\.rb --all\z/,

@@ -18,14 +18,16 @@ class TestReadmeEnvNames < Minitest::Test
 
   # tree => the files that count as "read somewhere in that tree".
   TREES = {
-    "MASTER" => ["lib/**/*.rb", "bin/*", "law/*.rb", "Rakefile", "data/*.yml"],
+    "MASTER" => ["lib/**/*.rb", "bin/*", "law/*.rb", "Rakefile", "data/*.yml", "web/script/*", "checks/**/*.{rb,yml}"],
     "OPENBSD" => ["**/*.rb", "**/*.sh", "bin/*"],
   }.freeze
 
   # Not switches. MASTER's README shows a boot transcript, and the kernel string
   # in it is in the same shape as an ENV name without being one. FULL_SHA256 is
   # the argument placeholder in the `/skill approve NAME FULL_SHA256` usage line.
-  NOT_A_SWITCH = %w[RELEASE_ARM64_T8112 FULL_SHA256].freeze
+  # KEYLESS_AUTO_OK is the reply a loopback test gateway streamed, and
+  # OPENSSL_LIBRARY_VERSION is OpenSSL's Ruby constant in the toolchain probe.
+  NOT_A_SWITCH = %w[RELEASE_ARM64_T8112 FULL_SHA256 KEYLESS_AUTO_OK OPENSSL_LIBRARY_VERSION].freeze
 
   def test_every_screaming_snake_name_a_readme_prints_is_read_by_its_tree
     unread = TREES.flat_map do |tree, globs|

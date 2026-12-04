@@ -15,7 +15,8 @@ class TestDillaCouncil < Minitest::Test
     assert_equal "dilla_critique", dilla[:preset_key]
     assert dilla[:include_mix_metrics]
     assert_operator dilla[:max_bytes], :>=, 400_000
-    assert_match(/cherry-pick/i, dilla[:ideation_prompt])
+    # 967424596 retired per-mode ideation prompts; the panel's specialists compare repairs.
+    assert_includes dilla[:panel], "Hip-Hop Producer"
     assert_includes dilla[:files], "../STUDIO/dilla/dilla.rb"
     assert_includes dilla[:files], "../STUDIO/dilla/data/dilla.json"
     assert_includes dilla[:files], "../STUDIO/dilla/data/showcase.json"

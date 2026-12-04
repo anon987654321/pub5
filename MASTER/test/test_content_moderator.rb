@@ -44,7 +44,7 @@ class TestContentModerator < Minitest::Test
       config: { review_threshold: "5", repeat_offender_multiplier: "2.0" },
     )
     result = moderator.analyze(content: { text: "idiot" }, prior_violations: 1)
-    assert result.ok?, result.message
+    assert result.ok?, result.inspect
     assert_equal 16, result.value![:weighted_score]
     assert_equal "REVIEW", result.value![:recommendation]
   end

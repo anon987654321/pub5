@@ -71,7 +71,7 @@ class TestSecurityMonitor < Minitest::Test
     )
     events = Array.new(6) { event("FAILED_LOGIN") }
     result = monitor.analyze(events:)
-    assert result.ok?, result.message
+    assert result.ok?, result.inspect
     assert_equal 1, result.value![:findings][:failed_logins][:suspicious_user_count]
   end
 

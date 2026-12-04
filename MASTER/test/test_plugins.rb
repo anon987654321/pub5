@@ -137,6 +137,8 @@ class TestPlugins < Minitest::Test
   end
 
   def test_air_analysis_uses_normalized_findings
+    # Loading the plugin defines AirSuperioritySupport, whichever test ran first.
+    Master::Plugin.load("air_superiority")
     analyzer = Master::Plugins::AirSuperioritySupport::Analyzer.new(observed_at: Time.at(0).utc)
     findings = analyzer.wifi([{ "bssid" => "AA:BB:CC:DD:EE:FF", "ssid" => "test" }], [])
     assert_equal "unknown_wifi", findings.first.kind
@@ -462,28 +464,31 @@ class TestPlugins < Minitest::Test
   def test_soulseek_results_expose_audio_files_only
     id = "9d7c19c9-9de7-4b87-9f79-79b1c0a7bd55"
     plugin = Master::Plugin.load("soulseek")
+    requests = []
     plugin.define_singleton_method(:api_request) do |method, path, _payload = nil|
-      assert_equal :get, method
-      assert_equal "searches/#{id}/responses", path
-      [{
-        "username" => "selector",
-        "hasFreeUploadSlot" => true,
-        "files" => [
-          { "filename" => "Dilla/Donuts/01 Workinonit.flac", "size" => 12_000, "bitRate" => 900, "isLocked" => false },
-          { "filename" => "Dilla/Locked/02 Locked.flac", "size" => 13_000, "isLocked" => true },
-          { "filename" => "Dilla/cover.jpg", "size" => 1_000 },
-        ],
-        "lockedFiles" => [
-          { "filename" => "Dilla/Private/03 Private.flac", "size" => 14_000, "isLocked" => true },
-        ],
-      }]
+      requests << [method, path]
+      SOULSEEK_RESPONSES
     end
 
     result = plugin.call(action: "results", search_id: id)
+    assert_equal [[:get, "searches/#{id}/responses"]], requests
     assert_equal 1, result.fetch(:files)
     assert_equal "selector", result.fetch(:results).first.fetch(:username)
     assert_equal "Dilla/Donuts/01 Workinonit.flac", result.fetch(:results).first.fetch(:filename)
   end
+
+  SOULSEEK_RESPONSES = [{
+    "username" => "selector",
+    "hasFreeUploadSlot" => true,
+    "files" => [
+      { "filename" => "Dilla/Donuts/01 Workinonit.flac", "size" => 12_000, "bitRate" => 900, "isLocked" => false },
+      { "filename" => "Dilla/Locked/02 Locked.flac", "size" => 13_000, "isLocked" => true },
+      { "filename" => "Dilla/cover.jpg", "size" => 1_000 },
+    ],
+    "lockedFiles" => [
+      { "filename" => "Dilla/Private/03 Private.flac", "size" => 14_000, "isLocked" => true },
+    ],
+  }].freeze
 
   def test_soulseek_queue_requires_consent_and_a_policy_rights_basis
     plugin = Master::Plugin.load("soulseek")

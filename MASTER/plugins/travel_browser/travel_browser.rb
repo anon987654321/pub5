@@ -194,7 +194,10 @@ module Master
         end
       end
 
-      def with_browser(session:, headless:, url: nil)
+      # Policy first, outside the Ferrum rescues: a refusal must stay a
+      # PolicyError, and naming Ferrum::TimeoutError in a rescue clause needs
+      # Ferrum loaded.
+      def with_browser(session:, headless:, url: nil, &)
         require_ferrum!
         owner = broker
         raise PolicyError, "travel_browser: Core-owned browser broker is unavailable" unless owner && (!owner.respond_to?(:available?) || owner.available?)
@@ -202,17 +205,18 @@ module Master
         host = session_host(session, url)
         raise PolicyError, "travel_browser: open a validated HTTPS URL before starting a browser session" if host.empty?
 
-        name = safe_session_name(session)
-        dir = File.join(session_root, name)
-        run_dir = File.join(dir, "runs", timestamp_slug)
-        FileUtils.mkdir_p(run_dir, mode: 0o700)
+        leased_page(session, host:, url:, headless:, &)
+      end
+
+      def leased_page(session, host:, url:, headless:)
+        owner = broker
+        dir, run_dir = session_dirs(session)
 
         # The session profile remains plugin-owned. Every Chromium process is
         # leased from Core and bound to the last URL that passed this plugin's policy.
         lease = owner.open(host:, url:, profile: dir, persistent: true, headless:)
         browser = owner.attach(lease.id, timeout: 30, window_size: [1440, 1000])
-        page = browser.create_page
-        yield(page, run_dir)
+        yield(browser.create_page, run_dir)
       rescue Ferrum::TimeoutError => e
         raise Error, "travel_browser: browser timeout: #{e.message}"
       rescue Ferrum::StatusError => e
@@ -223,6 +227,14 @@ module Master
         ensure
           owner&.close(lease.id) if lease
         end
+      end
+
+      # The plugin-owned profile directory and this run's directory inside it.
+      def session_dirs(session)
+        dir = File.join(session_root, safe_session_name(session))
+        run_dir = File.join(dir, "runs", timestamp_slug)
+        FileUtils.mkdir_p(run_dir, mode: 0o700)
+        [dir, run_dir]
       end
 
       def broker = service(:browser_broker)

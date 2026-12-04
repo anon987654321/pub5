@@ -69,9 +69,10 @@ Probe.new(unit: "obsdreach", trees: %w[OPENBSD],
           run: -> { sibling("OPENBSD", "bin/reach") }),
 # STUDIO's `rake check` parses its Ruby, holds its require boundary and boots
 # the guarded entry points; without it STUDIO's heading reports cohesion
-# alone. It was `check.rb` until the Rakefile took the work over.
+# alone. It was `check.rb` until the Rakefile took the work over; the
+# Rakefile lives in STUDIO/replicate since the 11-21 reorganisation.
 Probe.new(unit: "studiocheck", trees: %w[STUDIO],
-          run: -> { sibling_task("STUDIO", "check") }),
+          run: -> { sibling_task("STUDIO/replicate", "check") }),
 # BIZ owns its instrument since the 2026-11-08 one-tree consolidation: the
 # bases, the build chain and the published folders share the BIZ tree.
 # bp_check re-reads the built HTML and runs the law checks the tree is held

@@ -90,7 +90,7 @@ class TestUserBehaviorAnalyzer < Minitest::Test
       clock: -> { @now },
     )
     result = analyzer.analyze(messages: messages("Hello"), platform: "web", user_id: "user-1")
-    assert result.ok?, result.message
+    assert result.ok?, result.inspect
     assert_equal 1, result.value![:messages]
     assert_equal "NORMAL", result.value![:recommendation]
   end
