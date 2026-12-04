@@ -4,7 +4,6 @@ require_relative "../scan/report"
 require_relative "../scan/request"
 require_relative "../scan/live"
 require_relative "../../fix/scan/mechanical_autofix"
-require_relative "../../fix/kernel"
 
 module Master
   module CLI
@@ -55,6 +54,7 @@ module Master
       # Scan flags are one-command overrides. Hold the same settings lock as
       # /fix and restore the explicit mode even when a scan is interrupted.
       def with_observe_settings
+        require_relative "../../fix/kernel"
         Master::Fix::Kernel.with_settings_lock do
           previous_mode = Master::Fix::AutofixGuard.explicit_mode_override
           begin

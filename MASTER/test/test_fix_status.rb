@@ -85,6 +85,8 @@ class TestFixStatus < Minitest::Test
       status = Operator::FixStatus.new(root: ARGV.fetch(0))
       status.define_singleton_method(:processes) { [] }
       status.payload
+      queue = Operator::FixStatus.queue_from("ruby MASTER/bin/master /fix RAILS OPENBSD --plan")
+      abort "unexpected queue: #{queue.inspect}" unless queue == %w[RAILS OPENBSD]
       puts $LOADED_FEATURES.grep(%r{/fix/kernel(?:/|\.rb\z)})
     RUBY
     output, status = Open3.capture2e(RbConfig.ruby, "-I", $LOAD_PATH.join(File::PATH_SEPARATOR), "-e", script, @root)

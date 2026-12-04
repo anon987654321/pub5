@@ -3,7 +3,6 @@
 require_relative "../../review/council/critique"
 require_relative "../../fix/execution_trace"
 require_relative "../../fix/check_focus"
-require_relative "../../fix/fix_loop/council_round"
 require_relative "../../fix/work_lane"
 require_relative "../../fix/lane_preflight"
 require_relative "../pipeline/residual"
