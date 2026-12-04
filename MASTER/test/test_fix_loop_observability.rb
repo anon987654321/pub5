@@ -55,7 +55,7 @@ class TestFixLoopObservability < Minitest::Test
     loop = crashing_loop(bus, FloatDomainError.new("Infinity can't be coerced into Integer"))
     output, = capture_io { @result = run_unrequested(loop) }
 
-    crash = bus.events.find { |name, _| name == "fix_loop:crash" }
+    crash = bus.events.find { |event| event.first == "fix_loop:crash" }
     refute_nil crash, "the begin_run failure must publish fix_loop:crash"
     assert_equal %w[FloatDomainError begin_run], crash.fetch(1).values_at(:error_class, :phase)
     assert_equal :crash, @result.category

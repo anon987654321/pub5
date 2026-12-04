@@ -96,25 +96,22 @@ class PledgeProfileTest < Minitest::Test
   def test_openbsd_laws_are_registered_with_one_authoritative_definition
     require File.join(Master::ROOT, "law", "definition") unless defined?(::Law)
     ::Law.load_all(File.join(Master::ROOT, "law")) if ::Law.definitions.empty?
-
+    laws = ::Law.definitions
     entries = Master.law_catalogue.fetch("entries")
-    ids = %w[BOUNDED_OPERATION_LIFECYCLE PROACTIVE_DEFECT_AUDIT]
 
-    ids.each do |id|
-      assert entries.key?(id), "#{id} is missing from laws.yml#law_catalogue"
-      assert_equal ["MASTER/law/universal.rb"], entries.fetch(id).fetch("definition_sources")
-      assert_equal "error", entries.fetch(id).fetch("severity")
-      assert_equal "trusted", entries.fetch(id).fetch("lifecycle")
-      assert_equal "never", entries.fetch(id).fetch("autofix")
-      assert ::Law.definitions.key?(id.to_sym), "#{id} has no executable Law definition"
+    %w[BOUNDED_OPERATION_LIFECYCLE PROACTIVE_DEFECT_AUDIT].each do |id|
+      entry = entries.fetch(id) { flunk "#{id} is missing from laws.yml#law_catalogue" }
+      assert_equal [["MASTER/law/universal.rb"], "error", "trusted", "never"],
+                   entry.values_at("definition_sources", "severity", "lifecycle", "autofix"), id
+      assert laws.key?(id.to_sym), "#{id} has no executable Law definition"
     end
 
-    monotonic = ::Law.definitions.fetch(:CAPABILITY_REDUCTION_IS_MONOTONIC)
+    monotonic = laws.fetch(:CAPABILITY_REDUCTION_IS_MONOTONIC)
     assert_includes monotonic.source, "pledge(2)"
     assert_includes monotonic.practice, "one-way door"
-    assert_includes ::Law.definitions.fetch(:PLEDGE_STAGED).fix, "stage 2"
-    assert_includes ::Law.definitions.fetch(:BOUNDED_OPERATION_LIFECYCLE).fix, "process group"
-    assert_includes ::Law.definitions.fetch(:PROACTIVE_DEFECT_AUDIT).practice, "the control that failed"
+    assert_includes laws.fetch(:PLEDGE_STAGED).fix, "stage 2"
+    assert_includes laws.fetch(:BOUNDED_OPERATION_LIFECYCLE).fix, "process group"
+    assert_includes laws.fetch(:PROACTIVE_DEFECT_AUDIT).practice, "the control that failed"
   end
 
   def test_stage_two_is_a_strict_capability_reduction

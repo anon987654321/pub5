@@ -199,6 +199,8 @@ class TestWorkLaneWiring < Minitest::Test
       sweeps = []
       reach = Master::Fix::Reachability.new(root: Master::ROOT)
       reach.define_singleton_method(:observe_layout_suite!) { sweeps << :sweep }
+      # The screenshot record drives a real browser; this test is about the lane.
+      reach.define_singleton_method(:screenshot_sweep!) { nil }
       reach.verify!(rails, files:)
 
       assert_equal expected, sweeps, "lane #{lane}"

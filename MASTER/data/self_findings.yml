@@ -6,10 +6,12 @@
 # registry row runs rules the earlier record did not, and a sample of its new
 # findings sits on lines older than that record. --ratchet refuses any rise, so
 # Operator::SelfFindings.record, the writer it calls, wrote this one. From here
-# the ratchet only falls.
-findings: 36265
+# the ratchet only falls. 2026-12-04: re-recorded 36265 to 36273 under the
+# operator's approval of ratchet raises; the rise (reek +8, cyclomatic +3, long
+# lines -6) is spread across two sessions' commits, none on one changed line.
+findings: 36273
 by_rule:
-  ABC_SIZE: 438
+  ABC_SIZE: 440
   AFFORDANCE_CLARITY: 1
   ASYNC_STATUS: 1
   AUDIT_APPEND_ONLY: 1
@@ -32,7 +34,7 @@ by_rule:
   CQS: 193
   CSS_DUPLICATE_DECLARATION: 4
   CSS_SHORTHAND_COLLAPSE: 22
-  CYCLOMATIC_COMPLEXITY: 560
+  CYCLOMATIC_COMPLEXITY: 563
   DATA_CLUMPS: 128
   DEAD_CODE: 8
   DEBUG_OUTPUT: 2
@@ -61,9 +63,8 @@ by_rule:
   IDENTICAL_BRANCHES: 1
   JS_MODULE_SIZE: 24
   LABEL_IN_NAME: 5
-  LIB_ROOT_DISCIPLINE: 3
-  LONG_LINE: 5475
-  LONG_PARAMETER_LIST: 626
+  LONG_LINE: 5469
+  LONG_PARAMETER_LIST: 625
   MAGIC_COLOR: 186
   MEANINGFUL_NAMES: 42
   MEASURE_OPTIMUM: 5
@@ -72,7 +73,7 @@ by_rule:
   MOBILE_FIRST: 19
   MODIFIER_SILENT_RESCUE: 10
   MONKEY_PATCH_CORE: 10
-  NARROW_SILENT_RESCUE: 239
+  NARROW_SILENT_RESCUE: 240
   NESTING_DEPTH: 129
   NEVER_BATCH_DELETE: 10
   NORWEGIAN_COPY_BOKMAL: 1
@@ -117,7 +118,7 @@ by_rule:
   RATE_LIMITING_MISSING: 1
   README_PROSE: 121
   REDUCED_MOTION: 2
-  REDUNDANT_CORE_REQUIRE: 70
+  REDUNDANT_CORE_REQUIRE: 71
   RESCUE_EXCEPTION: 13
   RUBY_NUMERIC_UNDERSCORE: 8
   RUBY_SNAKE_METHODS: 5
@@ -128,7 +129,7 @@ by_rule:
   SILENT_RESCUE: 154
   SIMULATION: 13
   SINGLE_PRIVATE_SECTION: 6
-  SMALL_FILES: 289
+  SMALL_FILES: 290
   SMALL_FUNCTIONS: 905
   SQL_INJECTION: 2
   STIMULUS_CONTROLLER_SIZE: 8
@@ -139,7 +140,7 @@ by_rule:
   THIN_CONTROLLER: 41
   TIME_ZONE_UNSAFE: 36
   TODO_FIXME: 12
-  TRAILING_COMMENT: 170
+  TRAILING_COMMENT: 171
   TRAILING_WHITESPACE: 2274
   TRUE_SYMBOLS: 2
   TYPE_IN_NAME: 74
@@ -154,19 +155,20 @@ by_rule:
   ZSH_NATIVE_PATTERNS: 6
   ZSH_SHEBANG: 1
   law_coverage: 1
-  reek: 4646
-  rubocop: 5372
+  reek: 4654
+  rubocop: 5373
   veto_patterns: 26
 finding_members:
   - ABC_SIZE MASTER/law/definition.rb:604
   - ABC_SIZE MASTER/law/definition.rb:962
   - ABC_SIZE MASTER/law/semantic.rb:394
-  - ABC_SIZE MASTER/lib/agent/agent_cli.rb:114
+  - ABC_SIZE MASTER/lib/agent/agent_cli.rb:128
   - ABC_SIZE MASTER/lib/agent/court.rb:50
   - ABC_SIZE MASTER/lib/agent/court.rb:86
-  - ABC_SIZE MASTER/lib/agent/fast_gate.rb:143
+  - ABC_SIZE MASTER/lib/agent/export_kit.rb:54
+  - ABC_SIZE MASTER/lib/agent/fast_gate.rb:111
   - ABC_SIZE MASTER/lib/agent/kinds_registry.rb:60
-  - ABC_SIZE MASTER/lib/agent/law_index.rb:166
+  - ABC_SIZE MASTER/lib/agent/law_index.rb:188
   - ABC_SIZE MASTER/lib/agent/precedent.rb:87
   - ABC_SIZE MASTER/lib/agent/receipts.rb:82
   - ABC_SIZE MASTER/lib/boot/master_boot.rb:261
@@ -280,8 +282,8 @@ finding_members:
   - ABC_SIZE MASTER/lib/fix/improve/domains.rb:193
   - ABC_SIZE MASTER/lib/fix/improve/domains.rb:375
   - ABC_SIZE MASTER/lib/fix/improve/domains.rb:562
-  - ABC_SIZE MASTER/lib/fix/kernel/convergence_adapter.rb:263
-  - ABC_SIZE MASTER/lib/fix/kernel/convergence_adapter.rb:533
+  - ABC_SIZE MASTER/lib/fix/kernel/convergence_adapter.rb:264
+  - ABC_SIZE MASTER/lib/fix/kernel/convergence_adapter.rb:534
   - ABC_SIZE MASTER/lib/fix/kernel/lifecycle_journal.rb:2029
   - ABC_SIZE MASTER/lib/fix/kernel/repair_adapter.rb:275
   - ABC_SIZE MASTER/lib/fix/kernel/repair_adapter.rb:328
@@ -389,9 +391,10 @@ finding_members:
   - ABC_SIZE MASTER/lib/operator/canary.rb:188
   - ABC_SIZE MASTER/lib/operator/canary.rb:504
   - ABC_SIZE MASTER/lib/operator/check_brief.rb:113
-  - ABC_SIZE MASTER/lib/operator/check_chain.rb:1155
-  - ABC_SIZE MASTER/lib/operator/check_chain.rb:440
-  - ABC_SIZE MASTER/lib/operator/check_chain.rb:830
+  - ABC_SIZE MASTER/lib/operator/check_chain.rb:1179
+  - ABC_SIZE MASTER/lib/operator/check_chain.rb:277
+  - ABC_SIZE MASTER/lib/operator/check_chain.rb:460
+  - ABC_SIZE MASTER/lib/operator/check_chain.rb:854
   - ABC_SIZE MASTER/lib/operator/constitution_contract.rb:31
   - ABC_SIZE MASTER/lib/operator/design_run.rb:149
   - ABC_SIZE MASTER/lib/operator/domain_signals.rb:16
@@ -406,14 +409,14 @@ finding_members:
   - ABC_SIZE MASTER/lib/operator/parallel_tests.rb:517
   - ABC_SIZE MASTER/lib/operator/parallel_tests.rb:69
   - ABC_SIZE MASTER/lib/operator/ratchet_cache.rb:38
-  - ABC_SIZE MASTER/lib/operator/ratchets.rb:757
+  - ABC_SIZE MASTER/lib/operator/ratchets.rb:759
   - ABC_SIZE MASTER/lib/operator/ruby_runner.rb:29
   - ABC_SIZE MASTER/lib/operator/snapshot_map.rb:130
   - ABC_SIZE MASTER/lib/operator/snapshot_pack.rb:179
   - ABC_SIZE MASTER/lib/operator/snapshot_pack.rb:304
   - ABC_SIZE MASTER/lib/operator/snapshot_pack.rb:338
   - ABC_SIZE MASTER/lib/operator/snapshot_verify.rb:74
-  - ABC_SIZE MASTER/lib/operator/sprawl_census.rb:220
+  - ABC_SIZE MASTER/lib/operator/sprawl_census.rb:225
   - ABC_SIZE MASTER/lib/ops.rb:131
   - ABC_SIZE MASTER/lib/ops.rb:207
   - ABC_SIZE MASTER/lib/portal_agent.rb:147
@@ -495,7 +498,7 @@ finding_members:
   - ABC_SIZE MASTER/tools/portal_agent.rb:48
   - ABC_SIZE MASTER/tools/rails/layout_drift_audit.rb:159
   - ABC_SIZE MASTER/tools/rails/triangle.rb:338
-  - ABC_SIZE MASTER/tools/rename.rb:252
+  - ABC_SIZE MASTER/tools/rename.rb:256
   - ABC_SIZE MASTER/tools/snapshot.rb:274
   - ABC_SIZE MASTER/tools/snapshot.rb:372
   - ABC_SIZE MASTER/tools/snapshot_extract.rb:108
@@ -658,10 +661,10 @@ finding_members:
   - CODE_SYMMETRY MASTER/lib/agent/falsify.rb:160
   - CODE_SYMMETRY MASTER/lib/agent/pedagogy.rb:77
   - CODE_SYMMETRY MASTER/lib/agent/reconcile.rb:52
-  - CODE_SYMMETRY MASTER/lib/agent/status_view.rb:152
+  - CODE_SYMMETRY MASTER/lib/agent/status_view.rb:149
   - CODE_SYMMETRY MASTER/lib/agent/taste.rb:147
   - CODE_SYMMETRY MASTER/lib/boot/dependency_manager.rb:905
-  - CODE_SYMMETRY MASTER/lib/cli/command_registry/review.rb:728
+  - CODE_SYMMETRY MASTER/lib/cli/command_registry/review.rb:725
   - CODE_SYMMETRY MASTER/lib/cli/pipeline/proof.rb:132
   - CODE_SYMMETRY MASTER/lib/cli/session/thinking_indicator.rb:559
   - CODE_SYMMETRY MASTER/lib/cli/stages/render.rb:52
@@ -685,7 +688,7 @@ finding_members:
   - CODE_SYMMETRY MASTER/lib/io/mcp_coordinator.rb:133
   - CODE_SYMMETRY MASTER/lib/io/media_intent.rb:567
   - CODE_SYMMETRY MASTER/lib/io/replicate_client.rb:561
-  - CODE_SYMMETRY MASTER/lib/operator/check_chain.rb:457
+  - CODE_SYMMETRY MASTER/lib/operator/check_chain.rb:477
   - CODE_SYMMETRY MASTER/lib/operator/checks.rb:217
   - CODE_SYMMETRY MASTER/lib/operator/checks.rb:363
   - CODE_SYMMETRY MASTER/lib/operator/ratchet_sponsor.rb:142
@@ -715,7 +718,7 @@ finding_members:
   - CODE_SYMMETRY MASTER/tools/rails/triangle.rb:200
   - CODE_SYMMETRY MASTER/tools/scan_coverage.rb:109
   - CODE_SYMMETRY MASTER/tools/swallowed_errors.rb:69
-  - CODE_SYMMETRY MASTER/tools/sweep.rb:194
+  - CODE_SYMMETRY MASTER/tools/sweep.rb:195
   - CODE_SYMMETRY MASTER/web/app/controllers/chat_controller.rb:145
   - CODE_SYMMETRY OPENBSD/checks/config_drift_check.rb:235
   - CODE_SYMMETRY OPENBSD/checks/installed_targets_check.rb:119
@@ -1551,30 +1554,30 @@ finding_members:
   - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_contact_sheet.rb:63
   - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_contact_sheet.rb:64
   - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_contact_sheet.rb:65
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_cross_page_pages.rb:27
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_cross_page_pages.rb:28
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_cross_page_pages.rb:29
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_cross_page_pages.rb:30
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:104
   - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:105
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:106
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:107
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:114
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:115
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:116
   - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:117
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:39
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:40
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:41
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:56
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:57
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:58
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:59
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:118
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:119
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:174
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:175
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:176
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:177
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:25
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:26
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:27
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:28
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:51
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:52
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:53
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:68
   - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:69
   - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:70
   - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:71
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:72
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:92
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:93
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:81
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:82
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:83
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/fix/visual_ghost_pages.rb:84
   - CONSECUTIVE_BLANK_LINES MASTER/lib/ground/knowledge_store.rb:103
   - CONSECUTIVE_BLANK_LINES MASTER/lib/ground/knowledge_store.rb:104
   - CONSECUTIVE_BLANK_LINES MASTER/lib/ground/knowledge_store.rb:105
@@ -2287,21 +2290,13 @@ finding_members:
   - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:158
   - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:197
   - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:198
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:295
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:296
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:297
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:298
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:299
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:300
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:301
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:303
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:304
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:305
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:306
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:307
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:308
   - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:309
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:310
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:311
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:312
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:313
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:314
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:315
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:316
   - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:317
   - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:318
   - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:319
@@ -2313,10 +2308,18 @@ finding_members:
   - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:325
   - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:326
   - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:327
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:427
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:428
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:429
-  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:430
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:328
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:329
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:330
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:331
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:332
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:333
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:334
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:335
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:435
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:436
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:437
+  - CONSECUTIVE_BLANK_LINES MASTER/lib/voice/personality_prompt_builder.rb:438
   - CONSECUTIVE_BLANK_LINES MASTER/tools/artwork.rb:100
   - CONSECUTIVE_BLANK_LINES MASTER/tools/artwork.rb:101
   - CONSECUTIVE_BLANK_LINES MASTER/tools/artwork.rb:102
@@ -3129,14 +3132,14 @@ finding_members:
   - COUPLER_SMELLS MASTER/lib/fix/kernel.rb:179
   - COUPLER_SMELLS MASTER/lib/fix/kernel.rb:188
   - COUPLER_SMELLS MASTER/lib/fix/kernel.rb:341
-  - COUPLER_SMELLS MASTER/lib/fix/kernel/convergence_adapter.rb:645
+  - COUPLER_SMELLS MASTER/lib/fix/kernel/convergence_adapter.rb:646
   - COUPLER_SMELLS MASTER/lib/fix/kernel/lifecycle.rb:410
   - COUPLER_SMELLS MASTER/lib/fix/kernel/lifecycle.rb:411
   - COUPLER_SMELLS MASTER/lib/fix/mission.rb:1299
   - COUPLER_SMELLS MASTER/lib/fix/mission.rb:1313
   - COUPLER_SMELLS MASTER/lib/fix/mission.rb:218
   - COUPLER_SMELLS MASTER/lib/fix/mission.rb:250
-  - COUPLER_SMELLS MASTER/lib/fix/protocol.rb:521
+  - COUPLER_SMELLS MASTER/lib/fix/protocol.rb:522
   - COUPLER_SMELLS MASTER/lib/fix/transaction.rb:616
   - COUPLER_SMELLS MASTER/lib/fix/transaction/recovery.rb:15
   - COUPLER_SMELLS MASTER/lib/fix/transaction/recovery.rb:23
@@ -3159,9 +3162,9 @@ finding_members:
   - COUPLER_SMELLS RAILS/__shared/app/reflexes/shared/infinite_scroll_reflex.rb:48
   - COUPLER_SMELLS RAILS/__shared/app/reflexes/shared/infinite_scroll_reflex.rb:49
   - CQS MASTER/law/definition.rb:962
-  - CQS MASTER/lib/agent/law_index.rb:70
+  - CQS MASTER/lib/agent/law_index.rb:79
   - CQS MASTER/lib/boot/dependency_manager.rb:397
-  - CQS MASTER/lib/boot/runtime.rb:54
+  - CQS MASTER/lib/boot/runtime.rb:56
   - CQS MASTER/lib/cli/face/ear.rb:207
   - CQS MASTER/lib/cli/face/mouth.rb:241
   - CQS MASTER/lib/cli/face/mouth.rb:59
@@ -3224,8 +3227,8 @@ finding_members:
   - CQS MASTER/lib/fix/fix_loop/pass_runner/stream_stage.rb:680
   - CQS MASTER/lib/fix/governor.rb:105
   - CQS MASTER/lib/fix/instrument_check.rb:46
-  - CQS MASTER/lib/fix/kernel/convergence_adapter.rb:263
-  - CQS MASTER/lib/fix/kernel/convergence_adapter.rb:533
+  - CQS MASTER/lib/fix/kernel/convergence_adapter.rb:264
+  - CQS MASTER/lib/fix/kernel/convergence_adapter.rb:534
   - CQS MASTER/lib/fix/kernel/lifecycle.rb:153
   - CQS MASTER/lib/fix/kernel/lifecycle_journal.rb:2099
   - CQS MASTER/lib/fix/kernel/repair_adapter.rb:117
@@ -3249,7 +3252,7 @@ finding_members:
   - CQS MASTER/lib/fix/task_steward.rb:52
   - CQS MASTER/lib/fix/transaction.rb:336
   - CQS MASTER/lib/fix/transaction.rb:417
-  - CQS MASTER/lib/fix/transaction.rb:699
+  - CQS MASTER/lib/fix/transaction.rb:702
   - CQS MASTER/lib/fix/transcript.rb:126
   - CQS MASTER/lib/fix/user_simulation/execution.rb:209
   - CQS MASTER/lib/fix/visual_custody.rb:36
@@ -3277,7 +3280,7 @@ finding_members:
   - CQS MASTER/lib/io/paid_tail.rb:73
   - CQS MASTER/lib/io/quota_check.rb:135
   - CQS MASTER/lib/io/subdomain_orchestrator.rb:137
-  - CQS MASTER/lib/operator/check_chain.rb:515
+  - CQS MASTER/lib/operator/check_chain.rb:535
   - CQS MASTER/lib/operator/checks.rb:173
   - CQS MASTER/lib/operator/deploy_log.rb:63
   - CQS MASTER/lib/operator/visual_review_triangle.rb:35
@@ -3307,7 +3310,7 @@ finding_members:
   - CQS MASTER/lib/voice/narrator.rb:481
   - CQS MASTER/lib/voice/playback.rb:861
   - CQS MASTER/lib/voice/policy.rb:172
-  - CQS MASTER/lib/voice/renderer/prompt_components.rb:378
+  - CQS MASTER/lib/voice/renderer/prompt_components.rb:389
   - CQS MASTER/lib/voice/speech.rb:425
   - CQS MASTER/lib/voice/speech.rb:493
   - CQS MASTER/lib/voice/speech.rb:566
@@ -3383,12 +3386,12 @@ finding_members:
   - CYCLOMATIC_COMPLEXITY MASTER/law/semantic.rb:199
   - CYCLOMATIC_COMPLEXITY MASTER/law/semantic.rb:394
   - CYCLOMATIC_COMPLEXITY MASTER/law/semantic.rb:503
-  - CYCLOMATIC_COMPLEXITY MASTER/lib/agent/agent_cli.rb:114
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/agent/agent_cli.rb:128
   - CYCLOMATIC_COMPLEXITY MASTER/lib/agent/kinds_registry.rb:60
-  - CYCLOMATIC_COMPLEXITY MASTER/lib/agent/law_index.rb:166
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/agent/law_index.rb:188
   - CYCLOMATIC_COMPLEXITY MASTER/lib/agent/prune.rb:81
   - CYCLOMATIC_COMPLEXITY MASTER/lib/agent/receipts.rb:82
-  - CYCLOMATIC_COMPLEXITY MASTER/lib/agent/status_view.rb:136
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/agent/status_view.rb:133
   - CYCLOMATIC_COMPLEXITY MASTER/lib/agent/taste.rb:97
   - CYCLOMATIC_COMPLEXITY MASTER/lib/ai/orientation.rb:166
   - CYCLOMATIC_COMPLEXITY MASTER/lib/boot/master_boot.rb:261
@@ -3451,8 +3454,8 @@ finding_members:
   - CYCLOMATIC_COMPLEXITY MASTER/lib/cli/skills.rb:317
   - CYCLOMATIC_COMPLEXITY MASTER/lib/cli/tool_hooks.rb:57
   - CYCLOMATIC_COMPLEXITY MASTER/lib/cli/turn_router.rb:18
-  - CYCLOMATIC_COMPLEXITY MASTER/lib/cli/turn_router.rb:333
-  - CYCLOMATIC_COMPLEXITY MASTER/lib/cli/turn_router.rb:513
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/cli/turn_router.rb:337
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/cli/turn_router.rb:521
   - CYCLOMATIC_COMPLEXITY MASTER/lib/cli/web_server.rb:101
   - CYCLOMATIC_COMPLEXITY MASTER/lib/cognition/benchmark.rb:13
   - CYCLOMATIC_COMPLEXITY MASTER/lib/cognition/fix_outcome.rb:17
@@ -3528,7 +3531,7 @@ finding_members:
   - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/fix_loop/pass_execution.rb:12
   - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/fix_loop/pass_execution.rb:232
   - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/fix_loop/pass_runner.rb:321
-  - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1264
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1269
   - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/fix_loop/pass_runner/stream_stage.rb:536
   - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/fix_plan.rb:170
   - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/fix_trace.rb:134
@@ -3539,7 +3542,7 @@ finding_members:
   - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/improve/domains.rb:278
   - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/improve/domains.rb:375
   - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/improve/restructure.rb:28
-  - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/kernel/convergence_adapter.rb:263
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/kernel/convergence_adapter.rb:264
   - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/kernel/execution_lock.rb:129
   - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/kernel/lifecycle.rb:236
   - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/kernel/lifecycle.rb:66
@@ -3616,7 +3619,7 @@ finding_members:
   - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/visual_runtime.rb:65
   - CYCLOMATIC_COMPLEXITY MASTER/lib/fix/wishlist.rb:731
   - CYCLOMATIC_COMPLEXITY MASTER/lib/flat_law_catalogue.rb:77
-  - CYCLOMATIC_COMPLEXITY MASTER/lib/ground/assistant_tasks.rb:332
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/ground/assistant_tasks.rb:339
   - CYCLOMATIC_COMPLEXITY MASTER/lib/ground/assistant_tasks.rb:81
   - CYCLOMATIC_COMPLEXITY MASTER/lib/ground/auth_profile_lane.rb:32
   - CYCLOMATIC_COMPLEXITY MASTER/lib/ground/blocklist_sync.rb:105
@@ -3708,8 +3711,11 @@ finding_members:
   - CYCLOMATIC_COMPLEXITY MASTER/lib/model_catalogue_sections_guard.rb:443
   - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/canary.rb:504
   - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/check_brief.rb:113
-  - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/check_chain.rb:1155
-  - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/check_chain.rb:440
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/check_chain.rb:1179
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/check_chain.rb:277
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/check_chain.rb:460
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/check_regression.rb:25
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/check_regression.rb:90
   - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/check_runner.rb:99
   - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/checks.rb:546
   - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/design_run.rb:149
@@ -3731,7 +3737,7 @@ finding_members:
   - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/snapshot_pack.rb:338
   - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/snapshot_split.rb:127
   - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/snapshot_split.rb:170
-  - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/sprawl_census.rb:220
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/sprawl_census.rb:225
   - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/stall_watch.rb:72
   - CYCLOMATIC_COMPLEXITY MASTER/lib/operator/visual_review.rb:42
   - CYCLOMATIC_COMPLEXITY MASTER/lib/ops.rb:111
@@ -3765,7 +3771,7 @@ finding_members:
   - CYCLOMATIC_COMPLEXITY MASTER/lib/review/council/evidence.rb:64
   - CYCLOMATIC_COMPLEXITY MASTER/lib/review/council/inter_model_contract.rb:105
   - CYCLOMATIC_COMPLEXITY MASTER/lib/review/council/inter_model_contract.rb:292
-  - CYCLOMATIC_COMPLEXITY MASTER/lib/review/council/voice_profile.rb:109
+  - CYCLOMATIC_COMPLEXITY MASTER/lib/review/council/voice_profile.rb:114
   - CYCLOMATIC_COMPLEXITY MASTER/lib/review/inference/runner.rb:68
   - CYCLOMATIC_COMPLEXITY MASTER/lib/review/llm_dispatcher.rb:135
   - CYCLOMATIC_COMPLEXITY MASTER/lib/review/llm_dispatcher.rb:546
@@ -3945,16 +3951,16 @@ finding_members:
   - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:187
   - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:261
   - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:261
-  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:314
-  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:471
-  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:622
-  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:622
-  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:622
-  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:671
-  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:671
-  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:671
-  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:671
-  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:831
+  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:311
+  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:468
+  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:619
+  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:619
+  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:619
+  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:668
+  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:668
+  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:668
+  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:668
+  - DATA_CLUMPS MASTER/lib/cli/command_registry/review.rb:828
   - DATA_CLUMPS MASTER/lib/cli/core_bridge.rb:49
   - DATA_CLUMPS MASTER/lib/cli/core_bridge.rb:592
   - DATA_CLUMPS MASTER/lib/cli/face/motion.rb:129
@@ -3964,7 +3970,7 @@ finding_members:
   - DATA_CLUMPS MASTER/lib/cli/session/repl_io.rb:22
   - DATA_CLUMPS MASTER/lib/cli/stages/infer.rb:247
   - DATA_CLUMPS MASTER/lib/cli/turn_router.rb:18
-  - DATA_CLUMPS MASTER/lib/cli/turn_router.rb:222
+  - DATA_CLUMPS MASTER/lib/cli/turn_router.rb:224
   - DATA_CLUMPS MASTER/lib/cognition/outcome_model.rb:20
   - DATA_CLUMPS MASTER/lib/config_sections_guard.rb:205
   - DATA_CLUMPS MASTER/lib/device/owner_preferences.rb:114
@@ -4016,7 +4022,7 @@ finding_members:
   - DATA_CLUMPS MASTER/lib/fix/tool_breaker.rb:33
   - DATA_CLUMPS MASTER/lib/fix/user_simulation/execution.rb:115
   - DATA_CLUMPS MASTER/lib/fix/wishlist.rb:121
-  - DATA_CLUMPS MASTER/lib/ground/assistant_tasks.rb:171
+  - DATA_CLUMPS MASTER/lib/ground/assistant_tasks.rb:178
   - DATA_CLUMPS MASTER/lib/ground/assistant_tasks.rb:47
   - DATA_CLUMPS MASTER/lib/ground/assistant_tasks.rb:47
   - DATA_CLUMPS MASTER/lib/ground/memory/store.rb:33
@@ -4026,9 +4032,9 @@ finding_members:
   - DATA_CLUMPS MASTER/lib/io/paid_tail.rb:43
   - DATA_CLUMPS MASTER/lib/io/rails_api_client.rb:90
   - DATA_CLUMPS MASTER/lib/model_catalogue_sections_guard.rb:163
-  - DATA_CLUMPS MASTER/lib/operator/check_chain.rb:941
-  - DATA_CLUMPS MASTER/lib/operator/check_chain.rb:950
-  - DATA_CLUMPS MASTER/lib/operator/check_chain.rb:976
+  - DATA_CLUMPS MASTER/lib/operator/check_chain.rb:1000
+  - DATA_CLUMPS MASTER/lib/operator/check_chain.rb:965
+  - DATA_CLUMPS MASTER/lib/operator/check_chain.rb:974
   - DATA_CLUMPS MASTER/lib/operator/snapshot_pack.rb:220
   - DATA_CLUMPS MASTER/lib/review/agent/conversation.rb:11
   - DATA_CLUMPS MASTER/lib/review/agent/fallback_chain.rb:19
@@ -4695,20 +4701,20 @@ finding_members:
   - FEW_ARGUMENTS MASTER/law/definition.rb:484
   - FEW_ARGUMENTS MASTER/law/definition.rb:831
   - FEW_ARGUMENTS MASTER/law/semantic.rb:440
-  - FEW_ARGUMENTS MASTER/law/structural.rb:507
-  - FEW_ARGUMENTS MASTER/lib/agent/agent_cli.rb:57
-  - FEW_ARGUMENTS MASTER/lib/agent/bare_scan.rb:106
-  - FEW_ARGUMENTS MASTER/lib/agent/bare_scan.rb:113
-  - FEW_ARGUMENTS MASTER/lib/agent/bare_scan.rb:130
+  - FEW_ARGUMENTS MASTER/law/structural.rb:508
+  - FEW_ARGUMENTS MASTER/lib/agent/agent_cli.rb:71
+  - FEW_ARGUMENTS MASTER/lib/agent/bare_scan.rb:107
+  - FEW_ARGUMENTS MASTER/lib/agent/bare_scan.rb:114
+  - FEW_ARGUMENTS MASTER/lib/agent/bare_scan.rb:131
   - FEW_ARGUMENTS MASTER/lib/agent/coverage_map.rb:71
   - FEW_ARGUMENTS MASTER/lib/agent/coverage_map.rb:99
   - FEW_ARGUMENTS MASTER/lib/agent/falsify.rb:101
   - FEW_ARGUMENTS MASTER/lib/agent/falsify.rb:127
   - FEW_ARGUMENTS MASTER/lib/agent/falsify.rb:86
   - FEW_ARGUMENTS MASTER/lib/agent/falsify.rb:95
-  - FEW_ARGUMENTS MASTER/lib/agent/fast_gate.rb:54
-  - FEW_ARGUMENTS MASTER/lib/agent/law_index.rb:166
-  - FEW_ARGUMENTS MASTER/lib/agent/law_index.rb:193
+  - FEW_ARGUMENTS MASTER/lib/agent/fast_gate.rb:55
+  - FEW_ARGUMENTS MASTER/lib/agent/law_index.rb:188
+  - FEW_ARGUMENTS MASTER/lib/agent/law_index.rb:215
   - FEW_ARGUMENTS MASTER/lib/ai/orientation.rb:102
   - FEW_ARGUMENTS MASTER/lib/ai/orientation.rb:231
   - FEW_ARGUMENTS MASTER/lib/ai/orientation.rb:250
@@ -4744,11 +4750,11 @@ finding_members:
   - FEW_ARGUMENTS MASTER/lib/cli/command_registry/host.rb:597
   - FEW_ARGUMENTS MASTER/lib/cli/command_registry/host.rb:642
   - FEW_ARGUMENTS MASTER/lib/cli/command_registry/host.rb:654
-  - FEW_ARGUMENTS MASTER/lib/cli/command_registry/review.rb:1284
-  - FEW_ARGUMENTS MASTER/lib/cli/command_registry/review.rb:1297
+  - FEW_ARGUMENTS MASTER/lib/cli/command_registry/review.rb:1281
+  - FEW_ARGUMENTS MASTER/lib/cli/command_registry/review.rb:1294
   - FEW_ARGUMENTS MASTER/lib/cli/command_registry/review.rb:248
-  - FEW_ARGUMENTS MASTER/lib/cli/command_registry/review.rb:587
-  - FEW_ARGUMENTS MASTER/lib/cli/command_registry/review.rb:814
+  - FEW_ARGUMENTS MASTER/lib/cli/command_registry/review.rb:584
+  - FEW_ARGUMENTS MASTER/lib/cli/command_registry/review.rb:811
   - FEW_ARGUMENTS MASTER/lib/cli/core_bridge.rb:378
   - FEW_ARGUMENTS MASTER/lib/cli/face.rb:78
   - FEW_ARGUMENTS MASTER/lib/cli/face.rb:87
@@ -4806,7 +4812,7 @@ finding_members:
   - FEW_ARGUMENTS MASTER/lib/cli/pipeline/pass.rb:802
   - FEW_ARGUMENTS MASTER/lib/cli/pipeline/pass.rb:822
   - FEW_ARGUMENTS MASTER/lib/cli/pipeline/pass.rb:891
-  - FEW_ARGUMENTS MASTER/lib/cli/pipeline/proof.rb:386
+  - FEW_ARGUMENTS MASTER/lib/cli/pipeline/proof.rb:387
   - FEW_ARGUMENTS MASTER/lib/cli/routing/capability_map.rb:23
   - FEW_ARGUMENTS MASTER/lib/cli/routing/compute_pool.rb:451
   - FEW_ARGUMENTS MASTER/lib/cli/routing/model_router/catalog_cache.rb:65
@@ -4885,18 +4891,18 @@ finding_members:
   - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner.rb:621
   - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner.rb:669
   - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner.rb:700
-  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1057
-  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1064
-  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1098
-  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1108
-  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1429
-  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1481
-  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1492
-  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1503
-  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1514
-  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1531
-  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1545
-  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1563
+  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1062
+  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1069
+  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1103
+  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1113
+  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1434
+  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1486
+  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1497
+  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1508
+  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1519
+  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1536
+  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1550
+  - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1568
   - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:258
   - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:330
   - FEW_ARGUMENTS MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:364
@@ -5130,7 +5136,7 @@ finding_members:
   - FEW_ARGUMENTS MASTER/lib/fix/visual_conformance.rb:89
   - FEW_ARGUMENTS MASTER/lib/fix/visual_drift_budget.rb:25
   - FEW_ARGUMENTS MASTER/lib/fix/visual_drift_budget.rb:70
-  - FEW_ARGUMENTS MASTER/lib/fix/visual_ghost_pages.rb:111
+  - FEW_ARGUMENTS MASTER/lib/fix/visual_ghost_pages.rb:171
   - FEW_ARGUMENTS MASTER/lib/fix/visual_ghost_stack.rb:123
   - FEW_ARGUMENTS MASTER/lib/fix/visual_ghost_stack.rb:150
   - FEW_ARGUMENTS MASTER/lib/fix/visual_ghost_stack.rb:213
@@ -5160,8 +5166,8 @@ finding_members:
   - FEW_ARGUMENTS MASTER/lib/fix/wishlist.rb:697
   - FEW_ARGUMENTS MASTER/lib/fix/wishlist.rb:718
   - FEW_ARGUMENTS MASTER/lib/fix/wishlist.rb:731
-  - FEW_ARGUMENTS MASTER/lib/ground/assistant_tasks.rb:300
-  - FEW_ARGUMENTS MASTER/lib/ground/assistant_tasks.rb:321
+  - FEW_ARGUMENTS MASTER/lib/ground/assistant_tasks.rb:307
+  - FEW_ARGUMENTS MASTER/lib/ground/assistant_tasks.rb:328
   - FEW_ARGUMENTS MASTER/lib/ground/blocklist_sync.rb:167
   - FEW_ARGUMENTS MASTER/lib/ground/boot_checks.rb:160
   - FEW_ARGUMENTS MASTER/lib/ground/boot_checks.rb:184
@@ -5292,9 +5298,9 @@ finding_members:
   - FEW_ARGUMENTS MASTER/lib/operator/canary.rb:262
   - FEW_ARGUMENTS MASTER/lib/operator/canary.rb:342
   - FEW_ARGUMENTS MASTER/lib/operator/canary.rb:365
-  - FEW_ARGUMENTS MASTER/lib/operator/check_chain.rb:1043
-  - FEW_ARGUMENTS MASTER/lib/operator/check_chain.rb:1210
-  - FEW_ARGUMENTS MASTER/lib/operator/check_regression.rb:46
+  - FEW_ARGUMENTS MASTER/lib/operator/check_chain.rb:1067
+  - FEW_ARGUMENTS MASTER/lib/operator/check_chain.rb:1234
+  - FEW_ARGUMENTS MASTER/lib/operator/check_regression.rb:90
   - FEW_ARGUMENTS MASTER/lib/operator/check_runner.rb:136
   - FEW_ARGUMENTS MASTER/lib/operator/check_runner.rb:99
   - FEW_ARGUMENTS MASTER/lib/operator/checks.rb:245
@@ -5306,11 +5312,11 @@ finding_members:
   - FEW_ARGUMENTS MASTER/lib/operator/parallel_tests.rb:517
   - FEW_ARGUMENTS MASTER/lib/operator/polish_apply.rb:43
   - FEW_ARGUMENTS MASTER/lib/operator/polish_apply.rb:75
-  - FEW_ARGUMENTS MASTER/lib/operator/ratchet_cache.rb:110
+  - FEW_ARGUMENTS MASTER/lib/operator/ratchet_cache.rb:131
   - FEW_ARGUMENTS MASTER/lib/operator/ratchets.rb:317
-  - FEW_ARGUMENTS MASTER/lib/operator/ratchets.rb:635
-  - FEW_ARGUMENTS MASTER/lib/operator/ratchets.rb:689
-  - FEW_ARGUMENTS MASTER/lib/operator/ratchets.rb:741
+  - FEW_ARGUMENTS MASTER/lib/operator/ratchets.rb:637
+  - FEW_ARGUMENTS MASTER/lib/operator/ratchets.rb:691
+  - FEW_ARGUMENTS MASTER/lib/operator/ratchets.rb:743
   - FEW_ARGUMENTS MASTER/lib/operator/snapshot_pack.rb:338
   - FEW_ARGUMENTS MASTER/lib/operator/snapshot_pack.rb:420
   - FEW_ARGUMENTS MASTER/lib/operator/snapshot_parts.rb:137
@@ -5479,16 +5485,16 @@ finding_members:
   - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:123
   - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:133
   - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:143
-  - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:190
-  - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:207
-  - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:223
-  - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:256
-  - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:264
-  - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:279
-  - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:315
+  - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:192
+  - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:209
+  - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:225
+  - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:258
+  - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:266
+  - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:281
+  - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:317
   - FEW_ARGUMENTS MASTER/lib/voice/transcendent.rb:91
   - FEW_ARGUMENTS MASTER/tools/asset_url_lint.rb:140
-  - FEW_ARGUMENTS MASTER/tools/audit/law_hygiene.rb:197
+  - FEW_ARGUMENTS MASTER/tools/audit/law_hygiene.rb:201
   - FEW_ARGUMENTS MASTER/tools/breakpoint_lint.rb:124
   - FEW_ARGUMENTS MASTER/tools/chrome_install.rb:217
   - FEW_ARGUMENTS MASTER/tools/cohesion.rb:189
@@ -5523,8 +5529,8 @@ finding_members:
   - FEW_ARGUMENTS MASTER/tools/rails/route_contracts.rb:250
   - FEW_ARGUMENTS MASTER/tools/rails/route_contracts.rb:297
   - FEW_ARGUMENTS MASTER/tools/rails/visual_seed.rb:162
-  - FEW_ARGUMENTS MASTER/tools/rename.rb:207
-  - FEW_ARGUMENTS MASTER/tools/rename.rb:93
+  - FEW_ARGUMENTS MASTER/tools/rename.rb:211
+  - FEW_ARGUMENTS MASTER/tools/rename.rb:97
   - FEW_ARGUMENTS MASTER/tools/scale_lint.rb:208
   - FEW_ARGUMENTS MASTER/tools/scale_lint.rb:244
   - FEW_ARGUMENTS MASTER/tools/scale_lint.rb:297
@@ -5797,13 +5803,13 @@ finding_members:
   - FILE_LAYOUT MASTER/lib/fix/transaction.rb:610
   - FILE_LAYOUT MASTER/lib/fix/transaction.rb:632
   - FILE_LAYOUT MASTER/lib/fix/transaction.rb:657
-  - FILE_LAYOUT MASTER/lib/fix/transaction.rb:679
-  - FILE_LAYOUT MASTER/lib/fix/transaction.rb:699
-  - FILE_LAYOUT MASTER/lib/fix/transaction.rb:717
-  - FILE_LAYOUT MASTER/lib/fix/transaction.rb:722
-  - FILE_LAYOUT MASTER/lib/fix/transaction.rb:723
-  - FILE_LAYOUT MASTER/lib/fix/transaction.rb:724
+  - FILE_LAYOUT MASTER/lib/fix/transaction.rb:682
+  - FILE_LAYOUT MASTER/lib/fix/transaction.rb:702
+  - FILE_LAYOUT MASTER/lib/fix/transaction.rb:720
   - FILE_LAYOUT MASTER/lib/fix/transaction.rb:725
+  - FILE_LAYOUT MASTER/lib/fix/transaction.rb:726
+  - FILE_LAYOUT MASTER/lib/fix/transaction.rb:727
+  - FILE_LAYOUT MASTER/lib/fix/transaction.rb:728
   - FILE_LAYOUT MASTER/lib/fix/wishlist.rb:312
   - FILE_LAYOUT MASTER/lib/fix/wishlist.rb:327
   - FILE_LAYOUT MASTER/lib/fix/wishlist.rb:331
@@ -5860,7 +5866,7 @@ finding_members:
   - GUARD_CLAUSE RAILS/brgen/engines/marketplace/app/controllers/marketplace/cart_items_controller.rb:1
   - GUARD_CLAUSE RAILS/brgen/engines/marketplace/engines/takeaway/app/controllers/takeaway/restaurants_controller.rb:1
   - HASH_FETCH MASTER/law/definition.rb:949
-  - HASH_FETCH MASTER/lib/agent/bare_scan.rb:133
+  - HASH_FETCH MASTER/lib/agent/bare_scan.rb:134
   - HASH_FETCH MASTER/lib/agent/status_view.rb:77
   - HASH_FETCH MASTER/lib/boot/dependency_manager.rb:264
   - HASH_FETCH MASTER/lib/cli/core_command.rb:92
@@ -6032,9 +6038,6 @@ finding_members:
   - LABEL_IN_NAME RAILS/brgen/engines/marketplace/app/views/marketplace/listings/index.html.erb:103
   - LABEL_IN_NAME RAILS/brgen/engines/marketplace/app/views/marketplace/listings/index.html.erb:118
   - LABEL_IN_NAME RAILS/brgen/engines/marketplace/app/views/marketplace/variants/index.html.erb:42
-  - LIB_ROOT_DISCIPLINE MASTER/lib/autopoiesis.rb:1
-  - LIB_ROOT_DISCIPLINE MASTER/lib/execution.rb:1
-  - LIB_ROOT_DISCIPLINE MASTER/lib/stigmergy.rb:1
   - LONG_LINE MASTER/law/css.rb:371
   - LONG_LINE MASTER/law/css.rb:374
   - LONG_LINE MASTER/law/css.rb:416
@@ -6060,8 +6063,8 @@ finding_members:
   - LONG_LINE MASTER/law/semantic.rb:526
   - LONG_LINE MASTER/law/semantic.rb:546
   - LONG_LINE MASTER/law/semantic.rb:591
-  - LONG_LINE MASTER/law/structural.rb:1027
-  - LONG_LINE MASTER/law/structural.rb:1051
+  - LONG_LINE MASTER/law/structural.rb:1028
+  - LONG_LINE MASTER/law/structural.rb:1052
   - LONG_LINE MASTER/law/structural.rb:272
   - LONG_LINE MASTER/law/structural.rb:274
   - LONG_LINE MASTER/law/structural_questions.rb:114
@@ -6096,8 +6099,8 @@ finding_members:
   - LONG_LINE MASTER/law/universal.rb:97
   - LONG_LINE MASTER/law/veto.rb:7
   - LONG_LINE MASTER/law/web.rb:327
-  - LONG_LINE MASTER/lib/agent/agent_cli.rb:124
-  - LONG_LINE MASTER/lib/agent/bare_scan.rb:64
+  - LONG_LINE MASTER/lib/agent/agent_cli.rb:138
+  - LONG_LINE MASTER/lib/agent/bare_scan.rb:65
   - LONG_LINE MASTER/lib/agent/capability.rb:47
   - LONG_LINE MASTER/lib/agent/capability.rb:80
   - LONG_LINE MASTER/lib/agent/court.rb:100
@@ -6111,17 +6114,15 @@ finding_members:
   - LONG_LINE MASTER/lib/agent/court.rb:93
   - LONG_LINE MASTER/lib/agent/court.rb:99
   - LONG_LINE MASTER/lib/agent/export_kit.rb:28
-  - LONG_LINE MASTER/lib/agent/export_kit.rb:88
-  - LONG_LINE MASTER/lib/agent/fast_gate.rb:135
-  - LONG_LINE MASTER/lib/agent/fast_gate.rb:146
-  - LONG_LINE MASTER/lib/agent/fast_gate.rb:176
-  - LONG_LINE MASTER/lib/agent/fast_gate.rb:187
-  - LONG_LINE MASTER/lib/agent/fast_gate.rb:225
-  - LONG_LINE MASTER/lib/agent/fast_gate.rb:77
-  - LONG_LINE MASTER/lib/agent/fast_gate.rb:79
-  - LONG_LINE MASTER/lib/agent/fast_gate.rb:97
-  - LONG_LINE MASTER/lib/agent/law_index.rb:106
-  - LONG_LINE MASTER/lib/agent/law_index.rb:119
+  - LONG_LINE MASTER/lib/agent/export_kit.rb:94
+  - LONG_LINE MASTER/lib/agent/fast_gate.rb:103
+  - LONG_LINE MASTER/lib/agent/fast_gate.rb:114
+  - LONG_LINE MASTER/lib/agent/fast_gate.rb:144
+  - LONG_LINE MASTER/lib/agent/fast_gate.rb:155
+  - LONG_LINE MASTER/lib/agent/fast_gate.rb:199
+  - LONG_LINE MASTER/lib/agent/fast_gate.rb:78
+  - LONG_LINE MASTER/lib/agent/fast_gate.rb:80
+  - LONG_LINE MASTER/lib/agent/law_index.rb:128
   - LONG_LINE MASTER/lib/agent/openbsd_tier.rb:40
   - LONG_LINE MASTER/lib/agent/openbsd_tier.rb:63
   - LONG_LINE MASTER/lib/agent/orient.rb:42
@@ -6137,8 +6138,8 @@ finding_members:
   - LONG_LINE MASTER/lib/agent/pedagogy.rb:67
   - LONG_LINE MASTER/lib/agent/pedagogy.rb:68
   - LONG_LINE MASTER/lib/agent/pedagogy.rb:76
-  - LONG_LINE MASTER/lib/agent/pedagogy.rb:85
-  - LONG_LINE MASTER/lib/agent/pedagogy.rb:92
+  - LONG_LINE MASTER/lib/agent/pedagogy.rb:84
+  - LONG_LINE MASTER/lib/agent/pedagogy.rb:91
   - LONG_LINE MASTER/lib/agent/precedent.rb:122
   - LONG_LINE MASTER/lib/agent/precedent.rb:81
   - LONG_LINE MASTER/lib/agent/precedent.rb:88
@@ -6177,18 +6178,18 @@ finding_members:
   - LONG_LINE MASTER/lib/agent/trust.rb:60
   - LONG_LINE MASTER/lib/agent/trust.rb:70
   - LONG_LINE MASTER/lib/agent/trust.rb:86
-  - LONG_LINE MASTER/lib/ai/operator_contract.rb:104
+  - LONG_LINE MASTER/lib/ai/operator_contract.rb:103
   - LONG_LINE MASTER/lib/ai/operator_contract.rb:11
-  - LONG_LINE MASTER/lib/ai/operator_contract.rb:113
-  - LONG_LINE MASTER/lib/ai/operator_contract.rb:115
+  - LONG_LINE MASTER/lib/ai/operator_contract.rb:112
+  - LONG_LINE MASTER/lib/ai/operator_contract.rb:114
+  - LONG_LINE MASTER/lib/ai/operator_contract.rb:116
   - LONG_LINE MASTER/lib/ai/operator_contract.rb:117
-  - LONG_LINE MASTER/lib/ai/operator_contract.rb:118
-  - LONG_LINE MASTER/lib/ai/operator_contract.rb:129
-  - LONG_LINE MASTER/lib/ai/operator_contract.rb:142
-  - LONG_LINE MASTER/lib/ai/operator_contract.rb:144
+  - LONG_LINE MASTER/lib/ai/operator_contract.rb:128
+  - LONG_LINE MASTER/lib/ai/operator_contract.rb:141
+  - LONG_LINE MASTER/lib/ai/operator_contract.rb:143
+  - LONG_LINE MASTER/lib/ai/operator_contract.rb:159
   - LONG_LINE MASTER/lib/ai/operator_contract.rb:160
   - LONG_LINE MASTER/lib/ai/operator_contract.rb:161
-  - LONG_LINE MASTER/lib/ai/operator_contract.rb:162
   - LONG_LINE MASTER/lib/ai/operator_contract.rb:27
   - LONG_LINE MASTER/lib/ai/operator_contract.rb:28
   - LONG_LINE MASTER/lib/ai/operator_contract.rb:36
@@ -6222,10 +6223,9 @@ finding_members:
   - LONG_LINE MASTER/lib/ai/operator_contract.rb:80
   - LONG_LINE MASTER/lib/ai/operator_contract.rb:81
   - LONG_LINE MASTER/lib/ai/operator_contract.rb:82
-  - LONG_LINE MASTER/lib/ai/operator_contract.rb:84
+  - LONG_LINE MASTER/lib/ai/operator_contract.rb:88
   - LONG_LINE MASTER/lib/ai/operator_contract.rb:89
   - LONG_LINE MASTER/lib/ai/operator_contract.rb:90
-  - LONG_LINE MASTER/lib/ai/operator_contract.rb:91
   - LONG_LINE MASTER/lib/ai/orientation.rb:108
   - LONG_LINE MASTER/lib/ai/orientation.rb:111
   - LONG_LINE MASTER/lib/ai/orientation.rb:112
@@ -6258,7 +6258,7 @@ finding_members:
   - LONG_LINE MASTER/lib/boot/master_boot.rb:168
   - LONG_LINE MASTER/lib/boot/master_boot.rb:189
   - LONG_LINE MASTER/lib/boot/master_boot.rb:367
-  - LONG_LINE MASTER/lib/boot/runtime.rb:356
+  - LONG_LINE MASTER/lib/boot/runtime.rb:358
   - LONG_LINE MASTER/lib/builder.rb:121
   - LONG_LINE MASTER/lib/builder.rb:123
   - LONG_LINE MASTER/lib/builder.rb:149
@@ -6437,11 +6437,11 @@ finding_members:
   - LONG_LINE MASTER/lib/cli/command_registry/observe.rb:229
   - LONG_LINE MASTER/lib/cli/command_registry/review.rb:245
   - LONG_LINE MASTER/lib/cli/command_registry/review.rb:299
-  - LONG_LINE MASTER/lib/cli/command_registry/review.rb:333
-  - LONG_LINE MASTER/lib/cli/command_registry/review.rb:592
+  - LONG_LINE MASTER/lib/cli/command_registry/review.rb:330
+  - LONG_LINE MASTER/lib/cli/command_registry/review.rb:589
+  - LONG_LINE MASTER/lib/cli/command_registry/review.rb:590
   - LONG_LINE MASTER/lib/cli/command_registry/review.rb:593
-  - LONG_LINE MASTER/lib/cli/command_registry/review.rb:596
-  - LONG_LINE MASTER/lib/cli/command_registry/review.rb:763
+  - LONG_LINE MASTER/lib/cli/command_registry/review.rb:760
   - LONG_LINE MASTER/lib/cli/core_bridge.rb:192
   - LONG_LINE MASTER/lib/cli/core_bridge.rb:204
   - LONG_LINE MASTER/lib/cli/core_bridge.rb:389
@@ -6573,17 +6573,17 @@ finding_members:
   - LONG_LINE MASTER/lib/cli/turn_router.rb:136
   - LONG_LINE MASTER/lib/cli/turn_router.rb:145
   - LONG_LINE MASTER/lib/cli/turn_router.rb:22
-  - LONG_LINE MASTER/lib/cli/turn_router.rb:247
+  - LONG_LINE MASTER/lib/cli/turn_router.rb:251
   - LONG_LINE MASTER/lib/cli/turn_router.rb:29
-  - LONG_LINE MASTER/lib/cli/turn_router.rb:318
-  - LONG_LINE MASTER/lib/cli/turn_router.rb:330
-  - LONG_LINE MASTER/lib/cli/turn_router.rb:369
-  - LONG_LINE MASTER/lib/cli/turn_router.rb:371
-  - LONG_LINE MASTER/lib/cli/turn_router.rb:380
-  - LONG_LINE MASTER/lib/cli/turn_router.rb:381
-  - LONG_LINE MASTER/lib/cli/turn_router.rb:403
+  - LONG_LINE MASTER/lib/cli/turn_router.rb:322
+  - LONG_LINE MASTER/lib/cli/turn_router.rb:334
+  - LONG_LINE MASTER/lib/cli/turn_router.rb:373
+  - LONG_LINE MASTER/lib/cli/turn_router.rb:375
+  - LONG_LINE MASTER/lib/cli/turn_router.rb:384
+  - LONG_LINE MASTER/lib/cli/turn_router.rb:385
+  - LONG_LINE MASTER/lib/cli/turn_router.rb:411
   - LONG_LINE MASTER/lib/cli/turn_router.rb:45
-  - LONG_LINE MASTER/lib/cli/turn_router.rb:518
+  - LONG_LINE MASTER/lib/cli/turn_router.rb:526
   - LONG_LINE MASTER/lib/cli/turn_router.rb:94
   - LONG_LINE MASTER/lib/cli/web_server.rb:30
   - LONG_LINE MASTER/lib/cli/web_server.rb:40
@@ -6687,10 +6687,9 @@ finding_members:
   - LONG_LINE MASTER/lib/design/visual_language.rb:455
   - LONG_LINE MASTER/lib/design/visual_language.rb:51
   - LONG_LINE MASTER/lib/design/visual_language.rb:567
-  - LONG_LINE MASTER/lib/device/onboarding.rb:134
-  - LONG_LINE MASTER/lib/device/onboarding.rb:90
-  - LONG_LINE MASTER/lib/device/onboarding.rb:91
-  - LONG_LINE MASTER/lib/device/onboarding.rb:92
+  - LONG_LINE MASTER/lib/device/onboarding.rb:140
+  - LONG_LINE MASTER/lib/device/onboarding.rb:96
+  - LONG_LINE MASTER/lib/device/onboarding.rb:97
   - LONG_LINE MASTER/lib/device/owner_preferences.rb:143
   - LONG_LINE MASTER/lib/device/owner_preferences.rb:213
   - LONG_LINE MASTER/lib/device/owner_preferences.rb:233
@@ -6926,7 +6925,6 @@ finding_members:
   - LONG_LINE MASTER/lib/fix/fix_loop/completion.rb:284
   - LONG_LINE MASTER/lib/fix/fix_loop/completion.rb:379
   - LONG_LINE MASTER/lib/fix/fix_loop/completion.rb:383
-  - LONG_LINE MASTER/lib/fix/fix_loop/convergence_config.rb:6
   - LONG_LINE MASTER/lib/fix/fix_loop/council_round.rb:102
   - LONG_LINE MASTER/lib/fix/fix_loop/council_round.rb:132
   - LONG_LINE MASTER/lib/fix/fix_loop/council_round.rb:133
@@ -6998,23 +6996,23 @@ finding_members:
   - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner.rb:87
   - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1026
   - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1027
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1028
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1030
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1040
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1282
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1362
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1409
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1033
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1035
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1045
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1287
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1367
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1414
   - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:146
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1464
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1487
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1498
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1509
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1515
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1469
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1492
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1503
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1514
   - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1520
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1535
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1539
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1549
-  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1553
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1525
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1540
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1544
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1554
+  - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1558
   - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:273
   - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:511
   - LONG_LINE MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:555
@@ -7106,17 +7104,17 @@ finding_members:
   - LONG_LINE MASTER/lib/fix/improve/ideate.rb:66
   - LONG_LINE MASTER/lib/fix/improve/restructure.rb:44
   - LONG_LINE MASTER/lib/fix/improve/restructure.rb:56
-  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:422
-  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:424
-  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:469
-  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:540
+  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:423
+  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:425
+  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:470
   - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:541
-  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:559
-  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:628
-  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:631
+  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:542
+  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:560
+  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:629
   - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:632
-  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:636
-  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:638
+  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:633
+  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:637
+  - LONG_LINE MASTER/lib/fix/kernel/convergence_adapter.rb:639
   - LONG_LINE MASTER/lib/fix/kernel/execution_lock.rb:89
   - LONG_LINE MASTER/lib/fix/kernel/lifecycle.rb:295
   - LONG_LINE MASTER/lib/fix/kernel/lifecycle_journal.rb:1016
@@ -7241,12 +7239,12 @@ finding_members:
   - LONG_LINE MASTER/lib/fix/primitive_first.rb:66
   - LONG_LINE MASTER/lib/fix/problem_graph.rb:73
   - LONG_LINE MASTER/lib/fix/propose_tree.rb:86
-  - LONG_LINE MASTER/lib/fix/protocol.rb:21
-  - LONG_LINE MASTER/lib/fix/protocol.rb:40
+  - LONG_LINE MASTER/lib/fix/protocol.rb:100
+  - LONG_LINE MASTER/lib/fix/protocol.rb:22
   - LONG_LINE MASTER/lib/fix/protocol.rb:41
-  - LONG_LINE MASTER/lib/fix/protocol.rb:415
-  - LONG_LINE MASTER/lib/fix/protocol.rb:464
-  - LONG_LINE MASTER/lib/fix/protocol.rb:99
+  - LONG_LINE MASTER/lib/fix/protocol.rb:416
+  - LONG_LINE MASTER/lib/fix/protocol.rb:42
+  - LONG_LINE MASTER/lib/fix/protocol.rb:465
   - LONG_LINE MASTER/lib/fix/rails_visual_graph.rb:151
   - LONG_LINE MASTER/lib/fix/rails_visual_graph.rb:17
   - LONG_LINE MASTER/lib/fix/reachability.rb:188
@@ -7529,7 +7527,7 @@ finding_members:
   - LONG_LINE MASTER/lib/fix/transaction.rb:37
   - LONG_LINE MASTER/lib/fix/transaction.rb:491
   - LONG_LINE MASTER/lib/fix/transaction.rb:53
-  - LONG_LINE MASTER/lib/fix/transaction.rb:757
+  - LONG_LINE MASTER/lib/fix/transaction.rb:760
   - LONG_LINE MASTER/lib/fix/transaction.rb:78
   - LONG_LINE MASTER/lib/fix/transaction.rb:95
   - LONG_LINE MASTER/lib/fix/transaction.rb:99
@@ -7608,12 +7606,6 @@ finding_members:
   - LONG_LINE MASTER/lib/fix/visual_contact_sheet.rb:63
   - LONG_LINE MASTER/lib/fix/visual_cross_page_overlay.rb:116
   - LONG_LINE MASTER/lib/fix/visual_cross_page_overlay.rb:129
-  - LONG_LINE MASTER/lib/fix/visual_cross_page_pages.rb:15
-  - LONG_LINE MASTER/lib/fix/visual_cross_page_pages.rb:22
-  - LONG_LINE MASTER/lib/fix/visual_cross_page_pages.rb:23
-  - LONG_LINE MASTER/lib/fix/visual_cross_page_pages.rb:24
-  - LONG_LINE MASTER/lib/fix/visual_cross_page_pages.rb:29
-  - LONG_LINE MASTER/lib/fix/visual_cross_page_pages.rb:36
   - LONG_LINE MASTER/lib/fix/visual_custody.rb:106
   - LONG_LINE MASTER/lib/fix/visual_custody.rb:109
   - LONG_LINE MASTER/lib/fix/visual_custody.rb:144
@@ -7633,12 +7625,12 @@ finding_members:
   - LONG_LINE MASTER/lib/fix/visual_evidence_rows.rb:50
   - LONG_LINE MASTER/lib/fix/visual_focus_order.rb:29
   - LONG_LINE MASTER/lib/fix/visual_focus_order.rb:34
-  - LONG_LINE MASTER/lib/fix/visual_ghost_pages.rb:66
-  - LONG_LINE MASTER/lib/fix/visual_ghost_pages.rb:71
-  - LONG_LINE MASTER/lib/fix/visual_ghost_pages.rb:81
-  - LONG_LINE MASTER/lib/fix/visual_ghost_pages.rb:82
+  - LONG_LINE MASTER/lib/fix/visual_ghost_pages.rb:78
   - LONG_LINE MASTER/lib/fix/visual_ghost_pages.rb:83
-  - LONG_LINE MASTER/lib/fix/visual_ghost_pages.rb:84
+  - LONG_LINE MASTER/lib/fix/visual_ghost_pages.rb:93
+  - LONG_LINE MASTER/lib/fix/visual_ghost_pages.rb:94
+  - LONG_LINE MASTER/lib/fix/visual_ghost_pages.rb:95
+  - LONG_LINE MASTER/lib/fix/visual_ghost_pages.rb:96
   - LONG_LINE MASTER/lib/fix/visual_ghost_stack.rb:223
   - LONG_LINE MASTER/lib/fix/visual_ghost_stack.rb:76
   - LONG_LINE MASTER/lib/fix/visual_lane.rb:35
@@ -7693,9 +7685,9 @@ finding_members:
   - LONG_LINE MASTER/lib/gap.rb:29
   - LONG_LINE MASTER/lib/gap.rb:47
   - LONG_LINE MASTER/lib/ground/agent_brief.rb:98
-  - LONG_LINE MASTER/lib/ground/assistant_tasks.rb:157
-  - LONG_LINE MASTER/lib/ground/assistant_tasks.rb:259
-  - LONG_LINE MASTER/lib/ground/assistant_tasks.rb:273
+  - LONG_LINE MASTER/lib/ground/assistant_tasks.rb:164
+  - LONG_LINE MASTER/lib/ground/assistant_tasks.rb:266
+  - LONG_LINE MASTER/lib/ground/assistant_tasks.rb:280
   - LONG_LINE MASTER/lib/ground/blocklist_sync.rb:107
   - LONG_LINE MASTER/lib/ground/blocklist_sync.rb:114
   - LONG_LINE MASTER/lib/ground/blocklist_sync.rb:200
@@ -8180,9 +8172,10 @@ finding_members:
   - LONG_LINE MASTER/lib/operator/check_chain.rb:117
   - LONG_LINE MASTER/lib/operator/check_chain.rb:126
   - LONG_LINE MASTER/lib/operator/check_chain.rb:235
-  - LONG_LINE MASTER/lib/operator/check_chain.rb:381
-  - LONG_LINE MASTER/lib/operator/check_chain.rb:434
-  - LONG_LINE MASTER/lib/operator/check_chain.rb:824
+  - LONG_LINE MASTER/lib/operator/check_chain.rb:312
+  - LONG_LINE MASTER/lib/operator/check_chain.rb:394
+  - LONG_LINE MASTER/lib/operator/check_chain.rb:454
+  - LONG_LINE MASTER/lib/operator/check_chain.rb:848
   - LONG_LINE MASTER/lib/operator/check_heartbeat.rb:18
   - LONG_LINE MASTER/lib/operator/check_heartbeat.rb:83
   - LONG_LINE MASTER/lib/operator/check_heartbeat.rb:86
@@ -8191,6 +8184,9 @@ finding_members:
   - LONG_LINE MASTER/lib/operator/check_ladder.rb:240
   - LONG_LINE MASTER/lib/operator/check_ladder.rb:241
   - LONG_LINE MASTER/lib/operator/check_ladder.rb:270
+  - LONG_LINE MASTER/lib/operator/check_regression.rb:22
+  - LONG_LINE MASTER/lib/operator/check_regression.rb:63
+  - LONG_LINE MASTER/lib/operator/check_regression.rb:79
   - LONG_LINE MASTER/lib/operator/check_runner.rb:69
   - LONG_LINE MASTER/lib/operator/check_runner.rb:96
   - LONG_LINE MASTER/lib/operator/checks.rb:198
@@ -8233,14 +8229,15 @@ finding_members:
   - LONG_LINE MASTER/lib/operator/parallel_tests.rb:581
   - LONG_LINE MASTER/lib/operator/parallel_tests.rb:583
   - LONG_LINE MASTER/lib/operator/polish_apply.rb:92
-  - LONG_LINE MASTER/lib/operator/polish_lens.rb:158
-  - LONG_LINE MASTER/lib/operator/polish_lens.rb:170
-  - LONG_LINE MASTER/lib/operator/polish_lens.rb:177
-  - LONG_LINE MASTER/lib/operator/polish_lens.rb:226
+  - LONG_LINE MASTER/lib/operator/polish_lens.rb:159
+  - LONG_LINE MASTER/lib/operator/polish_lens.rb:171
+  - LONG_LINE MASTER/lib/operator/polish_lens.rb:178
+  - LONG_LINE MASTER/lib/operator/polish_lens.rb:227
   - LONG_LINE MASTER/lib/operator/polish_lens.rb:27
-  - LONG_LINE MASTER/lib/operator/ratchet_cache.rb:111
+  - LONG_LINE MASTER/lib/operator/ratchet_cache.rb:112
+  - LONG_LINE MASTER/lib/operator/ratchet_cache.rb:132
   - LONG_LINE MASTER/lib/operator/ratchet_cache.rb:28
-  - LONG_LINE MASTER/lib/operator/ratchet_cache.rb:78
+  - LONG_LINE MASTER/lib/operator/ratchet_cache.rb:86
   - LONG_LINE MASTER/lib/operator/ratchet_sponsor.rb:105
   - LONG_LINE MASTER/lib/operator/ratchets.rb:119
   - LONG_LINE MASTER/lib/operator/ratchets.rb:134
@@ -8249,13 +8246,13 @@ finding_members:
   - LONG_LINE MASTER/lib/operator/ratchets.rb:306
   - LONG_LINE MASTER/lib/operator/ratchets.rb:318
   - LONG_LINE MASTER/lib/operator/ratchets.rb:325
-  - LONG_LINE MASTER/lib/operator/ratchets.rb:384
-  - LONG_LINE MASTER/lib/operator/ratchets.rb:449
-  - LONG_LINE MASTER/lib/operator/ratchets.rb:617
-  - LONG_LINE MASTER/lib/operator/ratchets.rb:628
-  - LONG_LINE MASTER/lib/operator/ratchets.rb:671
-  - LONG_LINE MASTER/lib/operator/ratchets.rb:723
-  - LONG_LINE MASTER/lib/operator/ratchets.rb:768
+  - LONG_LINE MASTER/lib/operator/ratchets.rb:386
+  - LONG_LINE MASTER/lib/operator/ratchets.rb:451
+  - LONG_LINE MASTER/lib/operator/ratchets.rb:619
+  - LONG_LINE MASTER/lib/operator/ratchets.rb:630
+  - LONG_LINE MASTER/lib/operator/ratchets.rb:673
+  - LONG_LINE MASTER/lib/operator/ratchets.rb:725
+  - LONG_LINE MASTER/lib/operator/ratchets.rb:772
   - LONG_LINE MASTER/lib/operator/ruby_runner.rb:76
   - LONG_LINE MASTER/lib/operator/self_findings.rb:149
   - LONG_LINE MASTER/lib/operator/self_findings.rb:406
@@ -8278,9 +8275,9 @@ finding_members:
   - LONG_LINE MASTER/lib/operator/snapshot_verify.rb:150
   - LONG_LINE MASTER/lib/operator/snapshot_verify.rb:36
   - LONG_LINE MASTER/lib/operator/snapshot_verify.rb:68
-  - LONG_LINE MASTER/lib/operator/sprawl_census.rb:233
-  - LONG_LINE MASTER/lib/operator/sprawl_census.rb:244
-  - LONG_LINE MASTER/lib/operator/sprawl_census.rb:42
+  - LONG_LINE MASTER/lib/operator/sprawl_census.rb:238
+  - LONG_LINE MASTER/lib/operator/sprawl_census.rb:249
+  - LONG_LINE MASTER/lib/operator/sprawl_census.rb:43
   - LONG_LINE MASTER/lib/operator/status_report.rb:46
   - LONG_LINE MASTER/lib/operator/visual_review.rb:150
   - LONG_LINE MASTER/lib/operator/visual_review.rb:165
@@ -8604,8 +8601,8 @@ finding_members:
   - LONG_LINE MASTER/lib/soul.rb:115
   - LONG_LINE MASTER/lib/soul.rb:116
   - LONG_LINE MASTER/lib/soul.rb:191
-  - LONG_LINE MASTER/lib/soul.rb:397
   - LONG_LINE MASTER/lib/soul.rb:404
+  - LONG_LINE MASTER/lib/soul.rb:411
   - LONG_LINE MASTER/lib/soul.rb:75
   - LONG_LINE MASTER/lib/soul.rb:78
   - LONG_LINE MASTER/lib/soul.rb:79
@@ -8741,16 +8738,16 @@ finding_members:
   - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:170
   - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:171
   - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:197
-  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:309
-  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:310
-  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:311
-  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:312
-  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:313
-  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:314
-  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:315
-  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:316
   - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:317
+  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:318
   - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:319
+  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:320
+  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:321
+  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:322
+  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:323
+  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:324
+  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:325
+  - LONG_LINE MASTER/lib/voice/personality_prompt_builder.rb:327
   - LONG_LINE MASTER/lib/voice/personality_style_sections.rb:125
   - LONG_LINE MASTER/lib/voice/personality_style_sections.rb:215
   - LONG_LINE MASTER/lib/voice/personality_style_sections.rb:248
@@ -8773,7 +8770,7 @@ finding_members:
   - LONG_LINE MASTER/lib/voice/production_dna.rb:92
   - LONG_LINE MASTER/lib/voice/production_dna.rb:95
   - LONG_LINE MASTER/lib/voice/production_dna.rb:98
-  - LONG_LINE MASTER/lib/voice/renderer/prompt_components.rb:257
+  - LONG_LINE MASTER/lib/voice/renderer/prompt_components.rb:268
   - LONG_LINE MASTER/lib/voice/renderer/text_formatting.rb:125
   - LONG_LINE MASTER/lib/voice/renderer/text_formatting.rb:131
   - LONG_LINE MASTER/lib/voice/renderer/text_formatting.rb:137
@@ -8793,7 +8790,7 @@ finding_members:
   - LONG_LINE MASTER/lib/voice/speech_worker.rb:39
   - LONG_LINE MASTER/lib/voice/speech_worker.rb:78
   - LONG_LINE MASTER/lib/voice/transcendent.rb:176
-  - LONG_LINE MASTER/lib/voice/transcendent.rb:270
+  - LONG_LINE MASTER/lib/voice/transcendent.rb:272
   - LONG_LINE MASTER/lib/voice/transcendent.rb:40
   - LONG_LINE MASTER/lib/voice/transcendent.rb:85
   - LONG_LINE MASTER/lib/voice/vad.rb:74
@@ -8820,9 +8817,9 @@ finding_members:
   - LONG_LINE MASTER/tools/artwork.rb:178
   - LONG_LINE MASTER/tools/asset_url_lint.rb:65
   - LONG_LINE MASTER/tools/attestation_audit.rb:64
-  - LONG_LINE MASTER/tools/audit/capability_inventory.rb:120
-  - LONG_LINE MASTER/tools/audit/data_reach.rb:277
-  - LONG_LINE MASTER/tools/audit/data_reach.rb:285
+  - LONG_LINE MASTER/tools/audit/capability_inventory.rb:124
+  - LONG_LINE MASTER/tools/audit/data_reach.rb:283
+  - LONG_LINE MASTER/tools/audit/data_reach.rb:291
   - LONG_LINE MASTER/tools/audit/data_reach.rb:76
   - LONG_LINE MASTER/tools/audit/design_baseline.rb:125
   - LONG_LINE MASTER/tools/audit/design_baseline.rb:126
@@ -8841,7 +8838,7 @@ finding_members:
   - LONG_LINE MASTER/tools/chrome_install.rb:136
   - LONG_LINE MASTER/tools/chrome_install.rb:44
   - LONG_LINE MASTER/tools/chrome_install.rb:90
-  - LONG_LINE MASTER/tools/cli_contracts.rb:117
+  - LONG_LINE MASTER/tools/cli_contracts.rb:118
   - LONG_LINE MASTER/tools/clone_style_guides.sh:25
   - LONG_LINE MASTER/tools/clone_style_guides.sh:26
   - LONG_LINE MASTER/tools/cohesion.rb:190
@@ -8877,7 +8874,7 @@ finding_members:
   - LONG_LINE MASTER/tools/device/termux_install.sh:25
   - LONG_LINE MASTER/tools/do_not_touch.rb:133
   - LONG_LINE MASTER/tools/do_not_touch.rb:134
-  - LONG_LINE MASTER/tools/doc_citations.rb:164
+  - LONG_LINE MASTER/tools/doc_citations.rb:165
   - LONG_LINE MASTER/tools/doc_numbers.rb:113
   - LONG_LINE MASTER/tools/doctor.rb:102
   - LONG_LINE MASTER/tools/doctor.rb:104
@@ -8978,16 +8975,16 @@ finding_members:
   - LONG_LINE MASTER/tools/rails/visual_seed.rb:70
   - LONG_LINE MASTER/tools/refinements.rb:112
   - LONG_LINE MASTER/tools/refinements.rb:119
-  - LONG_LINE MASTER/tools/rename.rb:231
-  - LONG_LINE MASTER/tools/rename.rb:234
-  - LONG_LINE MASTER/tools/rename.rb:259
-  - LONG_LINE MASTER/tools/rename.rb:265
-  - LONG_LINE MASTER/tools/rename.rb:268
-  - LONG_LINE MASTER/tools/repo/repo_inventory.rb:109
-  - LONG_LINE MASTER/tools/repo/repo_inventory.rb:113
-  - LONG_LINE MASTER/tools/repo/repo_inventory.rb:125
-  - LONG_LINE MASTER/tools/repo/repo_inventory.rb:127
-  - LONG_LINE MASTER/tools/repo/repo_inventory.rb:150
+  - LONG_LINE MASTER/tools/rename.rb:235
+  - LONG_LINE MASTER/tools/rename.rb:238
+  - LONG_LINE MASTER/tools/rename.rb:263
+  - LONG_LINE MASTER/tools/rename.rb:269
+  - LONG_LINE MASTER/tools/rename.rb:272
+  - LONG_LINE MASTER/tools/repo/repo_inventory.rb:118
+  - LONG_LINE MASTER/tools/repo/repo_inventory.rb:122
+  - LONG_LINE MASTER/tools/repo/repo_inventory.rb:134
+  - LONG_LINE MASTER/tools/repo/repo_inventory.rb:136
+  - LONG_LINE MASTER/tools/repo/repo_inventory.rb:159
   - LONG_LINE MASTER/tools/repo/runs.rb:131
   - LONG_LINE MASTER/tools/repo/runs.rb:167
   - LONG_LINE MASTER/tools/repo/runs.rb:210
@@ -9025,9 +9022,9 @@ finding_members:
   - LONG_LINE MASTER/tools/stale_exemptions.rb:308
   - LONG_LINE MASTER/tools/swallowed_errors.rb:16
   - LONG_LINE MASTER/tools/swallowed_errors.rb:77
-  - LONG_LINE MASTER/tools/sweep.rb:235
-  - LONG_LINE MASTER/tools/sweep.rb:238
-  - LONG_LINE MASTER/tools/sweep.rb:244
+  - LONG_LINE MASTER/tools/sweep.rb:236
+  - LONG_LINE MASTER/tools/sweep.rb:239
+  - LONG_LINE MASTER/tools/sweep.rb:245
   - LONG_LINE MASTER/tools/typography_lint.rb:146
   - LONG_LINE MASTER/tools/typography_lint.rb:157
   - LONG_LINE MASTER/tools/typography_lint.rb:159
@@ -11510,8 +11507,8 @@ finding_members:
   - LONG_LINE RAILS/bsdports/test/services/ports/importer_test.rb:202
   - LONG_LINE RAILS/bsdports/test/services/ports/makefile_parser_test.rb:60
   - LONG_LINE RAILS/bsdports/test/test_helper.rb:3
-  - LONG_PARAMETER_LIST MASTER/lib/agent/bare_scan.rb:113
-  - LONG_PARAMETER_LIST MASTER/lib/agent/bare_scan.rb:130
+  - LONG_PARAMETER_LIST MASTER/lib/agent/bare_scan.rb:114
+  - LONG_PARAMETER_LIST MASTER/lib/agent/bare_scan.rb:131
   - LONG_PARAMETER_LIST MASTER/lib/agent/coverage_map.rb:71
   - LONG_PARAMETER_LIST MASTER/lib/agent/falsify.rb:101
   - LONG_PARAMETER_LIST MASTER/lib/agent/falsify.rb:127
@@ -11541,11 +11538,11 @@ finding_members:
   - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/observe.rb:153
   - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/review.rb:187
   - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/review.rb:261
-  - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/review.rb:314
-  - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/review.rb:471
-  - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/review.rb:520
-  - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/review.rb:780
-  - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/review.rb:961
+  - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/review.rb:311
+  - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/review.rb:468
+  - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/review.rb:517
+  - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/review.rb:777
+  - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/review.rb:958
   - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/status.rb:19
   - LONG_PARAMETER_LIST MASTER/lib/cli/command_registry/workspace.rb:77
   - LONG_PARAMETER_LIST MASTER/lib/cli/context_window.rb:18
@@ -11583,12 +11580,12 @@ finding_members:
   - LONG_PARAMETER_LIST MASTER/lib/cli/stages/infer.rb:134
   - LONG_PARAMETER_LIST MASTER/lib/cli/stages/infer.rb:183
   - LONG_PARAMETER_LIST MASTER/lib/cli/turn_router.rb:18
-  - LONG_PARAMETER_LIST MASTER/lib/cli/turn_router.rb:222
-  - LONG_PARAMETER_LIST MASTER/lib/cli/turn_router.rb:308
-  - LONG_PARAMETER_LIST MASTER/lib/cli/turn_router.rb:349
-  - LONG_PARAMETER_LIST MASTER/lib/cli/turn_router.rb:400
-  - LONG_PARAMETER_LIST MASTER/lib/cli/turn_router.rb:448
-  - LONG_PARAMETER_LIST MASTER/lib/cli/turn_router.rb:513
+  - LONG_PARAMETER_LIST MASTER/lib/cli/turn_router.rb:224
+  - LONG_PARAMETER_LIST MASTER/lib/cli/turn_router.rb:312
+  - LONG_PARAMETER_LIST MASTER/lib/cli/turn_router.rb:353
+  - LONG_PARAMETER_LIST MASTER/lib/cli/turn_router.rb:408
+  - LONG_PARAMETER_LIST MASTER/lib/cli/turn_router.rb:456
+  - LONG_PARAMETER_LIST MASTER/lib/cli/turn_router.rb:521
   - LONG_PARAMETER_LIST MASTER/lib/cognition/intelligence.rb:217
   - LONG_PARAMETER_LIST MASTER/lib/cognition/intelligence.rb:233
   - LONG_PARAMETER_LIST MASTER/lib/cognition/intelligence.rb:267
@@ -11663,9 +11660,9 @@ finding_members:
   - LONG_PARAMETER_LIST MASTER/lib/fix/fix_loop/pass_runner.rb:669
   - LONG_PARAMETER_LIST MASTER/lib/fix/fix_loop/pass_runner.rb:87
   - LONG_PARAMETER_LIST MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1026
-  - LONG_PARAMETER_LIST MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1123
-  - LONG_PARAMETER_LIST MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1264
-  - LONG_PARAMETER_LIST MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1563
+  - LONG_PARAMETER_LIST MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1128
+  - LONG_PARAMETER_LIST MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1269
+  - LONG_PARAMETER_LIST MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1568
   - LONG_PARAMETER_LIST MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:416
   - LONG_PARAMETER_LIST MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:578
   - LONG_PARAMETER_LIST MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:657
@@ -11694,8 +11691,8 @@ finding_members:
   - LONG_PARAMETER_LIST MASTER/lib/fix/heartbeat.rb:29
   - LONG_PARAMETER_LIST MASTER/lib/fix/improve/domains.rb:638
   - LONG_PARAMETER_LIST MASTER/lib/fix/kernel.rb:339
-  - LONG_PARAMETER_LIST MASTER/lib/fix/kernel/convergence_adapter.rb:263
-  - LONG_PARAMETER_LIST MASTER/lib/fix/kernel/convergence_adapter.rb:850
+  - LONG_PARAMETER_LIST MASTER/lib/fix/kernel/convergence_adapter.rb:264
+  - LONG_PARAMETER_LIST MASTER/lib/fix/kernel/convergence_adapter.rb:851
   - LONG_PARAMETER_LIST MASTER/lib/fix/kernel/lifecycle.rb:153
   - LONG_PARAMETER_LIST MASTER/lib/fix/kernel/lifecycle.rb:236
   - LONG_PARAMETER_LIST MASTER/lib/fix/kernel/lifecycle.rb:66
@@ -11726,8 +11723,8 @@ finding_members:
   - LONG_PARAMETER_LIST MASTER/lib/fix/openbsd_manual_preflight.rb:818
   - LONG_PARAMETER_LIST MASTER/lib/fix/opportunity_pass.rb:171
   - LONG_PARAMETER_LIST MASTER/lib/fix/outcome_learning.rb:90
-  - LONG_PARAMETER_LIST MASTER/lib/fix/protocol.rb:543
-  - LONG_PARAMETER_LIST MASTER/lib/fix/protocol.rb:603
+  - LONG_PARAMETER_LIST MASTER/lib/fix/protocol.rb:544
+  - LONG_PARAMETER_LIST MASTER/lib/fix/protocol.rb:604
   - LONG_PARAMETER_LIST MASTER/lib/fix/reflection.rb:29
   - LONG_PARAMETER_LIST MASTER/lib/fix/reflection.rb:54
   - LONG_PARAMETER_LIST MASTER/lib/fix/rename_sweep.rb:27
@@ -11796,10 +11793,9 @@ finding_members:
   - LONG_PARAMETER_LIST MASTER/lib/fix/visual_artifact.rb:22
   - LONG_PARAMETER_LIST MASTER/lib/fix/visual_artifact.rb:85
   - LONG_PARAMETER_LIST MASTER/lib/fix/visual_completion.rb:95
-  - LONG_PARAMETER_LIST MASTER/lib/fix/visual_cross_page_pages.rb:21
-  - LONG_PARAMETER_LIST MASTER/lib/fix/visual_ghost_pages.rb:21
-  - LONG_PARAMETER_LIST MASTER/lib/fix/visual_ghost_pages.rb:46
-  - LONG_PARAMETER_LIST MASTER/lib/fix/visual_ghost_pages.rb:64
+  - LONG_PARAMETER_LIST MASTER/lib/fix/visual_ghost_pages.rb:33
+  - LONG_PARAMETER_LIST MASTER/lib/fix/visual_ghost_pages.rb:58
+  - LONG_PARAMETER_LIST MASTER/lib/fix/visual_ghost_pages.rb:76
   - LONG_PARAMETER_LIST MASTER/lib/fix/visual_ghost_stack.rb:109
   - LONG_PARAMETER_LIST MASTER/lib/fix/visual_ghost_stack.rb:132
   - LONG_PARAMETER_LIST MASTER/lib/fix/visual_ghost_stack.rb:141
@@ -11822,9 +11818,9 @@ finding_members:
   - LONG_PARAMETER_LIST MASTER/lib/fix/wishlist.rb:762
   - LONG_PARAMETER_LIST MASTER/lib/fix/wishlist.rb:785
   - LONG_PARAMETER_LIST MASTER/lib/fix/wishlist/personas.rb:41
-  - LONG_PARAMETER_LIST MASTER/lib/ground/assistant_tasks.rb:121
-  - LONG_PARAMETER_LIST MASTER/lib/ground/assistant_tasks.rb:155
-  - LONG_PARAMETER_LIST MASTER/lib/ground/assistant_tasks.rb:192
+  - LONG_PARAMETER_LIST MASTER/lib/ground/assistant_tasks.rb:128
+  - LONG_PARAMETER_LIST MASTER/lib/ground/assistant_tasks.rb:162
+  - LONG_PARAMETER_LIST MASTER/lib/ground/assistant_tasks.rb:199
   - LONG_PARAMETER_LIST MASTER/lib/ground/blocklist_sync.rb:39
   - LONG_PARAMETER_LIST MASTER/lib/ground/knowledge_store.rb:135
   - LONG_PARAMETER_LIST MASTER/lib/ground/memory/store.rb:310
@@ -11910,7 +11906,7 @@ finding_members:
   - LONG_PARAMETER_LIST MASTER/lib/operator/parallel_tests.rb:517
   - LONG_PARAMETER_LIST MASTER/lib/operator/ratchet_cache.rb:38
   - LONG_PARAMETER_LIST MASTER/lib/operator/ratchets.rb:145
-  - LONG_PARAMETER_LIST MASTER/lib/operator/ratchets.rb:741
+  - LONG_PARAMETER_LIST MASTER/lib/operator/ratchets.rb:743
   - LONG_PARAMETER_LIST MASTER/lib/operator/snapshot_pack.rb:261
   - LONG_PARAMETER_LIST MASTER/lib/operator/snapshot_verify.rb:122
   - LONG_PARAMETER_LIST MASTER/lib/operator/snapshot_verify.rb:25
@@ -12031,7 +12027,7 @@ finding_members:
   - LONG_PARAMETER_LIST MASTER/lib/voice/playback.rb:173
   - LONG_PARAMETER_LIST MASTER/lib/voice/playback.rb:495
   - LONG_PARAMETER_LIST MASTER/lib/voice/playback.rb:794
-  - LONG_PARAMETER_LIST MASTER/lib/voice/renderer/prompt_components.rb:155
+  - LONG_PARAMETER_LIST MASTER/lib/voice/renderer/prompt_components.rb:166
   - LONG_PARAMETER_LIST MASTER/lib/voice/shaping.rb:188
   - LONG_PARAMETER_LIST MASTER/lib/voice/speech.rb:425
   - LONG_PARAMETER_LIST MASTER/lib/voice/speech.rb:493
@@ -12047,15 +12043,15 @@ finding_members:
   - LONG_PARAMETER_LIST MASTER/lib/voice/speech_worker.rb:78
   - LONG_PARAMETER_LIST MASTER/lib/voice/transcendent.rb:143
   - LONG_PARAMETER_LIST MASTER/lib/voice/transcendent.rb:161
-  - LONG_PARAMETER_LIST MASTER/lib/voice/transcendent.rb:223
-  - LONG_PARAMETER_LIST MASTER/lib/voice/transcendent.rb:264
-  - LONG_PARAMETER_LIST MASTER/lib/voice/transcendent.rb:279
-  - LONG_PARAMETER_LIST MASTER/lib/voice/transcendent.rb:315
+  - LONG_PARAMETER_LIST MASTER/lib/voice/transcendent.rb:225
+  - LONG_PARAMETER_LIST MASTER/lib/voice/transcendent.rb:266
+  - LONG_PARAMETER_LIST MASTER/lib/voice/transcendent.rb:281
+  - LONG_PARAMETER_LIST MASTER/lib/voice/transcendent.rb:317
   - LONG_PARAMETER_LIST MASTER/lib/voice/transcendent.rb:65
   - LONG_PARAMETER_LIST MASTER/lib/voice/transcendent.rb:91
   - LONG_PARAMETER_LIST MASTER/tools/agent_context.rb:311
   - LONG_PARAMETER_LIST MASTER/tools/approve_visual_baselines.rb:23
-  - LONG_PARAMETER_LIST MASTER/tools/audit/law_hygiene.rb:197
+  - LONG_PARAMETER_LIST MASTER/tools/audit/law_hygiene.rb:201
   - LONG_PARAMETER_LIST MASTER/tools/cohesion.rb:189
   - LONG_PARAMETER_LIST MASTER/tools/cohesion.rb:214
   - LONG_PARAMETER_LIST MASTER/tools/design_tokens.rb:352
@@ -12403,7 +12399,7 @@ finding_members:
   - MODIFIER_SILENT_RESCUE RAILS/__shared/app/services/shared/scrape.rb:55
   - MONKEY_PATCH_CORE MASTER/lib/autopoiesis.rb:17
   - MONKEY_PATCH_CORE MASTER/lib/fix/kernel.rb:26
-  - MONKEY_PATCH_CORE MASTER/lib/fix/kernel/convergence_adapter.rb:61
+  - MONKEY_PATCH_CORE MASTER/lib/fix/kernel/convergence_adapter.rb:59
   - MONKEY_PATCH_CORE MASTER/lib/fix/kernel/execution_lock.rb:7
   - MONKEY_PATCH_CORE MASTER/lib/fix/kernel/lifecycle.rb:8
   - MONKEY_PATCH_CORE MASTER/lib/fix/kernel/lifecycle_journal.rb:19
@@ -12412,6 +12408,7 @@ finding_members:
   - MONKEY_PATCH_CORE MASTER/lib/fix/kernel/repair_adapter.rb:70
   - MONKEY_PATCH_CORE MASTER/lib/fix/repair_loop/outcome_tracking.rb:14
   - NARROW_SILENT_RESCUE MASTER/law/definition.rb:1089
+  - NARROW_SILENT_RESCUE MASTER/lib/agent/law_index.rb:43
   - NARROW_SILENT_RESCUE MASTER/lib/agent/reconcile.rb:136
   - NARROW_SILENT_RESCUE MASTER/lib/agent/reconcile.rb:78
   - NARROW_SILENT_RESCUE MASTER/lib/ai/trajectory/dataset.rb:58
@@ -12448,7 +12445,7 @@ finding_members:
   - NARROW_SILENT_RESCUE MASTER/lib/device/setup.rb:153
   - NARROW_SILENT_RESCUE MASTER/lib/device/setup.rb:171
   - NARROW_SILENT_RESCUE MASTER/lib/device/wake_signal.rb:32
-  - NARROW_SILENT_RESCUE MASTER/lib/device/wake_word.rb:176
+  - NARROW_SILENT_RESCUE MASTER/lib/device/wake_word.rb:182
   - NARROW_SILENT_RESCUE MASTER/lib/execution.rb:217
   - NARROW_SILENT_RESCUE MASTER/lib/finance/tradedoubler/claims_api.rb:173
   - NARROW_SILENT_RESCUE MASTER/lib/fix/adaptive_journey.rb:197
@@ -12541,8 +12538,8 @@ finding_members:
   - NARROW_SILENT_RESCUE MASTER/lib/mobile/gateway.rb:228
   - NARROW_SILENT_RESCUE MASTER/lib/music/audio_sink.rb:63
   - NARROW_SILENT_RESCUE MASTER/lib/operator/canary.rb:257
-  - NARROW_SILENT_RESCUE MASTER/lib/operator/check_chain.rb:1090
-  - NARROW_SILENT_RESCUE MASTER/lib/operator/check_chain.rb:363
+  - NARROW_SILENT_RESCUE MASTER/lib/operator/check_chain.rb:1114
+  - NARROW_SILENT_RESCUE MASTER/lib/operator/check_chain.rb:376
   - NARROW_SILENT_RESCUE MASTER/lib/operator/check_heartbeat.rb:91
   - NARROW_SILENT_RESCUE MASTER/lib/operator/checks.rb:322
   - NARROW_SILENT_RESCUE MASTER/lib/operator/deploy_log.rb:111
@@ -12553,7 +12550,7 @@ finding_members:
   - NARROW_SILENT_RESCUE MASTER/lib/operator/parallel_tests.rb:484
   - NARROW_SILENT_RESCUE MASTER/lib/operator/parallel_tests.rb:495
   - NARROW_SILENT_RESCUE MASTER/lib/operator/parse_sweep.rb:8
-  - NARROW_SILENT_RESCUE MASTER/lib/operator/polish_lens.rb:57
+  - NARROW_SILENT_RESCUE MASTER/lib/operator/polish_lens.rb:58
   - NARROW_SILENT_RESCUE MASTER/lib/operator/ruby_runner.rb:101
   - NARROW_SILENT_RESCUE MASTER/lib/operator/ruby_runner.rb:143
   - NARROW_SILENT_RESCUE MASTER/lib/operator/ruby_runner.rb:155
@@ -12580,10 +12577,10 @@ finding_members:
   - NARROW_SILENT_RESCUE MASTER/lib/voice/playback.rb:382
   - NARROW_SILENT_RESCUE MASTER/lib/voice/playback.rb:953
   - NARROW_SILENT_RESCUE MASTER/lib/voice/stt/vosk_backend.rb:18
-  - NARROW_SILENT_RESCUE MASTER/lib/voice/transcendent.rb:311
+  - NARROW_SILENT_RESCUE MASTER/lib/voice/transcendent.rb:313
   - NARROW_SILENT_RESCUE MASTER/lib/voice/vad.rb:69
   - NARROW_SILENT_RESCUE MASTER/lib/voice/vad/silero_backend.rb:31
-  - NARROW_SILENT_RESCUE MASTER/tools/doc_citations.rb:76
+  - NARROW_SILENT_RESCUE MASTER/tools/doc_citations.rb:77
   - NARROW_SILENT_RESCUE MASTER/tools/owner_registry_tasks.rb:1088
   - NARROW_SILENT_RESCUE MASTER/tools/owner_registry_tasks.rb:250
   - NARROW_SILENT_RESCUE MASTER/tools/owner_registry_tasks.rb:298
@@ -12888,7 +12885,7 @@ finding_members:
   - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/cli/stages/render.rb:60
   - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/cli/stages/route.rb:85
   - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/cli/stages/route.rb:95
-  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/cli/turn_router.rb:546
+  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/cli/turn_router.rb:554
   - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/fix/fix_plan.rb:284
   - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/fix/scanner.rb:116
   - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/fix/watcher.rb:138
@@ -12972,22 +12969,22 @@ finding_members:
   - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/stt.rb:45
   - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:143
   - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:161
-  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:190
-  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:207
-  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:234
-  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:241
-  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:245
-  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:256
+  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:192
+  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:209
+  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:236
+  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:243
+  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:247
   - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:258
-  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:259
-  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:264
-  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:279
+  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:260
+  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:261
+  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:266
+  - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/transcendent.rb:281
   - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/vad.rb:50
   - NO_ABBREVIATED_IDENTIFIERS MASTER/lib/voice/vad.rb:66
   - NO_ABBREVIATED_IDENTIFIERS MASTER/tools/repo/runs.rb:164
   - NO_ABBREVIATED_IDENTIFIERS MASTER/tools/swallowed_errors.rb:68
-  - NO_ABBREVIATED_IDENTIFIERS MASTER/tools/sweep.rb:218
-  - NO_ABBREVIATED_IDENTIFIERS MASTER/tools/sweep.rb:240
+  - NO_ABBREVIATED_IDENTIFIERS MASTER/tools/sweep.rb:219
+  - NO_ABBREVIATED_IDENTIFIERS MASTER/tools/sweep.rb:241
   - NO_ABBREVIATED_IDENTIFIERS MASTER/web/app/controllers/application_controller.rb:134
   - NO_ABBREVIATED_IDENTIFIERS MASTER/web/app/middleware/auth_tier.rb:162
   - NO_ABBREVIATED_IDENTIFIERS MASTER/web/public/face_vision_d.js:86
@@ -13269,7 +13266,7 @@ finding_members:
   - NO_CHANGELOG_COMMENT MASTER/lib/io/quota_check.rb:188
   - NO_CHANGELOG_COMMENT MASTER/lib/master.rb:91
   - NO_CHANGELOG_COMMENT MASTER/lib/operator/autofix_reach.rb:8
-  - NO_CHANGELOG_COMMENT MASTER/lib/operator/ratchets.rb:447
+  - NO_CHANGELOG_COMMENT MASTER/lib/operator/ratchets.rb:449
   - NO_CHANGELOG_COMMENT MASTER/lib/operator/readers.rb:62
   - NO_CHANGELOG_COMMENT MASTER/lib/operator/snapshot_parts.rb:112
   - NO_CHANGELOG_COMMENT MASTER/lib/trace/why_explainer.rb:90
@@ -13654,11 +13651,11 @@ finding_members:
   - NO_PUTS MASTER/lib/operator/polish_apply.rb:114
   - NO_PUTS MASTER/lib/operator/polish_apply.rb:116
   - NO_PUTS MASTER/lib/operator/polish_apply.rb:93
-  - NO_PUTS MASTER/lib/operator/polish_lens.rb:104
-  - NO_PUTS MASTER/lib/operator/polish_lens.rb:107
+  - NO_PUTS MASTER/lib/operator/polish_lens.rb:105
   - NO_PUTS MASTER/lib/operator/polish_lens.rb:108
-  - NO_PUTS MASTER/lib/operator/polish_lens.rb:76
-  - NO_PUTS MASTER/lib/operator/polish_lens.rb:78
+  - NO_PUTS MASTER/lib/operator/polish_lens.rb:109
+  - NO_PUTS MASTER/lib/operator/polish_lens.rb:77
+  - NO_PUTS MASTER/lib/operator/polish_lens.rb:79
   - NO_PUTS MASTER/lib/trace/dmesg.rb:436
   - NO_PUTS MASTER/tools/agent_map_integrity.rb:15
   - NO_PUTS MASTER/tools/alias_site_guard.rb:47
@@ -15549,7 +15546,7 @@ finding_members:
   - PROSE_ACTIVE_VOICE RAILS/__shared/app/controllers/concerns/shared/two_factor_gate.rb:10
   - PROSE_ACTIVE_VOICE RAILS/amber/README.md:527
   - PROSE_OMIT_QUALIFIERS MASTER/lib/boot/entrypoint.rb:154
-  - PROSE_OMIT_QUALIFIERS MASTER/lib/boot/runtime.rb:239
+  - PROSE_OMIT_QUALIFIERS MASTER/lib/boot/runtime.rb:241
   - PROSE_OMIT_QUALIFIERS MASTER/lib/cli/session/resource_load.rb:91
   - PROSE_OMIT_QUALIFIERS MASTER/lib/cli/web_server.rb:100
   - PROSE_OMIT_QUALIFIERS MASTER/lib/fix/design_prompts.rb:93
@@ -17536,6 +17533,7 @@ finding_members:
   - REDUNDANT_CORE_REQUIRE MASTER/lib/operator/self_findings.rb:43
   - REDUNDANT_CORE_REQUIRE MASTER/lib/operator/snapshot_minify.rb:5
   - REDUNDANT_CORE_REQUIRE MASTER/lib/operator/snapshot_pack.rb:7
+  - REDUNDANT_CORE_REQUIRE MASTER/lib/operator/sprawl_census.rb:28
   - REDUNDANT_CORE_REQUIRE MASTER/lib/review/agent/fallback_chain.rb:4
   - REDUNDANT_CORE_REQUIRE MASTER/lib/review/ast_signature.rb:5
   - REDUNDANT_CORE_REQUIRE MASTER/lib/review/code_index.rb:5
@@ -17659,9 +17657,9 @@ finding_members:
   - SAFE_NAVIGATION RAILS/__shared/app/controllers/omniauth_callbacks_controller.rb:72
   - SAFE_NAVIGATION RAILS/brgen/engines/messenger/app/models/conversation.rb:95
   - SECRET_PROXIMITY RAILS/brgen/engines/radio/public/tunnel.html:195
-  - SILENT_RESCUE MASTER/lib/agent/fast_gate.rb:195
+  - SILENT_RESCUE MASTER/lib/agent/fast_gate.rb:163
   - SILENT_RESCUE MASTER/lib/agent/predict.rb:101
-  - SILENT_RESCUE MASTER/lib/ai/operator_contract.rb:150
+  - SILENT_RESCUE MASTER/lib/ai/operator_contract.rb:149
   - SILENT_RESCUE MASTER/lib/boot/dependency_manager.rb:793
   - SILENT_RESCUE MASTER/lib/boot/paths.rb:93
   - SILENT_RESCUE MASTER/lib/cli/face/sizing.rb:46
@@ -17682,7 +17680,7 @@ finding_members:
   - SILENT_RESCUE MASTER/lib/design/visual_language.rb:441
   - SILENT_RESCUE MASTER/lib/device/agent.rb:183
   - SILENT_RESCUE MASTER/lib/device/audio.rb:62
-  - SILENT_RESCUE MASTER/lib/device/wake_word.rb:135
+  - SILENT_RESCUE MASTER/lib/device/wake_word.rb:141
   - SILENT_RESCUE MASTER/lib/execution.rb:147
   - SILENT_RESCUE MASTER/lib/execution.rb:196
   - SILENT_RESCUE MASTER/lib/execution.rb:206
@@ -17705,13 +17703,13 @@ finding_members:
   - SILENT_RESCUE MASTER/lib/fix/primitive_first.rb:89
   - SILENT_RESCUE MASTER/lib/fix/repair_loop/candidate_threads.rb:45
   - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:209
-  - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:288
-  - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:306
-  - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:333
-  - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:345
-  - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:352
-  - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:364
-  - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:383
+  - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:283
+  - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:311
+  - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:338
+  - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:350
+  - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:357
+  - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:369
+  - SILENT_RESCUE MASTER/lib/fix/resource_budget.rb:388
   - SILENT_RESCUE MASTER/lib/fix/run_budget.rb:667
   - SILENT_RESCUE MASTER/lib/fix/run_pulse.rb:540
   - SILENT_RESCUE MASTER/lib/fix/run_pulse.rb:573
@@ -17720,8 +17718,8 @@ finding_members:
   - SILENT_RESCUE MASTER/lib/fix/surface_evidence.rb:1639
   - SILENT_RESCUE MASTER/lib/fix/surface_evidence.rb:1678
   - SILENT_RESCUE MASTER/lib/fix/task_steward.rb:35
-  - SILENT_RESCUE MASTER/lib/fix/transaction.rb:855
-  - SILENT_RESCUE MASTER/lib/fix/transaction.rb:861
+  - SILENT_RESCUE MASTER/lib/fix/transaction.rb:858
+  - SILENT_RESCUE MASTER/lib/fix/transaction.rb:864
   - SILENT_RESCUE MASTER/lib/fix/user_simulation/execution.rb:236
   - SILENT_RESCUE MASTER/lib/fix/visual_conformance.rb:123
   - SILENT_RESCUE MASTER/lib/fix/visual_drift_budget.rb:66
@@ -17737,7 +17735,7 @@ finding_members:
   - SILENT_RESCUE MASTER/lib/fix/visual_pass.rb:613
   - SILENT_RESCUE MASTER/lib/fix/visual_pass.rb:623
   - SILENT_RESCUE MASTER/lib/fix/visual_quality_checks.rb:199
-  - SILENT_RESCUE MASTER/lib/ground/assistant_tasks.rb:296
+  - SILENT_RESCUE MASTER/lib/ground/assistant_tasks.rb:303
   - SILENT_RESCUE MASTER/lib/ground/orders.rb:248
   - SILENT_RESCUE MASTER/lib/ground/orders.rb:515
   - SILENT_RESCUE MASTER/lib/ground/paste_publisher.rb:104
@@ -17850,6 +17848,7 @@ finding_members:
   - SMALL_FILES MASTER/law/typesetting.rb:1
   - SMALL_FILES MASTER/law/universal.rb:1
   - SMALL_FILES MASTER/law/web.rb:1
+  - SMALL_FILES MASTER/lib/agent/bare_law_loader.rb:1
   - SMALL_FILES MASTER/lib/ai/orientation.rb:1
   - SMALL_FILES MASTER/lib/boot/dependency_manager.rb:1
   - SMALL_FILES MASTER/lib/boot/entrypoint.rb:1
@@ -18128,16 +18127,17 @@ finding_members:
   - SMALL_FUNCTIONS MASTER/law/semantic.rb:344
   - SMALL_FUNCTIONS MASTER/law/semantic.rb:394
   - SMALL_FUNCTIONS MASTER/law/semantic.rb:503
-  - SMALL_FUNCTIONS MASTER/lib/agent/agent_cli.rb:114
+  - SMALL_FUNCTIONS MASTER/lib/agent/agent_cli.rb:128
   - SMALL_FUNCTIONS MASTER/lib/agent/court.rb:50
   - SMALL_FUNCTIONS MASTER/lib/agent/court.rb:86
   - SMALL_FUNCTIONS MASTER/lib/agent/coverage_map.rb:37
   - SMALL_FUNCTIONS MASTER/lib/agent/coverage_map.rb:71
   - SMALL_FUNCTIONS MASTER/lib/agent/export_kit.rb:26
-  - SMALL_FUNCTIONS MASTER/lib/agent/fast_gate.rb:143
+  - SMALL_FUNCTIONS MASTER/lib/agent/export_kit.rb:54
+  - SMALL_FUNCTIONS MASTER/lib/agent/fast_gate.rb:111
   - SMALL_FUNCTIONS MASTER/lib/agent/fast_gate.rb:19
   - SMALL_FUNCTIONS MASTER/lib/agent/kinds_registry.rb:60
-  - SMALL_FUNCTIONS MASTER/lib/agent/law_index.rb:166
+  - SMALL_FUNCTIONS MASTER/lib/agent/law_index.rb:188
   - SMALL_FUNCTIONS MASTER/lib/agent/openbsd_tier.rb:34
   - SMALL_FUNCTIONS MASTER/lib/agent/orient.rb:50
   - SMALL_FUNCTIONS MASTER/lib/agent/pedagogy.rb:57
@@ -18147,8 +18147,8 @@ finding_members:
   - SMALL_FUNCTIONS MASTER/lib/agent/receipts.rb:47
   - SMALL_FUNCTIONS MASTER/lib/agent/receipts.rb:82
   - SMALL_FUNCTIONS MASTER/lib/agent/scars.rb:26
-  - SMALL_FUNCTIONS MASTER/lib/agent/status_view.rb:136
-  - SMALL_FUNCTIONS MASTER/lib/agent/status_view.rb:204
+  - SMALL_FUNCTIONS MASTER/lib/agent/status_view.rb:133
+  - SMALL_FUNCTIONS MASTER/lib/agent/status_view.rb:201
   - SMALL_FUNCTIONS MASTER/lib/agent/status_view.rb:35
   - SMALL_FUNCTIONS MASTER/lib/agent/status_view.rb:87
   - SMALL_FUNCTIONS MASTER/lib/agent/sunset.rb:47
@@ -18171,8 +18171,8 @@ finding_members:
   - SMALL_FUNCTIONS MASTER/lib/cli/command_registry/model.rb:12
   - SMALL_FUNCTIONS MASTER/lib/cli/command_registry/model.rb:128
   - SMALL_FUNCTIONS MASTER/lib/cli/command_registry/model.rb:191
-  - SMALL_FUNCTIONS MASTER/lib/cli/command_registry/review.rb:314
-  - SMALL_FUNCTIONS MASTER/lib/cli/command_registry/review.rb:831
+  - SMALL_FUNCTIONS MASTER/lib/cli/command_registry/review.rb:311
+  - SMALL_FUNCTIONS MASTER/lib/cli/command_registry/review.rb:828
   - SMALL_FUNCTIONS MASTER/lib/cli/core_bridge.rb:49
   - SMALL_FUNCTIONS MASTER/lib/cli/core_bridge.rb:542
   - SMALL_FUNCTIONS MASTER/lib/cli/core_bridge.rb:635
@@ -18223,7 +18223,7 @@ finding_members:
   - SMALL_FUNCTIONS MASTER/lib/cli/stages/infer.rb:193
   - SMALL_FUNCTIONS MASTER/lib/cli/tool_hooks.rb:57
   - SMALL_FUNCTIONS MASTER/lib/cli/turn_router.rb:18
-  - SMALL_FUNCTIONS MASTER/lib/cli/turn_router.rb:513
+  - SMALL_FUNCTIONS MASTER/lib/cli/turn_router.rb:521
   - SMALL_FUNCTIONS MASTER/lib/cli/web_server.rb:101
   - SMALL_FUNCTIONS MASTER/lib/cognition/benchmark.rb:13
   - SMALL_FUNCTIONS MASTER/lib/cognition/fix_outcome.rb:17
@@ -18262,7 +18262,7 @@ finding_members:
   - SMALL_FUNCTIONS MASTER/lib/core/world.rb:341
   - SMALL_FUNCTIONS MASTER/lib/design/typography.rb:50
   - SMALL_FUNCTIONS MASTER/lib/design/visual_language.rb:188
-  - SMALL_FUNCTIONS MASTER/lib/device/onboarding.rb:98
+  - SMALL_FUNCTIONS MASTER/lib/device/onboarding.rb:104
   - SMALL_FUNCTIONS MASTER/lib/device/owner_preferences.rb:134
   - SMALL_FUNCTIONS MASTER/lib/device/owner_preferences.rb:165
   - SMALL_FUNCTIONS MASTER/lib/device/owner_preferences.rb:309
@@ -18311,7 +18311,6 @@ finding_members:
   - SMALL_FUNCTIONS MASTER/lib/fix/fix_loop/completion.rb:83
   - SMALL_FUNCTIONS MASTER/lib/fix/fix_loop/council_round.rb:236
   - SMALL_FUNCTIONS MASTER/lib/fix/fix_loop/council_round.rb:89
-  - SMALL_FUNCTIONS MASTER/lib/fix/fix_loop/file_collector.rb:136
   - SMALL_FUNCTIONS MASTER/lib/fix/fix_loop/lifecycle.rb:102
   - SMALL_FUNCTIONS MASTER/lib/fix/fix_loop/lifecycle.rb:189
   - SMALL_FUNCTIONS MASTER/lib/fix/fix_loop/lifecycle.rb:317
@@ -18347,11 +18346,11 @@ finding_members:
   - SMALL_FUNCTIONS MASTER/lib/fix/improve/domains.rb:375
   - SMALL_FUNCTIONS MASTER/lib/fix/improve/domains.rb:562
   - SMALL_FUNCTIONS MASTER/lib/fix/improve/restructure.rb:28
-  - SMALL_FUNCTIONS MASTER/lib/fix/kernel/convergence_adapter.rb:149
-  - SMALL_FUNCTIONS MASTER/lib/fix/kernel/convergence_adapter.rb:263
-  - SMALL_FUNCTIONS MASTER/lib/fix/kernel/convergence_adapter.rb:500
-  - SMALL_FUNCTIONS MASTER/lib/fix/kernel/convergence_adapter.rb:533
-  - SMALL_FUNCTIONS MASTER/lib/fix/kernel/convergence_adapter.rb:648
+  - SMALL_FUNCTIONS MASTER/lib/fix/kernel/convergence_adapter.rb:150
+  - SMALL_FUNCTIONS MASTER/lib/fix/kernel/convergence_adapter.rb:264
+  - SMALL_FUNCTIONS MASTER/lib/fix/kernel/convergence_adapter.rb:501
+  - SMALL_FUNCTIONS MASTER/lib/fix/kernel/convergence_adapter.rb:534
+  - SMALL_FUNCTIONS MASTER/lib/fix/kernel/convergence_adapter.rb:649
   - SMALL_FUNCTIONS MASTER/lib/fix/kernel/lifecycle.rb:195
   - SMALL_FUNCTIONS MASTER/lib/fix/kernel/lifecycle.rb:66
   - SMALL_FUNCTIONS MASTER/lib/fix/kernel/repair_adapter.rb:189
@@ -18374,8 +18373,8 @@ finding_members:
   - SMALL_FUNCTIONS MASTER/lib/fix/problem_graph.rb:120
   - SMALL_FUNCTIONS MASTER/lib/fix/propose_tree.rb:129
   - SMALL_FUNCTIONS MASTER/lib/fix/propose_tree.rb:60
-  - SMALL_FUNCTIONS MASTER/lib/fix/protocol.rb:49
-  - SMALL_FUNCTIONS MASTER/lib/fix/protocol.rb:543
+  - SMALL_FUNCTIONS MASTER/lib/fix/protocol.rb:50
+  - SMALL_FUNCTIONS MASTER/lib/fix/protocol.rb:544
   - SMALL_FUNCTIONS MASTER/lib/fix/reachability.rb:76
   - SMALL_FUNCTIONS MASTER/lib/fix/reflection.rb:54
   - SMALL_FUNCTIONS MASTER/lib/fix/repair_loop/candidate_threads.rb:21
@@ -18548,11 +18547,12 @@ finding_members:
   - SMALL_FUNCTIONS MASTER/lib/operator/capability_manifest.rb:11
   - SMALL_FUNCTIONS MASTER/lib/operator/check_brief.rb:113
   - SMALL_FUNCTIONS MASTER/lib/operator/check_chain.rb:101
-  - SMALL_FUNCTIONS MASTER/lib/operator/check_chain.rb:1155
-  - SMALL_FUNCTIONS MASTER/lib/operator/check_chain.rb:1223
-  - SMALL_FUNCTIONS MASTER/lib/operator/check_chain.rb:440
-  - SMALL_FUNCTIONS MASTER/lib/operator/check_chain.rb:830
-  - SMALL_FUNCTIONS MASTER/lib/operator/check_chain.rb:915
+  - SMALL_FUNCTIONS MASTER/lib/operator/check_chain.rb:1179
+  - SMALL_FUNCTIONS MASTER/lib/operator/check_chain.rb:1247
+  - SMALL_FUNCTIONS MASTER/lib/operator/check_chain.rb:277
+  - SMALL_FUNCTIONS MASTER/lib/operator/check_chain.rb:460
+  - SMALL_FUNCTIONS MASTER/lib/operator/check_chain.rb:854
+  - SMALL_FUNCTIONS MASTER/lib/operator/check_chain.rb:939
   - SMALL_FUNCTIONS MASTER/lib/operator/check_runner.rb:49
   - SMALL_FUNCTIONS MASTER/lib/operator/check_runner.rb:99
   - SMALL_FUNCTIONS MASTER/lib/operator/checks.rb:208
@@ -18581,7 +18581,6 @@ finding_members:
   - SMALL_FUNCTIONS MASTER/lib/operator/parallel_tests.rb:69
   - SMALL_FUNCTIONS MASTER/lib/operator/polish_apply.rb:51
   - SMALL_FUNCTIONS MASTER/lib/operator/polish_apply.rb:87
-  - SMALL_FUNCTIONS MASTER/lib/operator/polish_lens.rb:47
   - SMALL_FUNCTIONS MASTER/lib/operator/ratchet_cache.rb:38
   - SMALL_FUNCTIONS MASTER/lib/operator/ratchet_sponsor.rb:64
   - SMALL_FUNCTIONS MASTER/lib/operator/ruby_runner.rb:29
@@ -18590,7 +18589,7 @@ finding_members:
   - SMALL_FUNCTIONS MASTER/lib/operator/snapshot_pack.rb:304
   - SMALL_FUNCTIONS MASTER/lib/operator/snapshot_pack.rb:338
   - SMALL_FUNCTIONS MASTER/lib/operator/snapshot_split.rb:170
-  - SMALL_FUNCTIONS MASTER/lib/operator/sprawl_census.rb:220
+  - SMALL_FUNCTIONS MASTER/lib/operator/sprawl_census.rb:225
   - SMALL_FUNCTIONS MASTER/lib/operator/visual_review.rb:105
   - SMALL_FUNCTIONS MASTER/lib/operator/visual_review.rb:42
   - SMALL_FUNCTIONS MASTER/lib/ops.rb:131
@@ -18650,7 +18649,7 @@ finding_members:
   - SMALL_FUNCTIONS MASTER/lib/review/council/inter_model_contract.rb:42
   - SMALL_FUNCTIONS MASTER/lib/review/council/inter_model_contract.rb:68
   - SMALL_FUNCTIONS MASTER/lib/review/council/tribunal.rb:21
-  - SMALL_FUNCTIONS MASTER/lib/review/council/voice_profile.rb:109
+  - SMALL_FUNCTIONS MASTER/lib/review/council/voice_profile.rb:114
   - SMALL_FUNCTIONS MASTER/lib/review/inference/novelty.rb:110
   - SMALL_FUNCTIONS MASTER/lib/review/inference/novelty.rb:67
   - SMALL_FUNCTIONS MASTER/lib/review/inference/optimizer.rb:14
@@ -18801,7 +18800,7 @@ finding_members:
   - SMALL_FUNCTIONS MASTER/tools/rails/operator/fallback_drift_lint.rb:47
   - SMALL_FUNCTIONS MASTER/tools/rails/premerge.rb:121
   - SMALL_FUNCTIONS MASTER/tools/rails/triangle.rb:338
-  - SMALL_FUNCTIONS MASTER/tools/rename.rb:252
+  - SMALL_FUNCTIONS MASTER/tools/rename.rb:256
   - SMALL_FUNCTIONS MASTER/tools/repo/runs.rb:104
   - SMALL_FUNCTIONS MASTER/tools/research/llm_challenges.rb:26
   - SMALL_FUNCTIONS MASTER/tools/research/llm_challenges.rb:92
@@ -18814,7 +18813,7 @@ finding_members:
   - SMALL_FUNCTIONS MASTER/tools/snapshot.rb:372
   - SMALL_FUNCTIONS MASTER/tools/snapshot_extract.rb:108
   - SMALL_FUNCTIONS MASTER/tools/snapshot_extract.rb:19
-  - SMALL_FUNCTIONS MASTER/tools/sweep.rb:185
+  - SMALL_FUNCTIONS MASTER/tools/sweep.rb:186
   - SMALL_FUNCTIONS MASTER/tools/sweep.rb:50
   - SMALL_FUNCTIONS MASTER/tools/visual/browserless_measurements.rb:123
   - SMALL_FUNCTIONS MASTER/tools/visual/browserless_measurements.rb:154
@@ -19206,7 +19205,7 @@ finding_members:
   - TIME_ZONE_UNSAFE RAILS/brgen/test/lib/fediverse_signature_test.rb:78
   - TODO_FIXME MASTER/lib/agent/sunset.rb:116
   - TODO_FIXME MASTER/lib/content/judge.rb:52
-  - TODO_FIXME MASTER/lib/fix/protocol.rb:208
+  - TODO_FIXME MASTER/lib/fix/protocol.rb:209
   - TODO_FIXME MASTER/lib/fix/screenshot_sweep/camera.rb:111
   - TODO_FIXME MASTER/lib/fix/supervisor.rb:105
   - TODO_FIXME MASTER/lib/fix/wishlist.rb:319
@@ -19237,6 +19236,7 @@ finding_members:
   - TRAILING_COMMENT MASTER/lib/fix/visual_custody.rb:209
   - TRAILING_COMMENT MASTER/lib/fix/visual_custody.rb:218
   - TRAILING_COMMENT MASTER/lib/io/dynamic_tools.rb:44
+  - TRAILING_COMMENT MASTER/lib/operator/check_regression.rb:64
   - TRAILING_COMMENT MASTER/lib/operator/readers.rb:114
   - TRAILING_COMMENT MASTER/lib/operator/self_findings.rb:145
   - TRAILING_COMMENT MASTER/lib/polish/discovery.rb:61
@@ -19281,7 +19281,7 @@ finding_members:
   - TRAILING_COMMENT MASTER/tools/rails/view_surfaces/write_surfaces.rb:45
   - TRAILING_COMMENT MASTER/tools/rails/view_surfaces/write_surfaces.rb:46
   - TRAILING_COMMENT MASTER/tools/rails/view_surfaces/write_surfaces.rb:47
-  - TRAILING_COMMENT MASTER/tools/repo/repo_inventory.rb:92
+  - TRAILING_COMMENT MASTER/tools/repo/repo_inventory.rb:101
   - TRAILING_COMMENT MASTER/tools/scale_lint.rb:49
   - TRAILING_COMMENT MASTER/tools/security_sweep.rb:40
   - TRAILING_COMMENT MASTER/tools/visual_contract_lint.rb:139
@@ -20026,37 +20026,37 @@ finding_members:
   - TRAILING_WHITESPACE MASTER/lib/fix/visual_contact_sheet.rb:63
   - TRAILING_WHITESPACE MASTER/lib/fix/visual_contact_sheet.rb:64
   - TRAILING_WHITESPACE MASTER/lib/fix/visual_contact_sheet.rb:65
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_cross_page_pages.rb:26
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_cross_page_pages.rb:27
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_cross_page_pages.rb:28
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_cross_page_pages.rb:29
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_cross_page_pages.rb:30
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:103
   - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:104
   - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:105
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:106
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:107
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:113
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:114
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:115
   - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:116
   - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:117
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:38
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:39
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:40
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:41
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:55
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:56
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:57
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:58
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:59
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:118
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:119
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:173
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:174
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:175
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:176
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:177
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:24
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:25
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:26
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:27
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:28
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:50
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:51
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:52
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:53
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:67
   - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:68
   - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:69
   - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:70
   - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:71
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:72
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:91
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:92
-  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:93
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:80
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:81
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:82
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:83
+  - TRAILING_WHITESPACE MASTER/lib/fix/visual_ghost_pages.rb:84
   - TRAILING_WHITESPACE MASTER/lib/ground/knowledge_store.rb:102
   - TRAILING_WHITESPACE MASTER/lib/ground/knowledge_store.rb:103
   - TRAILING_WHITESPACE MASTER/lib/ground/knowledge_store.rb:104
@@ -20735,22 +20735,14 @@ finding_members:
   - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:196
   - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:197
   - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:198
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:294
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:295
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:296
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:297
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:298
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:299
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:300
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:301
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:302
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:303
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:304
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:305
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:306
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:307
   - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:308
   - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:309
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:310
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:311
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:312
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:313
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:314
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:315
   - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:316
   - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:317
   - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:318
@@ -20763,11 +20755,19 @@ finding_members:
   - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:325
   - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:326
   - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:327
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:426
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:427
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:428
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:429
-  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:430
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:328
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:329
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:330
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:331
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:332
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:333
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:334
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:335
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:434
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:435
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:436
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:437
+  - TRAILING_WHITESPACE MASTER/lib/voice/personality_prompt_builder.rb:438
   - TRAILING_WHITESPACE MASTER/tools/artwork.rb:100
   - TRAILING_WHITESPACE MASTER/tools/artwork.rb:101
   - TRAILING_WHITESPACE MASTER/tools/artwork.rb:102
@@ -21662,7 +21662,7 @@ finding_members:
   - TRAILING_WHITESPACE RAILS/bsdports/db/migrate/20261021143000_normalize_nvd_advisory_ports_and_throttle.rb:57
   - TRUE_SYMBOLS RAILS/brgen/engines/radio/playlist/app/views/playlist/playlists/show.html.erb:81
   - TRUE_SYMBOLS RAILS/brgen/engines/radio/playlist/app/views/playlist/sets/show.html.erb:51
-  - TYPE_IN_NAME MASTER/lib/agent/fast_gate.rb:72
+  - TYPE_IN_NAME MASTER/lib/agent/fast_gate.rb:73
   - TYPE_IN_NAME MASTER/lib/cli/command_registry/host.rb:678
   - TYPE_IN_NAME MASTER/lib/cli/command_registry/host.rb:759
   - TYPE_IN_NAME MASTER/lib/cli/command_registry/host.rb:813
@@ -23627,28 +23627,30 @@ finding_members:
   - VERTICAL_BREATH MASTER/law/semantic.rb:234
   - VERTICAL_BREATH MASTER/law/semantic.rb:347
   - VERTICAL_BREATH MASTER/law/semantic.rb:419
-  - VERTICAL_BREATH MASTER/lib/agent/agent_cli.rb:113
-  - VERTICAL_BREATH MASTER/lib/agent/agent_cli.rb:130
-  - VERTICAL_BREATH MASTER/lib/agent/agent_cli.rb:181
-  - VERTICAL_BREATH MASTER/lib/agent/agent_cli.rb:79
+  - VERTICAL_BREATH MASTER/lib/agent/agent_cli.rb:127
+  - VERTICAL_BREATH MASTER/lib/agent/agent_cli.rb:144
+  - VERTICAL_BREATH MASTER/lib/agent/agent_cli.rb:195
+  - VERTICAL_BREATH MASTER/lib/agent/agent_cli.rb:93
   - VERTICAL_BREATH MASTER/lib/agent/bare_law_loader.rb:123
   - VERTICAL_BREATH MASTER/lib/agent/bare_law_loader.rb:135
   - VERTICAL_BREATH MASTER/lib/agent/bare_law_loader.rb:172
-  - VERTICAL_BREATH MASTER/lib/agent/bare_scan.rb:113
-  - VERTICAL_BREATH MASTER/lib/agent/bare_scan.rb:77
+  - VERTICAL_BREATH MASTER/lib/agent/bare_law_loader.rb:189
+  - VERTICAL_BREATH MASTER/lib/agent/bare_law_loader.rb:296
+  - VERTICAL_BREATH MASTER/lib/agent/bare_scan.rb:114
+  - VERTICAL_BREATH MASTER/lib/agent/bare_scan.rb:78
   - VERTICAL_BREATH MASTER/lib/agent/court.rb:107
   - VERTICAL_BREATH MASTER/lib/agent/court.rb:32
   - VERTICAL_BREATH MASTER/lib/agent/court.rb:58
   - VERTICAL_BREATH MASTER/lib/agent/coverage_map.rb:85
-  - VERTICAL_BREATH MASTER/lib/agent/export_kit.rb:128
+  - VERTICAL_BREATH MASTER/lib/agent/export_kit.rb:134
   - VERTICAL_BREATH MASTER/lib/agent/export_kit.rb:54
   - VERTICAL_BREATH MASTER/lib/agent/falsify.rb:127
-  - VERTICAL_BREATH MASTER/lib/agent/fast_gate.rb:165
+  - VERTICAL_BREATH MASTER/lib/agent/fast_gate.rb:133
   - VERTICAL_BREATH MASTER/lib/agent/fast_gate.rb:19
-  - VERTICAL_BREATH MASTER/lib/agent/fast_gate.rb:82
+  - VERTICAL_BREATH MASTER/lib/agent/fast_gate.rb:83
   - VERTICAL_BREATH MASTER/lib/agent/hooks.rb:21
-  - VERTICAL_BREATH MASTER/lib/agent/law_index.rb:137
-  - VERTICAL_BREATH MASTER/lib/agent/law_index.rb:166
+  - VERTICAL_BREATH MASTER/lib/agent/law_index.rb:159
+  - VERTICAL_BREATH MASTER/lib/agent/law_index.rb:188
   - VERTICAL_BREATH MASTER/lib/agent/orient.rb:64
   - VERTICAL_BREATH MASTER/lib/agent/owns.rb:67
   - VERTICAL_BREATH MASTER/lib/agent/precedent.rb:29
@@ -23658,12 +23660,12 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/agent/receipts.rb:54
   - VERTICAL_BREATH MASTER/lib/agent/receipts.rb:96
   - VERTICAL_BREATH MASTER/lib/agent/reconcile.rb:140
-  - VERTICAL_BREATH MASTER/lib/agent/status_view.rb:216
+  - VERTICAL_BREATH MASTER/lib/agent/status_view.rb:213
   - VERTICAL_BREATH MASTER/lib/agent/status_view.rb:99
   - VERTICAL_BREATH MASTER/lib/agent/taste.rb:29
   - VERTICAL_BREATH MASTER/lib/agent/taste.rb:62
   - VERTICAL_BREATH MASTER/lib/agent/trust.rb:51
-  - VERTICAL_BREATH MASTER/lib/ai/operator_contract.rb:154
+  - VERTICAL_BREATH MASTER/lib/ai/operator_contract.rb:153
   - VERTICAL_BREATH MASTER/lib/ai/orientation.rb:181
   - VERTICAL_BREATH MASTER/lib/ai/orientation.rb:212
   - VERTICAL_BREATH MASTER/lib/ai/orientation.rb:290
@@ -23694,7 +23696,7 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/boot/master_boot.rb:54
   - VERTICAL_BREATH MASTER/lib/boot/master_boot.rb:70
   - VERTICAL_BREATH MASTER/lib/boot/runtime.rb:3
-  - VERTICAL_BREATH MASTER/lib/boot/runtime.rb:58
+  - VERTICAL_BREATH MASTER/lib/boot/runtime.rb:60
   - VERTICAL_BREATH MASTER/lib/builder.rb:111
   - VERTICAL_BREATH MASTER/lib/builder.rb:161
   - VERTICAL_BREATH MASTER/lib/builder.rb:20
@@ -23742,19 +23744,18 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/cli/command_registry/model.rb:205
   - VERTICAL_BREATH MASTER/lib/cli/command_registry/model.rb:223
   - VERTICAL_BREATH MASTER/lib/cli/command_registry/model.rb:79
-  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:1108
-  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:1167
-  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:1211
+  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:1105
+  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:1164
+  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:1208
   - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:138
   - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:182
-  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:295
   - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:3
-  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:318
-  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:359
+  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:315
+  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:356
   - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:47
-  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:501
-  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:600
-  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:883
+  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:498
+  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:597
+  - VERTICAL_BREATH MASTER/lib/cli/command_registry/review.rb:880
   - VERTICAL_BREATH MASTER/lib/cli/command_registry/status.rb:72
   - VERTICAL_BREATH MASTER/lib/cli/context_window.rb:113
   - VERTICAL_BREATH MASTER/lib/cli/context_window.rb:149
@@ -23925,9 +23926,9 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/cli/stages/infer.rb:256
   - VERTICAL_BREATH MASTER/lib/cli/stages/infer.rb:281
   - VERTICAL_BREATH MASTER/lib/cli/stages/route.rb:120
-  - VERTICAL_BREATH MASTER/lib/cli/turn_router.rb:227
+  - VERTICAL_BREATH MASTER/lib/cli/turn_router.rb:231
   - VERTICAL_BREATH MASTER/lib/cli/turn_router.rb:31
-  - VERTICAL_BREATH MASTER/lib/cli/turn_router.rb:463
+  - VERTICAL_BREATH MASTER/lib/cli/turn_router.rb:471
   - VERTICAL_BREATH MASTER/lib/cli/turn_router.rb:69
   - VERTICAL_BREATH MASTER/lib/cognition/benchmark.rb:42
   - VERTICAL_BREATH MASTER/lib/cognition/benchmark.rb:67
@@ -24017,7 +24018,7 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/device/agent.rb:127
   - VERTICAL_BREATH MASTER/lib/device/agent.rb:78
   - VERTICAL_BREATH MASTER/lib/device/agent.rb:90
-  - VERTICAL_BREATH MASTER/lib/device/onboarding.rb:120
+  - VERTICAL_BREATH MASTER/lib/device/onboarding.rb:126
   - VERTICAL_BREATH MASTER/lib/device/owner_preferences.rb:119
   - VERTICAL_BREATH MASTER/lib/device/owner_preferences.rb:145
   - VERTICAL_BREATH MASTER/lib/device/owner_preferences.rb:181
@@ -24147,7 +24148,6 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/fix/fix_loop/completion.rb:315
   - VERTICAL_BREATH MASTER/lib/fix/fix_loop/completion.rb:41
   - VERTICAL_BREATH MASTER/lib/fix/fix_loop/completion.rb:83
-  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/convergence_config.rb:3
   - VERTICAL_BREATH MASTER/lib/fix/fix_loop/council_round.rb:104
   - VERTICAL_BREATH MASTER/lib/fix/fix_loop/council_round.rb:131
   - VERTICAL_BREATH MASTER/lib/fix/fix_loop/council_round.rb:195
@@ -24177,15 +24177,15 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner.rb:635
   - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner.rb:700
   - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner.rb:87
-  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1137
-  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1164
-  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1197
-  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1251
-  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1264
+  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1142
+  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1169
+  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1202
+  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1256
+  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1269
   - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:127
-  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1279
-  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1361
-  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1393
+  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1284
+  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1366
+  - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1398
   - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:176
   - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:241
   - VERTICAL_BREATH MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:265
@@ -24259,14 +24259,14 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/fix/kernel.rb:285
   - VERTICAL_BREATH MASTER/lib/fix/kernel.rb:3
   - VERTICAL_BREATH MASTER/lib/fix/kernel.rb:337
-  - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:149
   - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:15
-  - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:277
-  - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:354
-  - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:373
-  - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:418
-  - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:529
-  - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:548
+  - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:150
+  - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:278
+  - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:355
+  - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:374
+  - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:419
+  - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:530
+  - VERTICAL_BREATH MASTER/lib/fix/kernel/convergence_adapter.rb:549
   - VERTICAL_BREATH MASTER/lib/fix/kernel/lifecycle.rb:193
   - VERTICAL_BREATH MASTER/lib/fix/kernel/lifecycle.rb:242
   - VERTICAL_BREATH MASTER/lib/fix/kernel/lifecycle.rb:80
@@ -24397,21 +24397,21 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/fix/propose_tree.rb:104
   - VERTICAL_BREATH MASTER/lib/fix/propose_tree.rb:160
   - VERTICAL_BREATH MASTER/lib/fix/propose_tree.rb:58
-  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:105
-  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:153
-  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:201
-  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:212
+  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:106
+  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:154
+  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:202
+  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:213
   - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:3
-  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:30
-  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:310
-  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:321
-  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:374
-  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:406
-  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:445
-  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:501
-  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:543
-  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:633
-  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:86
+  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:31
+  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:311
+  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:322
+  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:375
+  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:407
+  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:446
+  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:502
+  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:544
+  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:634
+  - VERTICAL_BREATH MASTER/lib/fix/protocol.rb:87
   - VERTICAL_BREATH MASTER/lib/fix/protocol_detector_matrix.rb:21
   - VERTICAL_BREATH MASTER/lib/fix/reachability.rb:186
   - VERTICAL_BREATH MASTER/lib/fix/reflection.rb:102
@@ -24439,8 +24439,7 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/fix/research_pass.rb:54
   - VERTICAL_BREATH MASTER/lib/fix/resource_budget.rb:141
   - VERTICAL_BREATH MASTER/lib/fix/resource_budget.rb:223
-  - VERTICAL_BREATH MASTER/lib/fix/resource_budget.rb:265
-  - VERTICAL_BREATH MASTER/lib/fix/resource_budget.rb:292
+  - VERTICAL_BREATH MASTER/lib/fix/resource_budget.rb:297
   - VERTICAL_BREATH MASTER/lib/fix/resource_budget.rb:31
   - VERTICAL_BREATH MASTER/lib/fix/resource_budget.rb:48
   - VERTICAL_BREATH MASTER/lib/fix/resource_budget.rb:7
@@ -24547,13 +24546,13 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:610
   - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:638
   - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:660
-  - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:682
-  - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:729
-  - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:764
+  - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:685
+  - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:732
+  - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:767
   - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:77
-  - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:806
-  - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:847
-  - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:893
+  - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:809
+  - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:850
+  - VERTICAL_BREATH MASTER/lib/fix/transaction.rb:896
   - VERTICAL_BREATH MASTER/lib/fix/transaction/recovery.rb:3
   - VERTICAL_BREATH MASTER/lib/fix/transformation_plan.rb:193
   - VERTICAL_BREATH MASTER/lib/fix/transformation_plan.rb:219
@@ -24585,6 +24584,7 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/fix/visual_cross_page_overlay.rb:7
   - VERTICAL_BREATH MASTER/lib/fix/visual_cross_page_overlay.rb:93
   - VERTICAL_BREATH MASTER/lib/fix/visual_custody_blocking.rb:51
+  - VERTICAL_BREATH MASTER/lib/fix/visual_ghost_pages.rb:5
   - VERTICAL_BREATH MASTER/lib/fix/visual_ghost_stack.rb:40
   - VERTICAL_BREATH MASTER/lib/fix/visual_ghost_stack.rb:9
   - VERTICAL_BREATH MASTER/lib/fix/visual_lane_world.rb:3
@@ -24624,10 +24624,10 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/ground/agent_brief.rb:32
   - VERTICAL_BREATH MASTER/lib/ground/agent_brief.rb:45
   - VERTICAL_BREATH MASTER/lib/ground/agent_brief.rb:69
-  - VERTICAL_BREATH MASTER/lib/ground/assistant_tasks.rb:125
+  - VERTICAL_BREATH MASTER/lib/ground/assistant_tasks.rb:132
   - VERTICAL_BREATH MASTER/lib/ground/assistant_tasks.rb:18
-  - VERTICAL_BREATH MASTER/lib/ground/assistant_tasks.rb:198
-  - VERTICAL_BREATH MASTER/lib/ground/assistant_tasks.rb:217
+  - VERTICAL_BREATH MASTER/lib/ground/assistant_tasks.rb:205
+  - VERTICAL_BREATH MASTER/lib/ground/assistant_tasks.rb:224
   - VERTICAL_BREATH MASTER/lib/ground/assistant_tasks.rb:54
   - VERTICAL_BREATH MASTER/lib/ground/assistant_tasks.rb:81
   - VERTICAL_BREATH MASTER/lib/ground/assistant_tasks.rb:99
@@ -24938,18 +24938,19 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/operator/check_brief.rb:157
   - VERTICAL_BREATH MASTER/lib/operator/check_brief.rb:8
   - VERTICAL_BREATH MASTER/lib/operator/check_brief.rb:98
-  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:1006
-  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:1155
-  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:1186
+  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:1000
+  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:1030
+  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:1179
+  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:1210
   - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:24
   - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:245
   - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:258
-  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:445
+  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:277
+  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:465
   - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:5
-  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:836
-  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:857
-  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:908
-  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:976
+  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:860
+  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:881
+  - VERTICAL_BREATH MASTER/lib/operator/check_chain.rb:932
   - VERTICAL_BREATH MASTER/lib/operator/check_heartbeat.rb:32
   - VERTICAL_BREATH MASTER/lib/operator/check_ladder.rb:33
   - VERTICAL_BREATH MASTER/lib/operator/check_runner.rb:103
@@ -24998,12 +24999,12 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/operator/polish_apply.rb:51
   - VERTICAL_BREATH MASTER/lib/operator/polish_apply.rb:75
   - VERTICAL_BREATH MASTER/lib/operator/polish_apply.rb:87
-  - VERTICAL_BREATH MASTER/lib/operator/polish_lens.rb:230
-  - VERTICAL_BREATH MASTER/lib/operator/polish_lens.rb:85
-  - VERTICAL_BREATH MASTER/lib/operator/ratchets.rb:519
-  - VERTICAL_BREATH MASTER/lib/operator/ratchets.rb:545
-  - VERTICAL_BREATH MASTER/lib/operator/ratchets.rb:677
-  - VERTICAL_BREATH MASTER/lib/operator/ratchets.rb:757
+  - VERTICAL_BREATH MASTER/lib/operator/polish_lens.rb:231
+  - VERTICAL_BREATH MASTER/lib/operator/polish_lens.rb:86
+  - VERTICAL_BREATH MASTER/lib/operator/ratchets.rb:521
+  - VERTICAL_BREATH MASTER/lib/operator/ratchets.rb:547
+  - VERTICAL_BREATH MASTER/lib/operator/ratchets.rb:679
+  - VERTICAL_BREATH MASTER/lib/operator/ratchets.rb:759
   - VERTICAL_BREATH MASTER/lib/operator/readers.rb:123
   - VERTICAL_BREATH MASTER/lib/operator/services.rb:41
   - VERTICAL_BREATH MASTER/lib/operator/services.rb:67
@@ -25139,7 +25140,7 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/review/council/quality_framework.rb:173
   - VERTICAL_BREATH MASTER/lib/review/council/quality_framework.rb:5
   - VERTICAL_BREATH MASTER/lib/review/council/tribunal.rb:7
-  - VERTICAL_BREATH MASTER/lib/review/council/voice_profile.rb:109
+  - VERTICAL_BREATH MASTER/lib/review/council/voice_profile.rb:114
   - VERTICAL_BREATH MASTER/lib/review/council/voice_profile.rb:49
   - VERTICAL_BREATH MASTER/lib/review/council/voice_profile.rb:5
   - VERTICAL_BREATH MASTER/lib/review/embeddings.rb:31
@@ -25374,7 +25375,7 @@ finding_members:
   - VERTICAL_BREATH MASTER/lib/voice/transcendent.rb:10
   - VERTICAL_BREATH MASTER/lib/voice/transcendent.rb:172
   - VERTICAL_BREATH MASTER/lib/voice/transcendent.rb:190
-  - VERTICAL_BREATH MASTER/lib/voice/transcendent.rb:207
+  - VERTICAL_BREATH MASTER/lib/voice/transcendent.rb:209
   - VERTICAL_BREATH MASTER/lib/voice/transcendent.rb:91
   - VERTICAL_BREATH MASTER/lib/voice/tts_supervisor.rb:448
   - VERTICAL_BREATH MASTER/lib/voice/vad.rb:138
@@ -25391,11 +25392,10 @@ finding_members:
   - VERTICAL_BREATH MASTER/tools/approve_visual_baselines.rb:54
   - VERTICAL_BREATH MASTER/tools/artwork.rb:167
   - VERTICAL_BREATH MASTER/tools/audit/data_reach.rb:181
-  - VERTICAL_BREATH MASTER/tools/audit/data_reach.rb:230
+  - VERTICAL_BREATH MASTER/tools/audit/data_reach.rb:236
   - VERTICAL_BREATH MASTER/tools/audit/design_baseline.rb:36
   - VERTICAL_BREATH MASTER/tools/audit/design_baseline.rb:83
   - VERTICAL_BREATH MASTER/tools/audit/dup_census.rb:139
-  - VERTICAL_BREATH MASTER/tools/audit/law_hygiene.rb:197
   - VERTICAL_BREATH MASTER/tools/boot_smoke.rb:28
   - VERTICAL_BREATH MASTER/tools/check.rb:134
   - VERTICAL_BREATH MASTER/tools/chrome_install.rb:154
@@ -25488,7 +25488,7 @@ finding_members:
   - VERTICAL_BREATH MASTER/tools/refinements.rb:110
   - VERTICAL_BREATH MASTER/tools/refinements.rb:138
   - VERTICAL_BREATH MASTER/tools/refinements.rb:40
-  - VERTICAL_BREATH MASTER/tools/rename.rb:91
+  - VERTICAL_BREATH MASTER/tools/rename.rb:95
   - VERTICAL_BREATH MASTER/tools/repo/runs.rb:155
   - VERTICAL_BREATH MASTER/tools/repo/runs.rb:62
   - VERTICAL_BREATH MASTER/tools/research/cognition_benchmark.rb:8
@@ -25518,7 +25518,7 @@ finding_members:
   - VERTICAL_BREATH MASTER/tools/snapshot_extract.rb:27
   - VERTICAL_BREATH MASTER/tools/snapshot_extract.rb:59
   - VERTICAL_BREATH MASTER/tools/stale_exemptions.rb:119
-  - VERTICAL_BREATH MASTER/tools/sweep.rb:197
+  - VERTICAL_BREATH MASTER/tools/sweep.rb:198
   - VERTICAL_BREATH MASTER/tools/test/test_coverage_reconciliation.rb:25
   - VERTICAL_BREATH MASTER/tools/token_guard.rb:36
   - VERTICAL_BREATH MASTER/tools/typography_lint.rb:9
@@ -26400,27 +26400,31 @@ finding_members:
   - reek MASTER/law/structural.rb:210
   - reek MASTER/law/structural.rb:215
   - reek MASTER/law/structural.rb:221
-  - reek MASTER/law/structural.rb:532
-  - reek MASTER/law/structural.rb:589
-  - reek MASTER/law/structural.rb:629
-  - reek MASTER/law/structural.rb:635
-  - reek MASTER/law/structural.rb:665
-  - reek MASTER/law/structural.rb:719
-  - reek MASTER/law/structural.rb:847
+  - reek MASTER/law/structural.rb:533
+  - reek MASTER/law/structural.rb:590
+  - reek MASTER/law/structural.rb:630
+  - reek MASTER/law/structural.rb:636
+  - reek MASTER/law/structural.rb:666
+  - reek MASTER/law/structural.rb:720
+  - reek MASTER/law/structural.rb:848
   - reek MASTER/law/structural_questions.rb:106
   - reek MASTER/law/structural_questions.rb:79
   - reek MASTER/law/typesetting.rb:15
   - reek MASTER/law/universal.rb:1942
   - reek MASTER/lib/agent/bare_law_loader.rb:101
-  - reek MASTER/lib/agent/bare_law_loader.rb:108
-  - reek MASTER/lib/agent/bare_law_loader.rb:47
+  - reek MASTER/lib/agent/bare_law_loader.rb:107
+  - reek MASTER/lib/agent/bare_law_loader.rb:115
+  - reek MASTER/lib/agent/bare_law_loader.rb:48
   - reek MASTER/lib/agent/coverage_map.rb:73
   - reek MASTER/lib/agent/coverage_map.rb:81
   - reek MASTER/lib/agent/coverage_map.rb:89
   - reek MASTER/lib/agent/coverage_map.rb:95
-  - reek MASTER/lib/agent/fast_gate.rb:113
   - reek MASTER/lib/agent/kinds_registry.rb:85
   - reek MASTER/lib/agent/kinds_registry.rb:87
+  - reek MASTER/lib/agent/law_index.rb:50
+  - reek MASTER/lib/agent/law_index.rb:50
+  - reek MASTER/lib/agent/law_index.rb:51
+  - reek MASTER/lib/agent/law_index.rb:52
   - reek MASTER/lib/agent/receipts.rb:100
   - reek MASTER/lib/agent/receipts.rb:101
   - reek MASTER/lib/agent/receipts.rb:101
@@ -26472,7 +26476,7 @@ finding_members:
   - reek MASTER/lib/boot/master_boot.rb:77
   - reek MASTER/lib/boot/master_boot.rb:81
   - reek MASTER/lib/boot/master_boot.rb:84
-  - reek MASTER/lib/boot/runtime.rb:339
+  - reek MASTER/lib/boot/runtime.rb:341
   - reek MASTER/lib/builder.rb:142
   - reek MASTER/lib/builder.rb:244
   - reek MASTER/lib/builder.rb:250
@@ -26530,12 +26534,12 @@ finding_members:
   - reek MASTER/lib/cli/command_registry/observe.rb:154
   - reek MASTER/lib/cli/command_registry/observe.rb:96
   - reek MASTER/lib/cli/command_registry/review.rb:21
-  - reek MASTER/lib/cli/command_registry/review.rb:307
-  - reek MASTER/lib/cli/command_registry/review.rb:756
-  - reek MASTER/lib/cli/command_registry/review.rb:762
-  - reek MASTER/lib/cli/command_registry/review.rb:766
-  - reek MASTER/lib/cli/command_registry/review.rb:770
-  - reek MASTER/lib/cli/command_registry/review.rb:998
+  - reek MASTER/lib/cli/command_registry/review.rb:304
+  - reek MASTER/lib/cli/command_registry/review.rb:753
+  - reek MASTER/lib/cli/command_registry/review.rb:759
+  - reek MASTER/lib/cli/command_registry/review.rb:763
+  - reek MASTER/lib/cli/command_registry/review.rb:767
+  - reek MASTER/lib/cli/command_registry/review.rb:995
   - reek MASTER/lib/cli/command_registry/status.rb:122
   - reek MASTER/lib/cli/command_registry/status.rb:122
   - reek MASTER/lib/cli/command_registry/status.rb:146
@@ -26955,15 +26959,15 @@ finding_members:
   - reek MASTER/lib/cli/turn_router.rb:12
   - reek MASTER/lib/cli/turn_router.rb:217
   - reek MASTER/lib/cli/turn_router.rb:24
-  - reek MASTER/lib/cli/turn_router.rb:280
-  - reek MASTER/lib/cli/turn_router.rb:335
-  - reek MASTER/lib/cli/turn_router.rb:335
-  - reek MASTER/lib/cli/turn_router.rb:338
-  - reek MASTER/lib/cli/turn_router.rb:338
-  - reek MASTER/lib/cli/turn_router.rb:403
+  - reek MASTER/lib/cli/turn_router.rb:284
+  - reek MASTER/lib/cli/turn_router.rb:339
+  - reek MASTER/lib/cli/turn_router.rb:339
+  - reek MASTER/lib/cli/turn_router.rb:342
+  - reek MASTER/lib/cli/turn_router.rb:342
+  - reek MASTER/lib/cli/turn_router.rb:411
   - reek MASTER/lib/cli/turn_router.rb:43
-  - reek MASTER/lib/cli/turn_router.rb:527
   - reek MASTER/lib/cli/turn_router.rb:53
+  - reek MASTER/lib/cli/turn_router.rb:535
   - reek MASTER/lib/cli/turn_router.rb:67
   - reek MASTER/lib/cli/turn_router.rb:83
   - reek MASTER/lib/cli/turn_router.rb:83
@@ -27126,10 +27130,10 @@ finding_members:
   - reek MASTER/lib/device.rb:191
   - reek MASTER/lib/device.rb:193
   - reek MASTER/lib/device/agent.rb:63
-  - reek MASTER/lib/device/onboarding.rb:104
-  - reek MASTER/lib/device/onboarding.rb:145
-  - reek MASTER/lib/device/onboarding.rb:200
-  - reek MASTER/lib/device/onboarding.rb:89
+  - reek MASTER/lib/device/onboarding.rb:110
+  - reek MASTER/lib/device/onboarding.rb:151
+  - reek MASTER/lib/device/onboarding.rb:206
+  - reek MASTER/lib/device/onboarding.rb:95
   - reek MASTER/lib/device/owner_preferences.rb:182
   - reek MASTER/lib/device/owner_preferences.rb:195
   - reek MASTER/lib/device/owner_preferences.rb:197
@@ -27144,10 +27148,10 @@ finding_members:
   - reek MASTER/lib/device/owner_preferences.rb:224
   - reek MASTER/lib/device/owner_preferences.rb:227
   - reek MASTER/lib/device/owner_preferences.rb:353
-  - reek MASTER/lib/device/wake_word.rb:106
-  - reek MASTER/lib/device/wake_word.rb:109
-  - reek MASTER/lib/device/wake_word.rb:111
-  - reek MASTER/lib/device/wake_word.rb:113
+  - reek MASTER/lib/device/wake_word.rb:112
+  - reek MASTER/lib/device/wake_word.rb:115
+  - reek MASTER/lib/device/wake_word.rb:117
+  - reek MASTER/lib/device/wake_word.rb:119
   - reek MASTER/lib/execution.rb:14
   - reek MASTER/lib/execution.rb:140
   - reek MASTER/lib/execution.rb:146
@@ -27456,10 +27460,6 @@ finding_members:
   - reek MASTER/lib/fix/fix_loop/council_round.rb:429
   - reek MASTER/lib/fix/fix_loop/council_round.rb:435
   - reek MASTER/lib/fix/fix_loop/council_round.rb:435
-  - reek MASTER/lib/fix/fix_loop/file_collector.rb:220
-  - reek MASTER/lib/fix/fix_loop/file_collector.rb:63
-  - reek MASTER/lib/fix/fix_loop/file_collector.rb:80
-  - reek MASTER/lib/fix/fix_loop/file_collector.rb:85
   - reek MASTER/lib/fix/fix_loop/lifecycle.rb:131
   - reek MASTER/lib/fix/fix_loop/lifecycle.rb:151
   - reek MASTER/lib/fix/fix_loop/lifecycle.rb:152
@@ -27482,9 +27482,6 @@ finding_members:
   - reek MASTER/lib/fix/fix_loop/lifecycle.rb:70
   - reek MASTER/lib/fix/fix_loop/lifecycle.rb:77
   - reek MASTER/lib/fix/fix_loop/lifecycle.rb:91
-  - reek MASTER/lib/fix/fix_loop/llm_router.rb:24
-  - reek MASTER/lib/fix/fix_loop/llm_router.rb:35
-  - reek MASTER/lib/fix/fix_loop/llm_router.rb:37
   - reek MASTER/lib/fix/fix_loop/order.rb:106
   - reek MASTER/lib/fix/fix_loop/order.rb:117
   - reek MASTER/lib/fix/fix_loop/order.rb:121
@@ -27547,10 +27544,10 @@ finding_members:
   - reek MASTER/lib/fix/fix_loop/pass_runner.rb:636
   - reek MASTER/lib/fix/fix_loop/pass_runner.rb:639
   - reek MASTER/lib/fix/fix_loop/pass_runner.rb:771
-  - reek MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1084
-  - reek MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1223
-  - reek MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1225
-  - reek MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1415
+  - reek MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1089
+  - reek MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1228
+  - reek MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1230
+  - reek MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1420
   - reek MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:172
   - reek MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:208
   - reek MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:268
@@ -27646,54 +27643,54 @@ finding_members:
   - reek MASTER/lib/fix/kernel.rb:190
   - reek MASTER/lib/fix/kernel.rb:26
   - reek MASTER/lib/fix/kernel.rb:96
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:235
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:256
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:267
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:269
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:273
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:291
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:294
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:301
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:324
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:356
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:404
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:412
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:412
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:416
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:416
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:421
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:421
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:425
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:425
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:429
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:429
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:432
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:432
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:445
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:236
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:257
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:268
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:270
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:274
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:292
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:295
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:302
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:325
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:357
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:405
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:413
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:413
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:417
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:417
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:422
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:422
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:426
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:426
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:430
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:430
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:433
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:433
   - reek MASTER/lib/fix/kernel/convergence_adapter.rb:446
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:454
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:454
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:457
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:457
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:469
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:469
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:557
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:557
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:447
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:455
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:455
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:458
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:458
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:470
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:470
   - reek MASTER/lib/fix/kernel/convergence_adapter.rb:558
   - reek MASTER/lib/fix/kernel/convergence_adapter.rb:558
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:566
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:566
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:574
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:574
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:655
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:659
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:66
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:559
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:559
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:567
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:567
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:575
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:575
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:64
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:656
   - reek MASTER/lib/fix/kernel/convergence_adapter.rb:660
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:701
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:716
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:718
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:661
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:702
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:717
   - reek MASTER/lib/fix/kernel/convergence_adapter.rb:719
-  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:730
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:720
+  - reek MASTER/lib/fix/kernel/convergence_adapter.rb:731
   - reek MASTER/lib/fix/kernel/lifecycle.rb:113
   - reek MASTER/lib/fix/kernel/lifecycle.rb:132
   - reek MASTER/lib/fix/kernel/lifecycle.rb:160
@@ -27933,17 +27930,17 @@ finding_members:
   - reek MASTER/lib/fix/propose_tree.rb:165
   - reek MASTER/lib/fix/propose_tree.rb:28
   - reek MASTER/lib/fix/propose_tree.rb:90
-  - reek MASTER/lib/fix/protocol.rb:388
   - reek MASTER/lib/fix/protocol.rb:389
   - reek MASTER/lib/fix/protocol.rb:390
-  - reek MASTER/lib/fix/protocol.rb:401
-  - reek MASTER/lib/fix/protocol.rb:410
-  - reek MASTER/lib/fix/protocol.rb:446
-  - reek MASTER/lib/fix/protocol.rb:469
-  - reek MASTER/lib/fix/protocol.rb:474
-  - reek MASTER/lib/fix/protocol.rb:486
+  - reek MASTER/lib/fix/protocol.rb:391
+  - reek MASTER/lib/fix/protocol.rb:402
+  - reek MASTER/lib/fix/protocol.rb:411
+  - reek MASTER/lib/fix/protocol.rb:447
+  - reek MASTER/lib/fix/protocol.rb:470
+  - reek MASTER/lib/fix/protocol.rb:475
   - reek MASTER/lib/fix/protocol.rb:487
   - reek MASTER/lib/fix/protocol.rb:488
+  - reek MASTER/lib/fix/protocol.rb:489
   - reek MASTER/lib/fix/protocol_detector_matrix.rb:25
   - reek MASTER/lib/fix/protocol_detector_matrix.rb:26
   - reek MASTER/lib/fix/protocol_detector_matrix.rb:27
@@ -28032,10 +28029,10 @@ finding_members:
   - reek MASTER/lib/fix/research_pass.rb:99
   - reek MASTER/lib/fix/resource_budget.rb:208
   - reek MASTER/lib/fix/resource_budget.rb:219
-  - reek MASTER/lib/fix/resource_budget.rb:270
-  - reek MASTER/lib/fix/resource_budget.rb:332
-  - reek MASTER/lib/fix/resource_budget.rb:351
-  - reek MASTER/lib/fix/resource_budget.rb:372
+  - reek MASTER/lib/fix/resource_budget.rb:292
+  - reek MASTER/lib/fix/resource_budget.rb:337
+  - reek MASTER/lib/fix/resource_budget.rb:356
+  - reek MASTER/lib/fix/resource_budget.rb:377
   - reek MASTER/lib/fix/restructure.rb:102
   - reek MASTER/lib/fix/restructure.rb:144
   - reek MASTER/lib/fix/restructure.rb:205
@@ -28289,7 +28286,7 @@ finding_members:
   - reek MASTER/lib/fix/transaction.rb:486
   - reek MASTER/lib/fix/transaction.rb:633
   - reek MASTER/lib/fix/transaction.rb:658
-  - reek MASTER/lib/fix/transaction.rb:680
+  - reek MASTER/lib/fix/transaction.rb:683
   - reek MASTER/lib/fix/transcript.rb:69
   - reek MASTER/lib/fix/transformation_plan.rb:170
   - reek MASTER/lib/fix/transformation_plan.rb:174
@@ -28787,35 +28784,47 @@ finding_members:
   - reek MASTER/lib/operator/canary.rb:223
   - reek MASTER/lib/operator/canary.rb:91
   - reek MASTER/lib/operator/check_brief.rb:314
-  - reek MASTER/lib/operator/check_chain.rb:1234
-  - reek MASTER/lib/operator/check_chain.rb:1237
-  - reek MASTER/lib/operator/check_chain.rb:1244
-  - reek MASTER/lib/operator/check_chain.rb:1245
-  - reek MASTER/lib/operator/check_chain.rb:381
-  - reek MASTER/lib/operator/check_chain.rb:388
-  - reek MASTER/lib/operator/check_chain.rb:392
-  - reek MASTER/lib/operator/check_chain.rb:410
+  - reek MASTER/lib/operator/check_chain.rb:1258
+  - reek MASTER/lib/operator/check_chain.rb:1261
+  - reek MASTER/lib/operator/check_chain.rb:1268
+  - reek MASTER/lib/operator/check_chain.rb:1269
+  - reek MASTER/lib/operator/check_chain.rb:394
+  - reek MASTER/lib/operator/check_chain.rb:401
+  - reek MASTER/lib/operator/check_chain.rb:405
+  - reek MASTER/lib/operator/check_chain.rb:415
+  - reek MASTER/lib/operator/check_chain.rb:415
+  - reek MASTER/lib/operator/check_chain.rb:430
   - reek MASTER/lib/operator/check_chain.rb:47
-  - reek MASTER/lib/operator/check_chain.rb:690
-  - reek MASTER/lib/operator/check_chain.rb:857
-  - reek MASTER/lib/operator/check_chain.rb:857
-  - reek MASTER/lib/operator/check_chain.rb:857
-  - reek MASTER/lib/operator/check_chain.rb:858
-  - reek MASTER/lib/operator/check_chain.rb:858
-  - reek MASTER/lib/operator/check_chain.rb:858
-  - reek MASTER/lib/operator/check_chain.rb:859
-  - reek MASTER/lib/operator/check_chain.rb:859
-  - reek MASTER/lib/operator/check_chain.rb:859
-  - reek MASTER/lib/operator/check_chain.rb:860
-  - reek MASTER/lib/operator/check_chain.rb:860
-  - reek MASTER/lib/operator/check_chain.rb:860
-  - reek MASTER/lib/operator/check_chain.rb:861
-  - reek MASTER/lib/operator/check_chain.rb:861
-  - reek MASTER/lib/operator/check_chain.rb:862
-  - reek MASTER/lib/operator/check_chain.rb:862
-  - reek MASTER/lib/operator/check_chain.rb:862
-  - reek MASTER/lib/operator/check_chain.rb:863
-  - reek MASTER/lib/operator/check_chain.rb:863
+  - reek MASTER/lib/operator/check_chain.rb:710
+  - reek MASTER/lib/operator/check_chain.rb:881
+  - reek MASTER/lib/operator/check_chain.rb:881
+  - reek MASTER/lib/operator/check_chain.rb:881
+  - reek MASTER/lib/operator/check_chain.rb:882
+  - reek MASTER/lib/operator/check_chain.rb:882
+  - reek MASTER/lib/operator/check_chain.rb:882
+  - reek MASTER/lib/operator/check_chain.rb:883
+  - reek MASTER/lib/operator/check_chain.rb:883
+  - reek MASTER/lib/operator/check_chain.rb:883
+  - reek MASTER/lib/operator/check_chain.rb:884
+  - reek MASTER/lib/operator/check_chain.rb:884
+  - reek MASTER/lib/operator/check_chain.rb:884
+  - reek MASTER/lib/operator/check_chain.rb:885
+  - reek MASTER/lib/operator/check_chain.rb:885
+  - reek MASTER/lib/operator/check_chain.rb:886
+  - reek MASTER/lib/operator/check_chain.rb:886
+  - reek MASTER/lib/operator/check_chain.rb:886
+  - reek MASTER/lib/operator/check_chain.rb:887
+  - reek MASTER/lib/operator/check_chain.rb:887
+  - reek MASTER/lib/operator/check_regression.rb:47
+  - reek MASTER/lib/operator/check_regression.rb:49
+  - reek MASTER/lib/operator/check_regression.rb:50
+  - reek MASTER/lib/operator/check_regression.rb:52
+  - reek MASTER/lib/operator/check_regression.rb:77
+  - reek MASTER/lib/operator/check_regression.rb:78
+  - reek MASTER/lib/operator/check_regression.rb:79
+  - reek MASTER/lib/operator/check_regression.rb:81
+  - reek MASTER/lib/operator/check_regression.rb:82
+  - reek MASTER/lib/operator/check_regression.rb:84
   - reek MASTER/lib/operator/check_runner.rb:103
   - reek MASTER/lib/operator/check_runner.rb:105
   - reek MASTER/lib/operator/check_runner.rb:114
@@ -28938,7 +28947,7 @@ finding_members:
   - reek MASTER/lib/operator/polish_apply.rb:89
   - reek MASTER/lib/operator/polish_apply.rb:92
   - reek MASTER/lib/operator/polish_apply.rb:99
-  - reek MASTER/lib/operator/polish_lens.rb:236
+  - reek MASTER/lib/operator/polish_lens.rb:237
   - reek MASTER/lib/operator/ratchet_cache.rb:47
   - reek MASTER/lib/operator/ratchet_cache.rb:60
   - reek MASTER/lib/operator/ratchet_cache.rb:64
@@ -28952,12 +28961,12 @@ finding_members:
   - reek MASTER/lib/operator/ratchets.rb:232
   - reek MASTER/lib/operator/ratchets.rb:241
   - reek MASTER/lib/operator/ratchets.rb:241
-  - reek MASTER/lib/operator/ratchets.rb:570
   - reek MASTER/lib/operator/ratchets.rb:572
-  - reek MASTER/lib/operator/ratchets.rb:807
-  - reek MASTER/lib/operator/ratchets.rb:809
+  - reek MASTER/lib/operator/ratchets.rb:574
+  - reek MASTER/lib/operator/ratchets.rb:811
   - reek MASTER/lib/operator/ratchets.rb:813
-  - reek MASTER/lib/operator/ratchets.rb:814
+  - reek MASTER/lib/operator/ratchets.rb:817
+  - reek MASTER/lib/operator/ratchets.rb:818
   - reek MASTER/lib/operator/self_findings.rb:179
   - reek MASTER/lib/operator/self_findings.rb:245
   - reek MASTER/lib/operator/self_findings.rb:247
@@ -28999,8 +29008,8 @@ finding_members:
   - reek MASTER/lib/operator/snapshot_verify.rb:61
   - reek MASTER/lib/operator/snapshot_verify.rb:68
   - reek MASTER/lib/operator/snapshot_verify.rb:68
-  - reek MASTER/lib/operator/sprawl_census.rb:124
-  - reek MASTER/lib/operator/sprawl_census.rb:250
+  - reek MASTER/lib/operator/sprawl_census.rb:126
+  - reek MASTER/lib/operator/sprawl_census.rb:255
   - reek MASTER/lib/operator/stall_watch.rb:55
   - reek MASTER/lib/operator/status_report.rb:120
   - reek MASTER/lib/operator/visual_review.rb:114
@@ -29234,7 +29243,7 @@ finding_members:
   - reek MASTER/lib/review/council/inter_model_contract.rb:320
   - reek MASTER/lib/review/council/inter_model_contract.rb:321
   - reek MASTER/lib/review/council/inter_model_contract.rb:332
-  - reek MASTER/lib/review/council/voice_profile.rb:80
+  - reek MASTER/lib/review/council/voice_profile.rb:85
   - reek MASTER/lib/review/embeddings.rb:56
   - reek MASTER/lib/review/embeddings.rb:56
   - reek MASTER/lib/review/inference/novelty.rb:117
@@ -29629,13 +29638,13 @@ finding_members:
   - reek MASTER/tools/asset_url_lint.rb:79
   - reek MASTER/tools/attestation_audit.rb:64
   - reek MASTER/tools/attestation_audit.rb:82
-  - reek MASTER/tools/audit/data_reach.rb:237
-  - reek MASTER/tools/audit/data_reach.rb:253
-  - reek MASTER/tools/audit/data_reach.rb:254
-  - reek MASTER/tools/audit/data_reach.rb:255
-  - reek MASTER/tools/audit/data_reach.rb:255
-  - reek MASTER/tools/audit/data_reach.rb:255
+  - reek MASTER/tools/audit/data_reach.rb:243
   - reek MASTER/tools/audit/data_reach.rb:259
+  - reek MASTER/tools/audit/data_reach.rb:260
+  - reek MASTER/tools/audit/data_reach.rb:261
+  - reek MASTER/tools/audit/data_reach.rb:261
+  - reek MASTER/tools/audit/data_reach.rb:261
+  - reek MASTER/tools/audit/data_reach.rb:265
   - reek MASTER/tools/audit/design_baseline.rb:51
   - reek MASTER/tools/audit/design_baseline.rb:52
   - reek MASTER/tools/audit/dup_census.rb:141
@@ -29656,7 +29665,6 @@ finding_members:
   - reek MASTER/tools/audit/dup_census.rb:162
   - reek MASTER/tools/audit/dup_census.rb:163
   - reek MASTER/tools/audit/law_hygiene.rb:166
-  - reek MASTER/tools/audit/law_hygiene.rb:194
   - reek MASTER/tools/audit/law_hygiene.rb:78
   - reek MASTER/tools/audit/law_hygiene.rb:78
   - reek MASTER/tools/breakpoint_lint.rb:118
@@ -29850,9 +29858,9 @@ finding_members:
   - reek MASTER/tools/reader_singularity.rb:92
   - reek MASTER/tools/refinements.rb:111
   - reek MASTER/tools/refinements.rb:115
-  - reek MASTER/tools/rename.rb:114
-  - reek MASTER/tools/rename.rb:170
-  - reek MASTER/tools/rename.rb:171
+  - reek MASTER/tools/rename.rb:118
+  - reek MASTER/tools/rename.rb:174
+  - reek MASTER/tools/rename.rb:175
   - reek MASTER/tools/repo/runs.rb:174
   - reek MASTER/tools/repo/runs.rb:181
   - reek MASTER/tools/research/llm_challenges.rb:178
@@ -31068,24 +31076,24 @@ finding_members:
   - rubocop MASTER/law/semantic.rb:503
   - rubocop MASTER/law/semantic.rb:655
   - rubocop MASTER/law/structural.rb:265
-  - rubocop MASTER/law/structural.rb:643
-  - rubocop MASTER/law/structural.rb:643
-  - rubocop MASTER/law/structural.rb:821
-  - rubocop MASTER/law/structural.rb:900
-  - rubocop MASTER/law/structural.rb:939
-  - rubocop MASTER/law/structural.rb:968
+  - rubocop MASTER/law/structural.rb:644
+  - rubocop MASTER/law/structural.rb:644
+  - rubocop MASTER/law/structural.rb:822
+  - rubocop MASTER/law/structural.rb:901
+  - rubocop MASTER/law/structural.rb:940
+  - rubocop MASTER/law/structural.rb:969
   - rubocop MASTER/law/structural_questions.rb:159
   - rubocop MASTER/law/structural_questions.rb:259
   - rubocop MASTER/law/structural_questions.rb:300
   - rubocop MASTER/law/structural_questions.rb:300
   - rubocop MASTER/law/structural_questions.rb:98
   - rubocop MASTER/law/web.rb:89
-  - rubocop MASTER/lib/agent/agent_cli.rb:114
-  - rubocop MASTER/lib/agent/agent_cli.rb:114
-  - rubocop MASTER/lib/agent/agent_cli.rb:152
+  - rubocop MASTER/lib/agent/agent_cli.rb:128
+  - rubocop MASTER/lib/agent/agent_cli.rb:128
+  - rubocop MASTER/lib/agent/agent_cli.rb:166
   - rubocop MASTER/lib/agent/bare_law_loader.rb:165
-  - rubocop MASTER/lib/agent/bare_law_loader.rb:263
-  - rubocop MASTER/lib/agent/bare_law_loader.rb:279
+  - rubocop MASTER/lib/agent/bare_law_loader.rb:273
+  - rubocop MASTER/lib/agent/bare_law_loader.rb:289
   - rubocop MASTER/lib/agent/capability.rb:74
   - rubocop MASTER/lib/agent/court.rb:50
   - rubocop MASTER/lib/agent/court.rb:50
@@ -31096,20 +31104,19 @@ finding_members:
   - rubocop MASTER/lib/agent/coverage_map.rb:99
   - rubocop MASTER/lib/agent/export_kit.rb:26
   - rubocop MASTER/lib/agent/export_kit.rb:54
-  - rubocop MASTER/lib/agent/export_kit.rb:80
+  - rubocop MASTER/lib/agent/export_kit.rb:86
   - rubocop MASTER/lib/agent/falsify.rb:101
   - rubocop MASTER/lib/agent/falsify.rb:127
-  - rubocop MASTER/lib/agent/fast_gate.rb:143
-  - rubocop MASTER/lib/agent/fast_gate.rb:143
+  - rubocop MASTER/lib/agent/fast_gate.rb:111
+  - rubocop MASTER/lib/agent/fast_gate.rb:111
+  - rubocop MASTER/lib/agent/fast_gate.rb:168
   - rubocop MASTER/lib/agent/fast_gate.rb:19
-  - rubocop MASTER/lib/agent/fast_gate.rb:200
-  - rubocop MASTER/lib/agent/fast_gate.rb:68
-  - rubocop MASTER/lib/agent/fast_gate.rb:85
+  - rubocop MASTER/lib/agent/fast_gate.rb:69
   - rubocop MASTER/lib/agent/kinds_registry.rb:60
   - rubocop MASTER/lib/agent/kinds_registry.rb:60
-  - rubocop MASTER/lib/agent/law_index.rb:137
-  - rubocop MASTER/lib/agent/law_index.rb:166
-  - rubocop MASTER/lib/agent/law_index.rb:166
+  - rubocop MASTER/lib/agent/law_index.rb:159
+  - rubocop MASTER/lib/agent/law_index.rb:188
+  - rubocop MASTER/lib/agent/law_index.rb:188
   - rubocop MASTER/lib/agent/openbsd_tier.rb:34
   - rubocop MASTER/lib/agent/orient.rb:50
   - rubocop MASTER/lib/agent/owns.rb:53
@@ -31130,9 +31137,9 @@ finding_members:
   - rubocop MASTER/lib/agent/reconcile.rb:140
   - rubocop MASTER/lib/agent/scars.rb:26
   - rubocop MASTER/lib/agent/status_view.rb:116
-  - rubocop MASTER/lib/agent/status_view.rb:136
-  - rubocop MASTER/lib/agent/status_view.rb:136
-  - rubocop MASTER/lib/agent/status_view.rb:204
+  - rubocop MASTER/lib/agent/status_view.rb:133
+  - rubocop MASTER/lib/agent/status_view.rb:133
+  - rubocop MASTER/lib/agent/status_view.rb:201
   - rubocop MASTER/lib/agent/status_view.rb:35
   - rubocop MASTER/lib/agent/status_view.rb:87
   - rubocop MASTER/lib/agent/sunset.rb:102
@@ -31171,8 +31178,8 @@ finding_members:
   - rubocop MASTER/lib/boot/master_boot.rb:93
   - rubocop MASTER/lib/boot/master_boot.rb:93
   - rubocop MASTER/lib/boot/paths.rb:75
-  - rubocop MASTER/lib/boot/runtime.rb:219
-  - rubocop MASTER/lib/boot/runtime.rb:219
+  - rubocop MASTER/lib/boot/runtime.rb:221
+  - rubocop MASTER/lib/boot/runtime.rb:221
   - rubocop MASTER/lib/builder.rb:114
   - rubocop MASTER/lib/builder.rb:147
   - rubocop MASTER/lib/builder.rb:235
@@ -31240,20 +31247,19 @@ finding_members:
   - rubocop MASTER/lib/cli/command_registry/model.rb:56
   - rubocop MASTER/lib/cli/command_registry/model.rb:79
   - rubocop MASTER/lib/cli/command_registry/observe.rb:112
-  - rubocop MASTER/lib/cli/command_registry/review.rb:1211
-  - rubocop MASTER/lib/cli/command_registry/review.rb:1261
+  - rubocop MASTER/lib/cli/command_registry/review.rb:1208
+  - rubocop MASTER/lib/cli/command_registry/review.rb:1258
   - rubocop MASTER/lib/cli/command_registry/review.rb:261
   - rubocop MASTER/lib/cli/command_registry/review.rb:288
-  - rubocop MASTER/lib/cli/command_registry/review.rb:288
-  - rubocop MASTER/lib/cli/command_registry/review.rb:314
-  - rubocop MASTER/lib/cli/command_registry/review.rb:471
-  - rubocop MASTER/lib/cli/command_registry/review.rb:471
-  - rubocop MASTER/lib/cli/command_registry/review.rb:566
-  - rubocop MASTER/lib/cli/command_registry/review.rb:720
-  - rubocop MASTER/lib/cli/command_registry/review.rb:720
-  - rubocop MASTER/lib/cli/command_registry/review.rb:754
-  - rubocop MASTER/lib/cli/command_registry/review.rb:831
-  - rubocop MASTER/lib/cli/command_registry/review.rb:831
+  - rubocop MASTER/lib/cli/command_registry/review.rb:311
+  - rubocop MASTER/lib/cli/command_registry/review.rb:468
+  - rubocop MASTER/lib/cli/command_registry/review.rb:468
+  - rubocop MASTER/lib/cli/command_registry/review.rb:563
+  - rubocop MASTER/lib/cli/command_registry/review.rb:717
+  - rubocop MASTER/lib/cli/command_registry/review.rb:717
+  - rubocop MASTER/lib/cli/command_registry/review.rb:751
+  - rubocop MASTER/lib/cli/command_registry/review.rb:828
+  - rubocop MASTER/lib/cli/command_registry/review.rb:828
   - rubocop MASTER/lib/cli/command_registry/status.rb:146
   - rubocop MASTER/lib/cli/command_registry/status.rb:146
   - rubocop MASTER/lib/cli/command_registry/status.rb:48
@@ -31649,8 +31655,8 @@ finding_members:
   - rubocop MASTER/lib/cli/turn_router.rb:161
   - rubocop MASTER/lib/cli/turn_router.rb:18
   - rubocop MASTER/lib/cli/turn_router.rb:18
-  - rubocop MASTER/lib/cli/turn_router.rb:513
-  - rubocop MASTER/lib/cli/turn_router.rb:546
+  - rubocop MASTER/lib/cli/turn_router.rb:521
+  - rubocop MASTER/lib/cli/turn_router.rb:554
   - rubocop MASTER/lib/cli/web_server.rb:101
   - rubocop MASTER/lib/cli/web_server.rb:101
   - rubocop MASTER/lib/cli/web_server.rb:113
@@ -31792,7 +31798,7 @@ finding_members:
   - rubocop MASTER/lib/design/visual_language.rb:557
   - rubocop MASTER/lib/device.rb:181
   - rubocop MASTER/lib/device/agent.rb:54
-  - rubocop MASTER/lib/device/onboarding.rb:98
+  - rubocop MASTER/lib/device/onboarding.rb:104
   - rubocop MASTER/lib/device/owner_preferences.rb:114
   - rubocop MASTER/lib/device/owner_preferences.rb:165
   - rubocop MASTER/lib/device/owner_preferences.rb:165
@@ -32029,8 +32035,6 @@ finding_members:
   - rubocop MASTER/lib/fix/fix_loop/council_round.rb:42
   - rubocop MASTER/lib/fix/fix_loop/council_round.rb:427
   - rubocop MASTER/lib/fix/fix_loop/council_round.rb:89
-  - rubocop MASTER/lib/fix/fix_loop/file_collector.rb:136
-  - rubocop MASTER/lib/fix/fix_loop/file_collector.rb:76
   - rubocop MASTER/lib/fix/fix_loop/lifecycle.rb:102
   - rubocop MASTER/lib/fix/fix_loop/lifecycle.rb:102
   - rubocop MASTER/lib/fix/fix_loop/lifecycle.rb:189
@@ -32075,8 +32079,8 @@ finding_members:
   - rubocop MASTER/lib/fix/fix_loop/pass_runner.rb:769
   - rubocop MASTER/lib/fix/fix_loop/pass_runner.rb:87
   - rubocop MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1015
-  - rubocop MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1299
-  - rubocop MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1357
+  - rubocop MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1304
+  - rubocop MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:1362
   - rubocop MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:176
   - rubocop MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:265
   - rubocop MASTER/lib/fix/fix_loop/pass_runner/assessment_matrix.rb:470
@@ -32176,20 +32180,20 @@ finding_members:
   - rubocop MASTER/lib/fix/kernel.rb:26
   - rubocop MASTER/lib/fix/kernel.rb:420
   - rubocop MASTER/lib/fix/kernel.rb:91
-  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:149
-  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:263
-  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:263
-  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:500
-  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:533
-  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:533
-  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:553
-  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:627
-  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:648
-  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:656
-  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:66
-  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:712
-  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:729
-  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:755
+  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:150
+  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:264
+  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:264
+  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:501
+  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:534
+  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:534
+  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:554
+  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:628
+  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:64
+  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:649
+  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:657
+  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:713
+  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:730
+  - rubocop MASTER/lib/fix/kernel/convergence_adapter.rb:756
   - rubocop MASTER/lib/fix/kernel/execution_lock.rb:129
   - rubocop MASTER/lib/fix/kernel/execution_lock.rb:129
   - rubocop MASTER/lib/fix/kernel/lifecycle.rb:195
@@ -32368,11 +32372,11 @@ finding_members:
   - rubocop MASTER/lib/fix/propose_tree.rb:60
   - rubocop MASTER/lib/fix/propose_tree.rb:60
   - rubocop MASTER/lib/fix/propose_tree.rb:90
-  - rubocop MASTER/lib/fix/protocol.rb:408
-  - rubocop MASTER/lib/fix/protocol.rb:445
-  - rubocop MASTER/lib/fix/protocol.rb:501
-  - rubocop MASTER/lib/fix/protocol.rb:543
-  - rubocop MASTER/lib/fix/protocol.rb:633
+  - rubocop MASTER/lib/fix/protocol.rb:409
+  - rubocop MASTER/lib/fix/protocol.rb:446
+  - rubocop MASTER/lib/fix/protocol.rb:502
+  - rubocop MASTER/lib/fix/protocol.rb:544
+  - rubocop MASTER/lib/fix/protocol.rb:634
   - rubocop MASTER/lib/fix/protocol_detector_matrix.rb:22
   - rubocop MASTER/lib/fix/rails_visual_graph.rb:102
   - rubocop MASTER/lib/fix/rails_visual_graph.rb:198
@@ -32429,8 +32433,8 @@ finding_members:
   - rubocop MASTER/lib/fix/resource_budget.rb:214
   - rubocop MASTER/lib/fix/resource_budget.rb:214
   - rubocop MASTER/lib/fix/resource_budget.rb:258
-  - rubocop MASTER/lib/fix/resource_budget.rb:370
-  - rubocop MASTER/lib/fix/resource_budget.rb:370
+  - rubocop MASTER/lib/fix/resource_budget.rb:375
+  - rubocop MASTER/lib/fix/resource_budget.rb:375
   - rubocop MASTER/lib/fix/restructure.rb:133
   - rubocop MASTER/lib/fix/restructure.rb:160
   - rubocop MASTER/lib/fix/restructure.rb:200
@@ -32638,11 +32642,11 @@ finding_members:
   - rubocop MASTER/lib/fix/transaction.rb:52
   - rubocop MASTER/lib/fix/transaction.rb:610
   - rubocop MASTER/lib/fix/transaction.rb:657
-  - rubocop MASTER/lib/fix/transaction.rb:767
   - rubocop MASTER/lib/fix/transaction.rb:77
-  - rubocop MASTER/lib/fix/transaction.rb:871
+  - rubocop MASTER/lib/fix/transaction.rb:770
+  - rubocop MASTER/lib/fix/transaction.rb:874
   - rubocop MASTER/lib/fix/transaction.rb:89
-  - rubocop MASTER/lib/fix/transaction.rb:893
+  - rubocop MASTER/lib/fix/transaction.rb:896
   - rubocop MASTER/lib/fix/transaction.rb:98
   - rubocop MASTER/lib/fix/transaction.rb:98
   - rubocop MASTER/lib/fix/transformation_plan.rb:10
@@ -32695,7 +32699,6 @@ finding_members:
   - rubocop MASTER/lib/fix/visual_cross_page_drift.rb:51
   - rubocop MASTER/lib/fix/visual_cross_page_overlay.rb:54
   - rubocop MASTER/lib/fix/visual_cross_page_overlay.rb:93
-  - rubocop MASTER/lib/fix/visual_cross_page_pages.rb:21
   - rubocop MASTER/lib/fix/visual_custody.rb:139
   - rubocop MASTER/lib/fix/visual_custody.rb:139
   - rubocop MASTER/lib/fix/visual_custody.rb:169
@@ -32710,10 +32713,10 @@ finding_members:
   - rubocop MASTER/lib/fix/visual_focus_order.rb:40
   - rubocop MASTER/lib/fix/visual_focus_order.rb:40
   - rubocop MASTER/lib/fix/visual_focus_order.rb:40
-  - rubocop MASTER/lib/fix/visual_ghost_pages.rb:21
-  - rubocop MASTER/lib/fix/visual_ghost_pages.rb:28
-  - rubocop MASTER/lib/fix/visual_ghost_pages.rb:46
-  - rubocop MASTER/lib/fix/visual_ghost_pages.rb:76
+  - rubocop MASTER/lib/fix/visual_ghost_pages.rb:33
+  - rubocop MASTER/lib/fix/visual_ghost_pages.rb:40
+  - rubocop MASTER/lib/fix/visual_ghost_pages.rb:58
+  - rubocop MASTER/lib/fix/visual_ghost_pages.rb:88
   - rubocop MASTER/lib/fix/visual_ghost_stack.rb:123
   - rubocop MASTER/lib/fix/visual_ghost_stack.rb:162
   - rubocop MASTER/lib/fix/visual_ghost_stack.rb:197
@@ -32771,13 +32774,12 @@ finding_members:
   - rubocop MASTER/lib/ground/agent_brief.rb:100
   - rubocop MASTER/lib/ground/agent_brief.rb:92
   - rubocop MASTER/lib/ground/assistant_tasks.rb:15
-  - rubocop MASTER/lib/ground/assistant_tasks.rb:155
-  - rubocop MASTER/lib/ground/assistant_tasks.rb:171
-  - rubocop MASTER/lib/ground/assistant_tasks.rb:192
-  - rubocop MASTER/lib/ground/assistant_tasks.rb:332
-  - rubocop MASTER/lib/ground/assistant_tasks.rb:332
-  - rubocop MASTER/lib/ground/assistant_tasks.rb:349
-  - rubocop MASTER/lib/ground/assistant_tasks.rb:99
+  - rubocop MASTER/lib/ground/assistant_tasks.rb:162
+  - rubocop MASTER/lib/ground/assistant_tasks.rb:178
+  - rubocop MASTER/lib/ground/assistant_tasks.rb:199
+  - rubocop MASTER/lib/ground/assistant_tasks.rb:339
+  - rubocop MASTER/lib/ground/assistant_tasks.rb:339
+  - rubocop MASTER/lib/ground/assistant_tasks.rb:356
   - rubocop MASTER/lib/ground/auth_profile_lane.rb:32
   - rubocop MASTER/lib/ground/auth_profile_lane.rb:32
   - rubocop MASTER/lib/ground/blocklist_sync.rb:105
@@ -33281,23 +33283,29 @@ finding_members:
   - rubocop MASTER/lib/operator/check_brief.rb:113
   - rubocop MASTER/lib/operator/check_brief.rb:113
   - rubocop MASTER/lib/operator/check_brief.rb:90
-  - rubocop MASTER/lib/operator/check_chain.rb:1006
   - rubocop MASTER/lib/operator/check_chain.rb:101
   - rubocop MASTER/lib/operator/check_chain.rb:101
-  - rubocop MASTER/lib/operator/check_chain.rb:1155
-  - rubocop MASTER/lib/operator/check_chain.rb:1155
-  - rubocop MASTER/lib/operator/check_chain.rb:1223
-  - rubocop MASTER/lib/operator/check_chain.rb:1223
+  - rubocop MASTER/lib/operator/check_chain.rb:1030
+  - rubocop MASTER/lib/operator/check_chain.rb:1179
+  - rubocop MASTER/lib/operator/check_chain.rb:1179
+  - rubocop MASTER/lib/operator/check_chain.rb:1247
+  - rubocop MASTER/lib/operator/check_chain.rb:1247
   - rubocop MASTER/lib/operator/check_chain.rb:277
   - rubocop MASTER/lib/operator/check_chain.rb:277
-  - rubocop MASTER/lib/operator/check_chain.rb:379
-  - rubocop MASTER/lib/operator/check_chain.rb:379
-  - rubocop MASTER/lib/operator/check_chain.rb:440
-  - rubocop MASTER/lib/operator/check_chain.rb:440
-  - rubocop MASTER/lib/operator/check_chain.rb:735
-  - rubocop MASTER/lib/operator/check_chain.rb:830
-  - rubocop MASTER/lib/operator/check_chain.rb:830
-  - rubocop MASTER/lib/operator/check_chain.rb:915
+  - rubocop MASTER/lib/operator/check_chain.rb:392
+  - rubocop MASTER/lib/operator/check_chain.rb:392
+  - rubocop MASTER/lib/operator/check_chain.rb:460
+  - rubocop MASTER/lib/operator/check_chain.rb:460
+  - rubocop MASTER/lib/operator/check_chain.rb:755
+  - rubocop MASTER/lib/operator/check_chain.rb:854
+  - rubocop MASTER/lib/operator/check_chain.rb:854
+  - rubocop MASTER/lib/operator/check_chain.rb:939
+  - rubocop MASTER/lib/operator/check_regression.rb:25
+  - rubocop MASTER/lib/operator/check_regression.rb:25
+  - rubocop MASTER/lib/operator/check_regression.rb:45
+  - rubocop MASTER/lib/operator/check_regression.rb:75
+  - rubocop MASTER/lib/operator/check_regression.rb:90
+  - rubocop MASTER/lib/operator/check_regression.rb:90
   - rubocop MASTER/lib/operator/check_runner.rb:49
   - rubocop MASTER/lib/operator/check_runner.rb:77
   - rubocop MASTER/lib/operator/check_runner.rb:99
@@ -33381,12 +33389,14 @@ finding_members:
   - rubocop MASTER/lib/operator/polish_apply.rb:75
   - rubocop MASTER/lib/operator/polish_apply.rb:87
   - rubocop MASTER/lib/operator/polish_apply.rb:87
-  - rubocop MASTER/lib/operator/polish_lens.rb:221
-  - rubocop MASTER/lib/operator/polish_lens.rb:230
+  - rubocop MASTER/lib/operator/polish_lens.rb:222
+  - rubocop MASTER/lib/operator/polish_lens.rb:231
   - rubocop MASTER/lib/operator/polish_lens.rb:47
-  - rubocop MASTER/lib/operator/polish_lens.rb:59
+  - rubocop MASTER/lib/operator/polish_lens.rb:60
   - rubocop MASTER/lib/operator/ratchet_cache.rb:38
   - rubocop MASTER/lib/operator/ratchet_cache.rb:38
+  - rubocop MASTER/lib/operator/ratchet_cache.rb:99
+  - rubocop MASTER/lib/operator/ratchet_cache.rb:99
   - rubocop MASTER/lib/operator/ratchet_sponsor.rb:19
   - rubocop MASTER/lib/operator/ratchet_sponsor.rb:38
   - rubocop MASTER/lib/operator/ratchet_sponsor.rb:38
@@ -33397,14 +33407,14 @@ finding_members:
   - rubocop MASTER/lib/operator/ratchets.rb:208
   - rubocop MASTER/lib/operator/ratchets.rb:230
   - rubocop MASTER/lib/operator/ratchets.rb:289
-  - rubocop MASTER/lib/operator/ratchets.rb:446
-  - rubocop MASTER/lib/operator/ratchets.rb:493
-  - rubocop MASTER/lib/operator/ratchets.rb:540
-  - rubocop MASTER/lib/operator/ratchets.rb:672
-  - rubocop MASTER/lib/operator/ratchets.rb:757
-  - rubocop MASTER/lib/operator/ratchets.rb:757
-  - rubocop MASTER/lib/operator/ratchets.rb:799
-  - rubocop MASTER/lib/operator/ratchets.rb:839
+  - rubocop MASTER/lib/operator/ratchets.rb:448
+  - rubocop MASTER/lib/operator/ratchets.rb:495
+  - rubocop MASTER/lib/operator/ratchets.rb:542
+  - rubocop MASTER/lib/operator/ratchets.rb:674
+  - rubocop MASTER/lib/operator/ratchets.rb:759
+  - rubocop MASTER/lib/operator/ratchets.rb:759
+  - rubocop MASTER/lib/operator/ratchets.rb:803
+  - rubocop MASTER/lib/operator/ratchets.rb:843
   - rubocop MASTER/lib/operator/readers.rb:125
   - rubocop MASTER/lib/operator/readers.rb:125
   - rubocop MASTER/lib/operator/ruby_runner.rb:129
@@ -33450,11 +33460,10 @@ finding_members:
   - rubocop MASTER/lib/operator/snapshot_verify.rb:25
   - rubocop MASTER/lib/operator/snapshot_verify.rb:52
   - rubocop MASTER/lib/operator/snapshot_verify.rb:74
-  - rubocop MASTER/lib/operator/sprawl_census.rb:114
-  - rubocop MASTER/lib/operator/sprawl_census.rb:139
-  - rubocop MASTER/lib/operator/sprawl_census.rb:182
-  - rubocop MASTER/lib/operator/sprawl_census.rb:220
-  - rubocop MASTER/lib/operator/sprawl_census.rb:220
+  - rubocop MASTER/lib/operator/sprawl_census.rb:141
+  - rubocop MASTER/lib/operator/sprawl_census.rb:187
+  - rubocop MASTER/lib/operator/sprawl_census.rb:225
+  - rubocop MASTER/lib/operator/sprawl_census.rb:225
   - rubocop MASTER/lib/operator/stall_watch.rb:72
   - rubocop MASTER/lib/operator/stall_watch.rb:72
   - rubocop MASTER/lib/operator/status_report.rb:41
@@ -33660,7 +33669,7 @@ finding_members:
   - rubocop MASTER/lib/review/council/personas.rb:47
   - rubocop MASTER/lib/review/council/tribunal.rb:21
   - rubocop MASTER/lib/review/council/tribunal.rb:21
-  - rubocop MASTER/lib/review/council/voice_profile.rb:109
+  - rubocop MASTER/lib/review/council/voice_profile.rb:114
   - rubocop MASTER/lib/review/embeddings.rb:56
   - rubocop MASTER/lib/review/embeddings.rb:56
   - rubocop MASTER/lib/review/embeddings.rb:56
@@ -33798,11 +33807,11 @@ finding_members:
   - rubocop MASTER/lib/soul.rb:242
   - rubocop MASTER/lib/soul.rb:249
   - rubocop MASTER/lib/soul.rb:249
-  - rubocop MASTER/lib/soul.rb:349
-  - rubocop MASTER/lib/soul.rb:370
-  - rubocop MASTER/lib/soul.rb:391
-  - rubocop MASTER/lib/soul.rb:391
-  - rubocop MASTER/lib/soul.rb:408
+  - rubocop MASTER/lib/soul.rb:356
+  - rubocop MASTER/lib/soul.rb:377
+  - rubocop MASTER/lib/soul.rb:398
+  - rubocop MASTER/lib/soul.rb:398
+  - rubocop MASTER/lib/soul.rb:415
   - rubocop MASTER/lib/stigmergy.rb:52
   - rubocop MASTER/lib/trace/causal_trace.rb:126
   - rubocop MASTER/lib/trace/causal_trace.rb:147
@@ -34030,10 +34039,10 @@ finding_members:
   - rubocop MASTER/lib/voice/policy.rb:248
   - rubocop MASTER/lib/voice/production_dna.rb:236
   - rubocop MASTER/lib/voice/renderer/git_status.rb:33
-  - rubocop MASTER/lib/voice/renderer/prompt_components.rb:190
-  - rubocop MASTER/lib/voice/renderer/prompt_components.rb:313
-  - rubocop MASTER/lib/voice/renderer/prompt_components.rb:359
-  - rubocop MASTER/lib/voice/renderer/prompt_components.rb:46
+  - rubocop MASTER/lib/voice/renderer/prompt_components.rb:201
+  - rubocop MASTER/lib/voice/renderer/prompt_components.rb:324
+  - rubocop MASTER/lib/voice/renderer/prompt_components.rb:370
+  - rubocop MASTER/lib/voice/renderer/prompt_components.rb:61
   - rubocop MASTER/lib/voice/renderer/text_formatting.rb:147
   - rubocop MASTER/lib/voice/renderer/text_formatting.rb:185
   - rubocop MASTER/lib/voice/renderer/text_formatting.rb:21
@@ -34068,7 +34077,7 @@ finding_members:
   - rubocop MASTER/lib/voice/stt/whisper_cpp_backend.rb:83
   - rubocop MASTER/lib/voice/transcendent.rb:161
   - rubocop MASTER/lib/voice/transcendent.rb:161
-  - rubocop MASTER/lib/voice/transcendent.rb:190
+  - rubocop MASTER/lib/voice/transcendent.rb:192
   - rubocop MASTER/lib/voice/transcendent.rb:65
   - rubocop MASTER/lib/voice/transcendent.rb:91
   - rubocop MASTER/lib/voice/tts_supervisor.rb:266
@@ -34099,14 +34108,14 @@ finding_members:
   - rubocop MASTER/tools/attestation_audit.rb:74
   - rubocop MASTER/tools/attestation_audit.rb:74
   - rubocop MASTER/tools/audit/data_reach.rb:159
-  - rubocop MASTER/tools/audit/data_reach.rb:230
+  - rubocop MASTER/tools/audit/data_reach.rb:186
+  - rubocop MASTER/tools/audit/data_reach.rb:236
   - rubocop MASTER/tools/audit/design_baseline.rb:119
   - rubocop MASTER/tools/audit/design_baseline.rb:36
   - rubocop MASTER/tools/audit/design_baseline.rb:83
   - rubocop MASTER/tools/audit/dup_census.rb:139
   - rubocop MASTER/tools/audit/dup_census.rb:139
   - rubocop MASTER/tools/audit/dup_census.rb:68
-  - rubocop MASTER/tools/audit/law_hygiene.rb:197
   - rubocop MASTER/tools/audit/law_hygiene.rb:232
   - rubocop MASTER/tools/audit/law_hygiene.rb:50
   - rubocop MASTER/tools/audit/law_hygiene.rb:97
@@ -34283,9 +34292,9 @@ finding_members:
   - rubocop MASTER/tools/reader_singularity.rb:101
   - rubocop MASTER/tools/refinements.rb:110
   - rubocop MASTER/tools/refinements.rb:132
-  - rubocop MASTER/tools/rename.rb:252
-  - rubocop MASTER/tools/rename.rb:252
-  - rubocop MASTER/tools/repo/repo_inventory.rb:149
+  - rubocop MASTER/tools/rename.rb:256
+  - rubocop MASTER/tools/rename.rb:256
+  - rubocop MASTER/tools/repo/repo_inventory.rb:158
   - rubocop MASTER/tools/repo/runs.rb:104
   - rubocop MASTER/tools/repo/runs.rb:104
   - rubocop MASTER/tools/repo/runs.rb:155
@@ -34305,7 +34314,7 @@ finding_members:
   - rubocop MASTER/tools/scss.rb:183
   - rubocop MASTER/tools/scss.rb:246
   - rubocop MASTER/tools/scss.rb:47
-  - rubocop MASTER/tools/security_sweep.rb:102
+  - rubocop MASTER/tools/security_sweep.rb:104
   - rubocop MASTER/tools/snapshot.rb:243
   - rubocop MASTER/tools/snapshot.rb:274
   - rubocop MASTER/tools/snapshot.rb:274
@@ -34324,10 +34333,10 @@ finding_members:
   - rubocop MASTER/tools/stale_exemptions.rb:270
   - rubocop MASTER/tools/stale_exemptions.rb:288
   - rubocop MASTER/tools/swallowed_errors.rb:62
-  - rubocop MASTER/tools/sweep.rb:125
-  - rubocop MASTER/tools/sweep.rb:185
-  - rubocop MASTER/tools/sweep.rb:185
-  - rubocop MASTER/tools/sweep.rb:234
+  - rubocop MASTER/tools/sweep.rb:126
+  - rubocop MASTER/tools/sweep.rb:186
+  - rubocop MASTER/tools/sweep.rb:186
+  - rubocop MASTER/tools/sweep.rb:235
   - rubocop MASTER/tools/sweep.rb:50
   - rubocop MASTER/tools/test/test_event_bus_reach.rb:62
   - rubocop MASTER/tools/test/test_event_bus_reach.rb:97
@@ -36504,7 +36513,7 @@ registry_finding_members:
   - NO_ASCII_ART_OUTSIDE_FACE RAILS/amber/__logo/generate.mjs:174
   - NO_ASCII_ART_OUTSIDE_FACE RAILS/brgen/public/500.html:23
   - NO_GOD_CLASS MASTER/law/definition.rb:644
-  - NO_GOD_CLASS MASTER/lib/agent/bare_law_loader.rb:114
+  - NO_GOD_CLASS MASTER/lib/agent/bare_law_loader.rb:113
   - NO_GOD_CLASS MASTER/lib/cli/operator_intent.rb:11
   - NO_GOD_CLASS MASTER/lib/cli/routing/provider_health.rb:12
   - NO_GOD_CLASS MASTER/lib/cli/session.rb:20
@@ -36528,7 +36537,7 @@ registry_finding_members:
   - NO_GOD_CLASS MASTER/lib/fix/four_stream_assessment.rb:19
   - NO_GOD_CLASS MASTER/lib/fix/governor.rb:7
   - NO_GOD_CLASS MASTER/lib/fix/kernel.rb:26
-  - NO_GOD_CLASS MASTER/lib/fix/kernel/convergence_adapter.rb:66
+  - NO_GOD_CLASS MASTER/lib/fix/kernel/convergence_adapter.rb:64
   - NO_GOD_CLASS MASTER/lib/fix/kernel/lifecycle_journal.rb:30
   - NO_GOD_CLASS MASTER/lib/fix/kernel/repair_adapter.rb:12
   - NO_GOD_CLASS MASTER/lib/fix/mission.rb:20
@@ -36623,12 +36632,12 @@ registry_finding_members:
   - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/command_registry/host.rb:726
   - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/command_registry/observe.rb:157
   - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/command_registry/observe.rb:178
-  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/command_registry/review.rb:329
-  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/command_registry/review.rb:451
-  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/command_registry/review.rb:694
-  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/command_registry/review.rb:698
+  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/command_registry/review.rb:326
+  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/command_registry/review.rb:448
+  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/command_registry/review.rb:691
+  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/command_registry/review.rb:695
+  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/command_registry/review.rb:887
   - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/command_registry/review.rb:890
-  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/command_registry/review.rb:893
   - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/face/mouth.rb:249
   - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/incident_log.rb:16
   - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/cli/incident_log.rb:46
@@ -36677,9 +36686,9 @@ registry_finding_members:
   - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/fix/fix_trace.rb:129
   - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/fix/fix_trace.rb:177
   - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/fix/four_stream_assessment.rb:490
-  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/fix/kernel/convergence_adapter.rb:306
-  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/fix/kernel/convergence_adapter.rb:566
-  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/fix/kernel/convergence_adapter.rb:829
+  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/fix/kernel/convergence_adapter.rb:307
+  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/fix/kernel/convergence_adapter.rb:567
+  - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/fix/kernel/convergence_adapter.rb:830
   - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/fix/kernel/repair_adapter.rb:298
   - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/fix/lane_probe.rb:104
   - TERMINAL_OUTPUT_TYPOGRAPHY MASTER/lib/fix/lane_probe.rb:96
