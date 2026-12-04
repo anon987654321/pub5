@@ -232,7 +232,7 @@ class TestLawRegistryAudit < Minitest::Test
   end
 
   def test_evidence_and_visual_identity_laws_keep_their_distinct_boundaries
-    laws = YAML.safe_load_file(File.join(Master::ROOT, "data", "laws.yml"))
+    laws = Master.load_yaml(File.join(Master::ROOT, "data", "laws.yml"))
     dual = laws.fetch("DUAL_MODALITY").fetch("statement")
     rendered = laws.fetch("OPERATOR_RENDERED_contract").fetch("rules")
     finding = laws.fetch("FINDING_HYGIENE").fetch("statement")

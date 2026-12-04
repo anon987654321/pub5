@@ -197,7 +197,8 @@ class TestLawPathReach < Minitest::Test
 
   private
 
-  def language(rel) = Master.language_for(rel)&.to_s
+  # Repo-relative, so an extensionless script is found and judged by its shebang.
+  def language(rel) = Master.language_for(File.expand_path(rel, Master::REPO_ROOT))&.to_s
 
   # Law.scan's own selection, for one Law: the whole registry would run the
   # external linters on every probe file.

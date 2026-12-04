@@ -44,9 +44,12 @@ class TestPropshaftPaths < Minitest::Test
     assert_includes safety, '"assets", "assets"'
   end
 
-  def test_deploy_rc_cleans_nested_assets
+  # vm23 never compiles assets (9e803b49d): startup verifies the workstation
+  # build against the pinned source SHA and refuses to start without it.
+  def test_deploy_rc_verifies_workstation_assets_and_never_compiles
     rc = File.read(File.join(Master::ROOT, "..", "OPENBSD", "mirror", "etc", "rc.d", "master"))
-    assert_includes rc, "public/assets/assets"
-    assert_includes rc, "assets:precompile"
+    refute_includes rc, "assets:precompile"
+    assert_includes rc, ".pub5-build-sha"
+    assert_includes rc, "refusing startup"
   end
 end

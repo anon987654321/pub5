@@ -160,19 +160,27 @@ module Master
       end
 
       def test_lexical_critique_reuses_scan_and_refuses_escaped_scope
-        Dir.mktmpdir do |root|
-          tree = File.join(root, "MASTER")
-          FileUtils.mkdir_p(tree)
+        with_bad_tree do |root, tree, source|
           path = File.join(tree, "bad.rb")
-          source = scan_corpus.laws.fetch("NO_PUTS").fetch(:builder).meta[:bad]
-          File.write(path, source)
           result = BareScan.lexical_critique("MASTER/bad.rb", root:)
           assert_equal scan_corpus.scan_file(path), result.fetch(:findings)
           assert_equal source, File.read(path)
-          File.write(File.join(root, "outside.rb"), source)
           File.symlink(File.join(root, "outside.rb"), File.join(tree, "escape.rb"))
           assert_raises(ArgumentError) { BareScan.lexical_critique("MASTER/escape.rb", root:) }
           assert_raises(ArgumentError) { BareScan.lexical_critique("MASTER", root:) }
+        end
+      end
+
+      # A MASTER tree holding bad.rb, with the same source outside it. The root is
+      # the real path: lexical_critique resolves symlinks and macOS /var is one.
+      def with_bad_tree
+        Dir.mktmpdir do |tmp|
+          root = File.realpath(tmp)
+          tree = File.join(root, "MASTER")
+          FileUtils.mkdir_p(tree)
+          source = scan_corpus.laws.fetch("NO_PUTS").fetch(:builder).meta[:bad]
+          [File.join(tree, "bad.rb"), File.join(root, "outside.rb")].each { |path| File.write(path, source) }
+          yield root, tree, source
         end
       end
 
@@ -335,32 +343,40 @@ module Master
         assert_equal ids.uniq, ids, "one owned item must not appear twice in the union view"
       end
 
+      POLISH_REGISTRY = {
+        "candidates" => [
+          { "id" => "one", "status" => "open", "spec" => "one" },
+          { "id" => "two", "status" => "open", "spec" => "two" },
+          { "id" => "three", "status" => "implemented", "spec" => "three" }
+        ],
+        "critique" => [
+          { "candidate" => "one", "verdict" => "reject", "attack" => "first" },
+          { "candidate" => "one", "verdict" => "keep", "attack" => "second" }
+        ]
+      }.freeze
+
       def test_polish_projection_reads_registry_once_and_preserves_first_critique
+        reads = 0
+        rows = with_status_view_data(-> { (reads += 1) && POLISH_REGISTRY }) { StatusView.polish_rows }
+        assert_equal 1, reads
+        assert_equal %w[one two], rows.map { |row| row[:id] }
+        assert_equal %w[refused needs-proof], rows.map { |row| row[:bucket] }
+        assert_includes rows.first[:why], "first"
+      end
+
+      # The bare tier has no minitest/mock, so StatusView's two readers are
+      # swapped by hand and removed again, leaving Base's methods in place.
+      def with_status_view_data(loader)
+        view = StatusView.singleton_class
         Dir.mktmpdir do |dir|
           path = File.join(dir, "polish.yml")
           File.write(path, "")
-          reads = 0
-          data = {
-            "candidates" => [
-              { "id" => "one", "status" => "open", "spec" => "one" },
-              { "id" => "two", "status" => "open", "spec" => "two" },
-              { "id" => "three", "status" => "implemented", "spec" => "three" }
-            ],
-            "critique" => [
-              { "candidate" => "one", "verdict" => "reject", "attack" => "first" },
-              { "candidate" => "one", "verdict" => "keep", "attack" => "second" }
-            ]
-          }
-          StatusView.stub(:data_path, path) do
-            StatusView.stub(:load_yaml, ->(_) { reads += 1; data }) do
-              rows = StatusView.polish_rows
-              assert_equal 1, reads
-              assert_equal %w[one two], rows.map { |row| row[:id] }
-              assert_equal %w[refused needs-proof], rows.map { |row| row[:bucket] }
-              assert_includes rows.first[:why], "first"
-            end
-          end
+          view.define_method(:data_path) { |_name| path }
+          view.define_method(:load_yaml) { |_path| loader.call }
+          yield
         end
+      ensure
+        %i[data_path load_yaml].each { |name| view.remove_method(name) if view.method_defined?(name, false) }
       end
 
       def test_receipt_with_executable_evidence_validates

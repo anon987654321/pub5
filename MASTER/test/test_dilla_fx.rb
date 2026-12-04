@@ -41,7 +41,7 @@ class TestDillaFx < Minitest::Test
 
   # data/voice.yml is the source of truth for the house rate and pitch; the operator retunes them by ear.
   def test_the_house_rate_and_pitch_come_from_voice_yml
-    voice = YAML.safe_load_file(File.join(Master::ROOT, "data", "voice.yml"), aliases: true)
+    voice = Master.load_yaml(File.join(Master::ROOT, "data", "voice.yml"))
     house = voice.values.find { |section| section.is_a?(Hash) && section.key?("default_rate") }
 
     assert_equal house.fetch("default_rate"), Policy.default_rate

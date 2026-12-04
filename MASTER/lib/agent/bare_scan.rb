@@ -18,6 +18,7 @@ require "prism"
 
 # Agent::Base lives in agent_cli.rb; loaded first or this file cannot load alone.
 require_relative "agent_cli"
+require_relative "../boot/paths"
 
 module Master
   module Agent
@@ -70,7 +71,7 @@ module Master
           return false unless path.start_with?(root + File::SEPARATOR)
 
           tree, *segments = path.delete_prefix(root + File::SEPARATOR).split(File::SEPARATOR)
-          %w[MASTER RAILS OPENBSD STUDIO BIZ].include?(tree) &&
+          MasterPaths::TREES.include?(tree) &&
             segments.none? { |segment| %w[.git .master .bundle].include?(segment) }
         end
 

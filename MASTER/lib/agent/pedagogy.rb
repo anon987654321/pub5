@@ -38,7 +38,7 @@ module Master
         end
 
         def patterns
-          taste = load_yaml(data_path("taste_ledger.yml")).fetch("decisions", [])
+          taste = taste_decisions
           rulings = load_yaml(data_path("precedents.yml")).fetch("precedents", [])
           grouped = taste.group_by { |d| [d["domain"], d["decision"]] }
           emit(command: "pedagogy patterns",
@@ -55,7 +55,7 @@ module Master
         end
 
         def propose
-          taste = load_yaml(data_path("taste_ledger.yml")).fetch("decisions", [])
+          taste = taste_decisions
           grouped = taste.group_by { |d| [d["domain"], d["decision"]] }
           proposals = grouped.filter_map do |(domain, decision), rows|
             next nil if rows.size < 3
@@ -77,8 +77,7 @@ module Master
             return 0
           end
 
-          ledger_path = data_path("proposals.yml")
-          ledger = load_yaml(ledger_path)
+          ledger = proposals_ledger
           existing = ledger.fetch("proposals", []).map { |p| p["id"] }
           fresh = proposals.reject { |p| existing.include?(p["id"]) }
           if fresh.empty?
@@ -87,7 +86,7 @@ module Master
           end
 
           ledger["proposals"] = (ledger.fetch("proposals", []) + fresh)
-          File.write(ledger_path, YAML.dump(ledger))
+          File.write(data_path(PROPOSALS), YAML.dump(ledger))
           emit(command: "pedagogy propose", proposals: fresh.size, rows: fresh,
                note: "rows landed in the refutation ledger with state open; the convergence machinery reads them like any other proposal")
           0

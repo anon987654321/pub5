@@ -90,7 +90,8 @@ class TestSecurityDefaults < Minitest::Test
     sources = Dir.glob(File.join(Master::ROOT, "{lib,core,bin,../MASTER/web/app}", "**", "*.rb"))
 
     distinctive.each do |name|
-      readers = sources.select { |path| File.read(path).include?(name) }
+      # Whole words: require_scope_source_coverage! is a method, not a reader.
+      readers = sources.select { |path| File.read(path).match?(/\b#{name}\b/) }
       assert_empty readers.map { |path| path.sub("#{Master::ROOT}/", "") },
                    "#{name} is under planned: but now has a reader - promote it out of planned:"
     end

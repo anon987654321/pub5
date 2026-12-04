@@ -23,6 +23,9 @@
 reader_singularity:
   ceiling:
     models.yml: 3
+    # The agent tier (agent/status_view.rb) and the unbooted dream observer
+    # (operator/dream_observer.rb) both run without Master.*.
+    operator_seams.yml: 2
     patterns.yml: 1
     # 2026-11-11: the accessor consolidation brought the direct laws.yml
     # readers from ten to the three that legitimately cannot route through
@@ -32,7 +35,10 @@ reader_singularity:
     # invariant order and golden-law check now read Master.laws_document.
     # That is the measurement, recorded with the reason; it is not an
     # invitation.
-    laws.yml: 3
+    # The fourth is the zero-dependency agent tier (agent/agent_cli.rb), which
+    # loads before boot and may not require lib/master; it is the same case
+    # as the hook.
+    laws.yml: 4
     soul.yml: 3
     tts.yml: 2
     voice.yml: 3

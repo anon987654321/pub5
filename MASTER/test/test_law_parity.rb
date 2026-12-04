@@ -69,6 +69,9 @@ class TestLawParity < Minitest::Test
   def test_a_renamed_famous_law_is_rejected
     catalogue = Master.load_yaml(Master::Fix::LawParity::LAWS_PATH)
     catalogue["CLARITY_OVER_CLEVERNESS"] = catalogue.delete("KISS")
+    # A whole rename moves the children too, so only the famous-name rule can object.
+    children = catalogue.values.select { |row| row.is_a?(Hash) && row["parent"] == "KISS" }
+    children.each { |row| row["parent"] = "CLARITY_OVER_CLEVERNESS" }
 
     error = assert_raises(Master::FlatLawCatalogue::Invalid) do
       Master::FlatLawCatalogue.validate!(catalogue)

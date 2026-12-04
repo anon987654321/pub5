@@ -133,7 +133,7 @@ class TestLawsYamlRegistry < Minitest::Test
     ::Law.load_all(law_dir) if ::Law.definitions.empty?
     preserve_rule = ::Law.definitions.fetch(:PRESERVE_FIRST)
     assert_equal :error, preserve_rule.severity
-    assert_match(/never rewrite working code/i, preserve_rule.practice)
+    assert_match(/Preserve working behavior/i, preserve_rule.practice)
     assert_match(/preserve behavior/i, preserve_rule.fix)
   end
 

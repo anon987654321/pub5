@@ -1,14 +1,15 @@
 # frozen_string_literal: true
 
-require "yaml"
 require_relative "test_helper"
+require "yaml"
 
 class TestSynonymsContract < Minitest::Test
-  EXECUTION_FIELDS = %w[class covered_by env_flags gap needs pass require script].freeze
+  # bundle: master asks checks/runner.rb to load MASTER's bundle first (0ae94c25c).
+  EXECUTION_FIELDS = %w[bundle class covered_by env_flags gap needs pass require script].freeze
   POLICY_FIELDS = %w[law laws law_id law_ids rule rules policy severity tier statement rationale provenance].freeze
 
   def vocabulary
-    YAML.safe_load_file(File.join(Master::ROOT, "data", "synonyms.yml"))
+    Master.load_yaml(File.join(Master::ROOT, "data", "synonyms.yml"))
   end
 
   def test_glossary_is_data_only_and_names_the_existing_authority

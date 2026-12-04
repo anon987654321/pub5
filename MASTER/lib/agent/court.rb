@@ -137,10 +137,7 @@ module Master
           File.file?(data_path(LEDGER)) ? load_yaml(data_path(LEDGER)).fetch("precedents", []) : []
         end
 
-        def taste_rows
-          file = data_path("taste_ledger.yml")
-          File.file?(file) ? load_yaml(file).fetch("decisions", []) : []
-        end
+        def taste_rows = taste_decisions
       end
     end
   end

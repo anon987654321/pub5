@@ -43,6 +43,20 @@ module Master
         @laws_yml ||= load_yaml(data_path("laws.yml"))
       end
 
+      PROPOSALS = "proposals.yml"
+
+      # The refutation ledger, whole; pedagogy appends to it and status reads it.
+      def proposals_ledger
+        file = data_path(PROPOSALS)
+        File.file?(file) ? load_yaml(file) : {}
+      end
+
+      # The operator's recorded taste calls; court and pedagogy both read them.
+      def taste_decisions
+        file = data_path("taste_ledger.yml")
+        File.file?(file) ? load_yaml(file).fetch("decisions", []) : []
+      end
+
       def catalogue
         laws_yml.fetch("law_catalogue")
       end

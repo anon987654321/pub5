@@ -114,10 +114,7 @@ module Master
         end
 
         def proposals_rows
-          path = data_path("proposals.yml")
-          return [] unless File.file?(path)
-
-          load_yaml(path).fetch("proposals", []).filter_map do |proposal|
+          proposals_ledger.fetch("proposals", []).filter_map do |proposal|
             next if proposal["state"] == "landed"
 
             refused = proposal["state"] == "refuted"

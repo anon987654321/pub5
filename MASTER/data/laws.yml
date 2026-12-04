@@ -3850,7 +3850,7 @@ law_catalogue:
       # found nothing in any of the four trees, so the severity is a promise about the
       # next collision rather than a new check failure.
     OPEN_CLOSED: {definition_sources: [MASTER/law/structural.rb], severity: warning}
-    OPENBSD_DMESG_CONSOLE_STYLE: {definition_sources: [MASTER/law/interface.rb], severity: error, mode: violation, lifecycle: active, languages: [ruby]}
+    OPENBSD_DMESG_CONSOLE_STYLE: {definition_sources: [MASTER/law/interface.rb], severity: error, mode: violation, lifecycle: active, languages: [ruby, javascript]}
     OPERATOR_AUTONOMY: {definition_sources: [MASTER/law/practice.rb], severity: warning}
     OPTIONAL_CHAINING: {definition_sources: [MASTER/law/javascript.rb], severity: warning, languages: [javascript], path_exclude: '/public/three\.module\.js\z'}
     OPTIONAL_CHAINING_JS: {definition_sources: [MASTER/law/javascript.rb], severity: warning, autofix: automatic, languages: [javascript]}
