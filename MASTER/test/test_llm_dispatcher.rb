@@ -1216,6 +1216,16 @@ class TestLLMDispatcher < Minitest::Test
     )
   end
 
+  # Reads a whole HTTP request, body included: a fake server that closes with
+  # unread bytes queued makes the kernel reset the connection (ECONNRESET).
+  def read_request(socket)
+    length = 0
+    while (line = socket.gets.to_s.strip) != ""
+      length = line.split(":", 2).last.to_i if line.downcase.start_with?("content-length:")
+    end
+    socket.read(length) if length.positive?
+  end
+
   def build_dispatcher
     dispatcher = Master::Review::LLMDispatcher.allocate
     session = FakeSession.new
@@ -1325,7 +1335,7 @@ class TestLLMDispatcher < Minitest::Test
     deltas = []
     thread = Thread.new do
       socket = server.accept
-      while (line = socket.gets.to_s.strip) != "" do end
+      read_request(socket)
       events = [
         'data: {"choices":[{"delta":{"content":"hello "}}]}', "",
         'data: {"choices":[{"delta":{"role":"assistant"}}]}', "",
@@ -1365,7 +1375,7 @@ class TestLLMDispatcher < Minitest::Test
     server = TCPServer.new("127.0.0.1", 0)
     thread = Thread.new do
       socket = server.accept
-      while (line = socket.gets.to_s.strip) != "" do end
+      read_request(socket)
       events = [
         'data: {"choices":[{"delta":{"content":"real "}}]}', "",
         "event: ping", 'data: {"choices":[{"delta":{"content":"ignored"}}]}', "",
