@@ -25,7 +25,7 @@ class PollComicStripJobTest < ActiveJob::TestCase
           "https://example.test/not-provider.png",
         ],
       },
-      "prediction_123"
+      ["prediction_123"]
     )
 
     ReplicateService.stub(:new, service) do
