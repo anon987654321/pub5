@@ -103,10 +103,13 @@ require_relative "../lib/trace/dmesg"
 # dying host gets real findings in seconds, and Chrome and libvips stay
 # deferred until a rendered proof is actually requested. This branch is
 # sacred in the same way --exec-worker is: nothing above it may load.
-if ARGV.first && (ARGV.first == "--agent-jsonl" || !ARGV.first.start_with?("-", "/"))
+# The command table is read first, gem-free: loading the tier for a command
+# it does not own would activate default gems ahead of the bundle's pins.
+require_relative "../lib/agent/commands"
+if ARGV.first == "--agent-jsonl" || Master::Agent::COMMANDS.key?(ARGV.first.to_s)
   require_relative "../lib/agent/agent_cli"
   exit(Master::Agent::CLI.run_jsonl(ARGV.drop(1))) if ARGV.first == "--agent-jsonl"
-  exit(Master::Agent::CLI.run(ARGV)) if Master::Agent::CLI.accepts?(ARGV.first)
+  exit(Master::Agent::CLI.run(ARGV))
 end
 
 master_root = File.expand_path("..", __dir__)

@@ -53,7 +53,7 @@ module Master
 
         def copy_tree(kit)
           %w[lib/agent lib/io lib/review/scan data law checks/data].each { |d| FileUtils.mkdir_p(File.join(kit, d)) }
-          %w[agent_cli.rb bare_law_loader.rb bare_scan.rb law_index.rb receipts.rb fast_gate.rb
+          %w[agent_cli.rb commands.rb bare_law_loader.rb bare_scan.rb law_index.rb receipts.rb fast_gate.rb
              hooks.rb kinds_registry.rb].each do |mod|
             FileUtils.cp(File.join(master_root, "lib", "agent", mod), File.join(kit, "lib", "agent", mod))
           end

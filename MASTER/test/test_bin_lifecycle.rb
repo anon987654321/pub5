@@ -10,9 +10,11 @@ require "yaml"
 # and the checkout is never touched.
 class TestBinLifecycle < Minitest::Test
   BIN = File.join(Master::ROOT, "bin")
-
+  # Under `rake test` the suite's own bundle (RUBYOPT, BUNDLER_SETUP and the
+  # rest) leaks into children; bin/master pins its own, as for an operator.
   def run_script(path, *args, env: {}, chdir: Master::ROOT)
-    Open3.capture2e(env, RbConfig.ruby, path, *args, chdir:)
+    run = -> { Open3.capture2e(env, RbConfig.ruby, path, *args, chdir:) }
+    defined?(Bundler) ? Bundler.with_unbundled_env(&run) : run.call
   end
 
   # A copy at <scratch>/MASTER/bin/<name>, so ROOT and REPO land in the scratch.

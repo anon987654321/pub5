@@ -16,6 +16,7 @@ require "json"
 require "date"
 require "yaml"
 require "optparse"
+require_relative "commands"
 
 module Master
   module Agent
@@ -90,32 +91,7 @@ module Master
     module CLI
       extend Base
 
-      COMMANDS = {
-        "scan" => "bare_scan",
-        "laws" => "law_index",
-        "status" => "status_view",
-        "owns" => "owns",
-        "orient" => "orient",
-        "export" => "export_kit",
-        "receipt" => "receipts",
-        "hooks" => "hooks",
-        "selfcheck" => "fast_gate",
-        "openbsd-tier" => "openbsd_tier",
-        "coverage" => "coverage_map",
-        "predict" => "predict",
-        "falsify" => "falsify",
-        "taste" => "taste",
-        "reconcile" => "reconcile",
-        "prune" => "prune",
-        "precedent" => "precedent",
-        "trust" => "trust",
-        "court" => "court",
-        "scars" => "scars",
-        "pedagogy" => "pedagogy",
-        "capability" => "capability",
-        "sunset" => "sunset",
-        "kinds" => "kinds_registry",
-      }.freeze
+      COMMANDS = Agent::COMMANDS
 
       class << self
         include Base
