@@ -139,7 +139,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     get post_url(post)
 
     assert_response :success
-    assert_select "article .post-images[data-controller='post-gallery'] a[data-gallery-item] img.post-image", 3
+    assert_select "article .post-images[data-controller~='post-gallery'] a[data-gallery-item] img.post-image", 3
     assert_select "a[aria-label=?]", I18n.t("post.photo_of", number: 2, total: 3, title: "Tre bilder")
   end
 
