@@ -12,7 +12,10 @@ const source = readFileSync(join(publicDir, "chat_actions.js"), "utf8");
 // step aside the moment the runtime exists so nothing is sent twice.
 test("chat_actions sends from the prompt while the face runtime is absent", () => {
   assert.match(source, /faceOwnsSend = \(\) => typeof window\.MASTER_FACE\?\.sendMessage === "function"/);
-  assert.match(source, /form\.addEventListener\("submit", \(event\) => \{\s*if \(faceOwnsSend\(\)\) return;/);
+  // /new is handled first either way; any other line steps aside for the runtime, else sends here.
+  const submit = source.slice(source.indexOf('form.addEventListener("submit"'));
+  assert.ok(submit.indexOf('"/new"') < submit.indexOf("if (faceOwnsSend()) return;"), "/new is handled first");
+  assert.match(submit, /if \(faceOwnsSend\(\)\) return;\s*event\.preventDefault\(\);/);
   assert.match(source, /input\.addEventListener\("keydown", \(event\) => \{\s*if \(faceOwnsSend\(\) \|\|/);
 });
 

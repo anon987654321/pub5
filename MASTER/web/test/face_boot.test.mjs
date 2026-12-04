@@ -121,7 +121,7 @@ test("the chat keeps the CLI's monospaced presentation; the chrome takes brgen's
   assert.match(css, /#prompt-form input, #prompt-form textarea \{[^}]*font:\s*400 var\(--terminal-font-size\)\/var\(--leading-body\) var\(--font-mono\)/);
   assert.match(css, /--terminal-font-size: 1\.25rem/);
   assert.match(rules, /terminal-font-size: "1\.25rem"/);
-  assert.match(css, /--font-label:\s*"JetBrainsMono Nerd Font"/);
+  assert.match(css, /--font-label:\s*"Geist Mono", "JetBrainsMono Nerd Font"/);
   assert.match(rules, /face_interface:/);
   assert.match(rules, /prompt:\s*\n\s+font: font_code/);
 });
@@ -646,7 +646,8 @@ test("the motion-led face profile is the default and has a readable composer", (
 
   assert.match(aesthetic, /MODES\.include\?\(raw\) \? raw : "phosphor"/);
   assert.match(css, /body\[data-aesthetic="phosphor"\]/);
-  assert.match(css, /width: min\(920px, calc\(100dvw - 32px/);
+  // The terminal spans the window like the CLI; each message keeps a readable 66ch measure.
+  assert.match(css, /\.message \{[^}]*max-inline-size: 66ch/);
   assert.match(gravity, /PARTICLE_PALETTE/);
 });
 
@@ -1007,11 +1008,12 @@ test("face.css keeps primer and prompt layering stable", () => {
 test("face stylesheet uses the family tokens without aliases or a private stack", () => {
   const css = readFileSync(join(publicDir, "face.css"), "utf8");
   const tokens = readFileSync(join(root, "..", "..", "MASTER", "data", "tokens.yml"), "utf8");
-  const sharedCode = tokens.match(/font_code: &shared_font_code '([^']+)'/)?.[1];
+  // The face leads with its vendored Geist Mono, then the family's code stack.
+  const faceMono = tokens.match(/face_root:[\s\S]*?font_mono: '([^']+)'/)?.[1];
 
-  assert.ok(sharedCode, "shared_chrome.font_code carries the anchor face_root.font_mono reads");
-  assert.match(tokens, /font_mono: \*shared_font_code/);
-  assert.ok(css.includes(`--font-mono: ${sharedCode};`), "--font-mono is the shared code stack");
+  assert.ok(faceMono, "face_root.font_mono names the face's mono stack");
+  assert.ok(faceMono.startsWith('"Geist Mono", "JetBrainsMono Nerd Font"'), faceMono);
+  assert.ok(css.includes(`--font-mono: ${faceMono};`), "--font-mono is face_root.font_mono");
   assert.doesNotMatch(css, /--x-text|x_text/);
   assert.doesNotMatch(css, /--font-brand/);
   assert.doesNotMatch(css, /font-size:\s*10px/);
@@ -1099,8 +1101,8 @@ test("MASTER web and CLI share one monospaced chat contract", () => {
   const css = readFileSync(join(publicDir, "face.css"), "utf8");
   const rules = readFileSync(join(root, "..", "..", "MASTER", "data", "tokens.yml"), "utf8");
 
-  assert.match(rules, /face_root:[\s\S]*font_label:.*JetBrainsMono/);
-  assert.match(css, /--font-label:\s*"JetBrainsMono/);
+  assert.match(rules, /face_root:[\s\S]*font_label:.*"Geist Mono", "JetBrainsMono/);
+  assert.match(css, /--font-label:\s*"Geist Mono", "JetBrainsMono/);
   assert.match(css, /html, body[\s\S]*font:\s*16px\/1\.5 var\(--font\)/);
   assert.match(css, /--font: "Helvetica Neue Pro", "Helvetica Neue", Arial, sans-serif;/);
   assert.doesNotMatch(css, /var\(--font-label\)/, "MASTER face may not fall back to a second typography contract");
@@ -1459,16 +1461,19 @@ test("service worker avoids stale undigested precache", () => {
   assert.match(sw, /pathname\.startsWith\('\/assets\/'\)/);
 });
 
-test("Android wake reaches the existing face event pipe", () => {
+// The face still understands device:wake and the phone still writes its wake
+// signal atomically, but the public event stream carries no device events since
+// it was sanitized to the conversation (90570ef98); relaying wake to the face
+// waits on the operator's call.
+test("Android wake keeps its face handler and atomic signal; the public stream carries none", () => {
   const bridge = readFileSync(join(publicDir, "visual_bridge.js"), "utf8");
   const events = readFileSync(join(root, "app", "controllers", "events_controller.rb"), "utf8");
   const wake = readFileSync(join(root, "..", "..", "MASTER", "lib", "device", "wake_signal.rb"), "utf8");
   assert.match(bridge, /type === "device:wake"/);
   assert.match(bridge, /master:wake/);
   assert.match(bridge, /mode: "wake"/);
-  assert.match(events, /WakeSignal/);
-  assert.match(events, /stream_started_at/);
-  assert.match(wake, /File\.rename/);
+  assert.doesNotMatch(events, /WakeSignal/);
+  assert.match(wake, /AtomicWrite\.write_atomic/);
 });
 
 test("generated face bundles publish the source-set digest they were built from", () => {
@@ -1598,11 +1603,13 @@ test("shell chrome uses plain CLI prompt words and downloads no font", () => {
   assert.match(css, /#prompt-form \{[\s\S]*?inset-inline: 0; inset-inline-start: 0;[\s\S]*?width: 100%; max-width: none;[\s\S]*?background: transparent/);
   assert.match(css, /#prompt-form input, #prompt-form textarea \{[\s\S]*?var\(--font-mono\)/);
   assert.doesNotMatch(view, /class="sep2"|\$ <\/span>/);
-  // face_root.font_mono in MASTER/data/tokens.yml leads with JetBrainsMono.
-  assert.match(css, /--font-mono:\s*"JetBrainsMono Nerd Font"/);
-  // brgen's one family and the mono stack are installed faces; master serves no
-  // /fonts/, so an @font-face here would only be a 404 waiting for a rule to name it.
-  assert.doesNotMatch(css, /@font-face/);
+  // face_root.font_mono in MASTER/data/tokens.yml leads with the vendored Geist Mono.
+  assert.match(css, /--font-mono:\s*"Geist Mono", "JetBrainsMono Nerd Font"/);
+  // The one @font-face is the vendored Geist Mono, served from public/fonts with its
+  // licence; any other would be a 404 waiting for a rule to name it.
+  const fontFiles = [...css.matchAll(/@font-face[\s\S]*?url\("\/fonts\/([^"]+)"\)/g)].map((m) => m[1]);
+  assert.deepEqual(fontFiles, ["GeistMono-Variable.woff2"]);
+  assert.ok(existsSync(join(publicDir, "fonts", fontFiles[0])), "the vendored font is served");
   assert.doesNotMatch(css, /\.wordmark\s*\{/);
 });
 
