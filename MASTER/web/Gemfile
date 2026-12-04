@@ -24,6 +24,9 @@ group :development, :test do
   gem "brakeman", require: false
   gem "bundler-audit", require: false
   gem "rubocop-rails-omakase", require: false
+  # MASTER and every RAILS app test on Minitest 5, whose stub and Mock the
+  # suite uses; Minitest 6 moved them out to the minitest-mock gem.
+  gem "minitest", "~> 5.25"
 end
 
 gem "master", path: "../../MASTER"

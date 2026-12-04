@@ -4,6 +4,7 @@ ENV["RAILS_ENV"] ||= "test"
 ENV["MASTER_AUTH_CONFIG"] ||= File.expand_path("master_auth_config.yml", __dir__)
 require_relative "../config/environment"
 require "rails/test_help"
+require "minitest/mock"
 
 module ActiveSupport
   class TestCase
