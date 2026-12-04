@@ -60,10 +60,16 @@ module Master
         normalize_phrases(state.fetch("phrases", DEFAULT_PHRASES))
       end
 
-      def run_forever
+      # The tools are checked before the loop, so a refusal neither records
+      # nor tries to stop a recording that never started.
+      def run_forever(&)
         raise "wake word requires termux-microphone-record" unless @which.call("termux-microphone-record")
         raise "wake word requires whisper-cli" unless @which.call("whisper-cli")
 
+        listen_until_stopped(&)
+      end
+
+      def listen_until_stopped
         until @stop
           unless enabled?
             @sleeper.call(5)

@@ -82,6 +82,12 @@ module Master
 
       def first_run? = !File.exist?(@mark)
 
+      # Forced: normal verbosity hides model0 lines as model telemetry, and
+      # this one is the operator's only hint that no key is set.
+      def say_check(check)
+        Master::Trace::Dmesg.emit("#{check.name}0: #{check.says}", io: @out, force: true)
+      end
+
       # The checklist on a first run; afterwards only what is still missing.
       def run
         first = first_run?
@@ -89,7 +95,7 @@ module Master
         Master::Trace::Dmesg.status("onboard0", "first run on this #{@android ? "phone" : "host"}", io: @out) if first
         Master::Trace::Dmesg.status("env0", "created #{home(@env_file)}, comments only; uncomment one key there", io: @out) if created
         Master::Trace::Dmesg.status("android0", "this phone is not personal yet, say /android [name] to start owner onboarding", io: @out) if @android && !Device::Agent.paired?(root: @root)
-        checks.each { |check| Master::Trace::Dmesg.status("#{check.name}0", check.says, io: @out) if first || !check.ok }
+        checks.each { |check| say_check(check) if first || !check.ok }
         mark! if first
       end
 

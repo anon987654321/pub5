@@ -1025,9 +1025,14 @@ module Master
 
           def assessment_visual_source_cell(law_id:, surface:, signatures_stable:, evidence:, surface_evidence:, visual:)
             return assessment_result(:inconclusive, reason: "source generation changed during visual assessment", evidence:) unless signatures_stable
+            # Interactive behaviour is proven by its clean journey receipt, not by
+            # the rendered review, which judges rendered_ui.
+            if surface == :interactive_behavior && surface_evidence
+              return assessment_result(:assessed_clean, evidence: Array(evidence) + [surface_evidence])
+            end
             return assessment_result(:inconclusive, reason: "rendered review returned no result", evidence:) unless visual
             return assessment_result(:inconclusive, reason: visual.message.to_s, evidence:) if visual.err?
-            return assessment_result(:assessed_clean, evidence: Array(evidence) + [surface_evidence].compact) if surface == :interactive_behavior
+            return assessment_result(:inconclusive, reason: "interactive behaviour has no journey receipt", evidence:) if surface == :interactive_behavior
 
             values = visual.value!
             rows = assessment_findings_for_law(values[:findings] || values["findings"], law_id)

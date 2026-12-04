@@ -47,8 +47,12 @@ class TestChatSseContract < Minitest::Test
     assert_includes enhance, "with_master_fiber"
   end
 
+  # The public stream keeps an allowlist of fields (90570ef98) rather than
+  # stripping known ones, so conversation and job ids never reach it.
   def test_visitor_sse_strips_conversation_as_well_as_job_id
     source = File.read(File.join(WEB_ROOT, "app", "controllers", "events_controller.rb"))
-    assert_includes source, ':conversation, "conversation"'
+    allowed = source[/data: data\.slice\(([^)]*)\)/, 1]
+    assert allowed, "the public SSE payload is an allowlist"
+    refute_match(/conversation|job/, allowed)
   end
 end

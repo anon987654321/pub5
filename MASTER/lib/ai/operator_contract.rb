@@ -81,7 +81,6 @@ module Master
           "retry only bounded, idempotent observations; after unknown mutation inspect processes, locks, receipts and state; never rerun a whole deploy or roll back on guesswork.",
           "Disk, route, PF, doas, account, DNS, TLS, upgrade and reboot changes need approval, recovery access and native validation; receipts record host/release, argv, status, deployed SHA and recovery, with secrets redacted.",
           "Use Ruby for file/data parsing; use argv through Master::Io::Exec, not shell interpolation.",
-          "interactive command shell: zsh; scripts follow their shebang; remote commands follow the verified target shell.",
           "Keep commands readable: one meaningful operation per line; && only for a real dependency.",
           "Never claim success without observable verification; unknown, unmeasured, blocked and failed are distinct.",
           "Human output separates conversation, result, state and diagnostic; raw telemetry is not prose.",

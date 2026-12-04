@@ -83,8 +83,12 @@ module Operator
 
     private
 
+    # Commands are registered as `"name" =>` rows, and the device family as one
+    # `%w[screen … doctor].to_h` list (command_registry.rb), which counts too.
     def slashes(text)
-      text.to_s.scan(/^\s+"(\w+)" =>/).flatten.uniq.sort
+      rows = text.to_s.scan(/^\s+"(\w+)" =>/).flatten
+      families = text.to_s.scan(/%w\[([\w\s]+)\]\.to_h do \|name\|/).flat_map { |(words)| words.split }
+      (rows + families).uniq.sort
     end
 
     def personas(text)
