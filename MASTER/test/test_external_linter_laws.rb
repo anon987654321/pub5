@@ -277,6 +277,86 @@ class TestExternalLinterLaws < Minitest::Test
   # explicit --config, reek fell back to its built-in defaults and reported the
   # smells MASTER turns off (TooManyStatements, NilCheck) as findings on every
   # commit. Name MASTER's config, the way RubocopLaw names its own.
+  def test_prefetch_does_not_cache_missing_rubocop_entries_or_failed_reports
+    Dir.mktmpdir do |root|
+      calls = 0
+      capture = lambda do |*args, **|
+        calls += 1
+        path = args.last
+        report = calls == 1 ? { "files" => [] } : { "files" => [{ "path" => path, "offenses" => [] }] }
+        [JSON.generate(report), "", Struct.new(:exitstatus).new(0)]
+      end
+      with_linter(root:, capture:) do |law, path|
+        File.write(path, "x = 1\n")
+        law.prefetch([path])
+        assert_empty Dir.glob(File.join(root, ".master/lint_cache/*.json"))
+        assert_empty law.check("", path:)
+        assert_equal 2, calls
+      end
+    end
+    with_rubocop_report(stdout: '{"files":[{"offenses":[]}]}', exitstatus: 124) do |law|
+      assert_match(/unexpected exit 124/, law.check("", path: "sample.rb").first.message)
+    end
+  end
+
+  def test_prefetch_does_not_cache_results_when_a_file_changes_mid_batch
+    Dir.mktmpdir do |root|
+      capture = lambda do |*args, **|
+        path = args.last
+        File.write(path, "x = 2\n")
+        [JSON.generate("files" => [{ "path" => path, "offenses" => [] }]), "", Struct.new(:exitstatus).new(0)]
+      end
+      with_linter(root:, capture:) do |law, path|
+        File.write(path, "x = 1\n")
+        law.prefetch([path])
+        assert_empty Dir.glob(File.join(root, ".master/lint_cache/*.json"))
+      end
+    end
+  end
+
+  def test_prefetch_rejects_a_changed_configuration
+    Dir.mktmpdir do |root|
+      config = File.join(root, ".rubocop.yml")
+      File.write(config, "{}\n")
+      capture = lambda do |*args, **|
+        File.write(config, "AllCops: {}\n")
+        [JSON.generate("files" => [{ "path" => args.last, "offenses" => [] }]), "", Struct.new(:exitstatus).new(0)]
+      end
+      with_linter(root:, capture:) do |law, path|
+        File.write(path, "x = 1\n")
+        law.prefetch([path])
+        assert_empty Dir.glob(File.join(root, ".master/lint_cache/*.json"))
+      end
+    end
+  end
+
+  def test_prefetch_does_not_measure_the_worktree_for_a_staged_override
+    Dir.mktmpdir do |root|
+      capture = ->(*, **) { flunk "prefetch read the wrong source" }
+      with_linter(root:, capture:) do |law, path|
+        File.write(path, "working = :tree\n")
+        Master::Fix::Scan::SourceOverride.with(path => "staged = :blob\n") { law.prefetch([path]) }
+        assert_empty Dir.glob(File.join(root, ".master/lint_cache/*.json"))
+      end
+    end
+  end
+
+  def test_prefetch_hashes_configuration_once_at_each_batch_boundary
+    Dir.mktmpdir do |root|
+      files = %w[a.rb b.rb c.rb].map { |name| File.join(root, name).tap { |path| File.write(path, "x = 1\n") } }
+      File.write(File.join(root, ".rubocop.yml"), "{}\n")
+      File.write(File.join(root, "Gemfile.lock"), "GEM\n")
+      capture = ->(*, **) { [JSON.generate("files" => files.map { |path| { "path" => path, "offenses" => [] } }), "", Struct.new(:exitstatus).new(0)] }
+      with_linter(root:, capture:) do |law, _|
+        calls = 0
+        original = law.method(:input_digest)
+        law.stub(:input_digest, ->(path) { calls += 1; original.call(path) }) { law.prefetch(files) }
+        assert_equal 4, calls
+        assert_equal 3, Dir.glob(File.join(root, ".master/lint_cache/*.json")).size
+      end
+    end
+  end
+
   def test_every_file_is_judged_by_the_masters_reek_config
     seen = nil
     capture = lambda do |*args, **_options|

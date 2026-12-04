@@ -54,16 +54,28 @@ module Master
           def prefetch(paths)
             return unless linter_available?(linter_name)
 
-            todo = paths.select { |path| path.end_with?(".rb") && File.file?(path) }
-            todo = todo.reject { |path| (key = lint_cache_key(single_argv(path))) && read_lint_cache(key) }
-            todo.each_slice(PREFETCH_BATCH) { |batch| prefetch_batch(batch) }
+            candidates = paths.uniq.select do |path|
+              path.end_with?(".rb") && File.file?(path) && !Master::Fix::Scan::SourceOverride.for(path)
+            end
+            candidates.each_slice(PREFETCH_BATCH) { |batch| prefetch_batch(batch) }
           end
 
           def prefetch_batch(batch)
-            report = run_linter_json(*single_argv(batch.first)[0...-1], *batch)
-            batch.each do |path|
-              key = lint_cache_key(single_argv(path))
-              write_lint_cache(key, report_for(report, path)) if key
+            argv = single_argv(batch.first)
+            inputs = lint_input_digests(argv)
+            pending = batch.to_h { |path| [path, lint_cache_key(single_argv(path), inputs:)] }
+                           .reject { |_, key| !key || read_lint_cache(key) }
+            return if pending.empty?
+
+            report = run_linter_json(*argv[0...-1], *pending.keys)
+            closing = lint_input_digests(argv)
+            return unless inputs == closing
+
+            pending.each do |path, key|
+              next unless key == lint_cache_key(single_argv(path), inputs: closing)
+
+              slice = report_for(report, path)
+              write_lint_cache(key, slice) unless slice.nil?
             end
           rescue StandardError => e
             Master::Ground::Swallow.log(e, context: "linter prefetch #{linter_name}")
@@ -101,15 +113,22 @@ module Master
             report
           end
 
-          def lint_cache_key(argv, source: nil)
+          def lint_cache_key(argv, source: nil, inputs: nil)
             target = File.expand_path(argv.last.to_s, @root)
             digest = read_digest(target, source)
             return unless digest
 
-            inputs = LINT_INPUTS.map { |name| File.join(@root, name) }.select { |path| File.file?(path) }
-            parts = [argv.first(argv.size - 1), target, digest,
-                     inputs.map { |path| input_digest(path) }]
+            parts = ["lint-v2", argv.first(argv.size - 1), target, digest,
+                     inputs || lint_input_digests(argv)]
             Digest::SHA256.hexdigest(JSON.generate(parts))
+          end
+
+          # Include the actual selected config even when it lives outside the
+          # scan root. Read shared inputs once per batch boundary.
+          def lint_input_digests(argv)
+            config = argv[argv.index("--config") + 1]
+            paths = (LINT_INPUTS.map { |name| File.join(@root, name) } + [config]).uniq
+            paths.filter_map { |path| [path, input_digest(path)] if File.file?(path) }
           end
 
           # The digest of what the linter reads: the piped source, else the file; nil with neither.
@@ -150,6 +169,9 @@ module Master
               ::Operator::RubyRunner.bundle_cmd(root: @root), "exec", *argv, chdir: @root, stdin_data:
             )
             raise empty_report_error(argv.first, stderr:, status:) if stdout.empty?
+
+            allowed = argv.first == "reek" ? [0, 2] : [0, 1]
+            report_failure(argv.first, "unexpected exit #{status.exitstatus || 'signal'}") unless allowed.include?(status.exitstatus)
 
             JSON.parse(stdout)
           rescue JSON::ParserError => e
@@ -211,8 +233,10 @@ module Master
 
           # The batch report narrowed to one file, as rubocop would have answered for that file alone.
           def report_for(report, path)
-            entry = Array(report["files"]).find { |file| same_file?(file["path"], path) }
-            report.merge("files" => [entry || { "path" => path, "offenses" => [] }])
+            return unless report.is_a?(Hash) && report["files"].is_a?(Array)
+
+            entry = report["files"].find { |file| file.is_a?(Hash) && same_file?(file["path"], path) }
+            report.merge("files" => [entry]) if entry && entry["offenses"].is_a?(Array)
           end
         end
 
@@ -277,7 +301,16 @@ module Master
           def stdin_argv(path) = ["reek", "--config", config_path, "--format", "json", "--stdin-filename", path]
 
           # The smells the batch found in this file; a file with none answers an empty list.
-          def report_for(report, path) = Array(report).select { |smell| same_file?(smell["source"], path) }
+          def report_for(report, path)
+            return unless report.is_a?(Array) && report.all? do |smell|
+              smell.is_a?(Hash) && smell["source"].is_a?(String) && !smell["source"].empty? &&
+                smell["smell_type"].is_a?(String) && !smell["smell_type"].empty? &&
+                smell["message"].is_a?(String) && !smell["message"].empty? &&
+                (smell["lines"].nil? || (smell["lines"].is_a?(Array) && smell["lines"].all? { |line| line.is_a?(Integer) && line.positive? }))
+            end
+
+            report.select { |smell| same_file?(smell["source"], path) }
+          end
         end
 
         ::Law.define(:reek) do
