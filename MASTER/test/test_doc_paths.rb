@@ -59,7 +59,7 @@ class TestDocPaths < Minitest::Test
       "MASTER/lib/fix/mission.rb" => /class Mission/,
       "MASTER/lib/fix/restructure.rb" => /class Restructure/,
       "MASTER/lib/fix/watch_loop.rb" => /class WatchLoop/,
-      "MASTER/lib/fix/improve/engine.rb" => /class Engine/,
+      "MASTER/lib/fix/improve.rb" => /class Engine/,
       "MASTER/lib/fix/improve/restructure.rb" => /class Restructure/,
       "MASTER/lib/fix/restructure_sweep.rb" => /class RestructureSweep/,
       "MASTER/lib/fix/governor.rb" => /class Governor/,
