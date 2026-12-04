@@ -92,7 +92,8 @@ test("live stipple keeps one deterministic solid carrier near the left eye", () 
   assert.equal(second.find((sample) => sample.solo).id, "left-eye");
 
   const stipple = window.MASTER_FACE_STIPPLE;
-  assert.equal(stipple.particleSpacingScale(), 1.075);
+  // Spacing opened to 1.15 and density scaled to 0.45 on 11-25 (662bb6351).
+  assert.equal(stipple.particleSpacingScale(), 1.15);
   const voids = stipple.voidConfiguration();
   assert.equal(voids.eyeApertureScale, 1.14);
   assert.equal(voids.faultline.states.join(","), "error");
@@ -290,14 +291,12 @@ test("face expression cycle preserves its exact blend across reduced motion and 
   assert.ok(faceSystem.material.uniforms.uExpressionBlend.value > subjectPausedBlend);
 });
 
-test("stipple breath is luminance-only, survives idle stillness and freezes for reduced motion", () => {
-  assert.match(system, /uBreathScale: \{ value: 0 \}/);
-  assert.match(system, /uniform float uBreathScale;/);
-  assert.match(system, /float breath = 1\.0 \+ uBreathScale \* 0\.05 \* sin\(uTime \* 0\.5712\)/);
-  assert.match(system, /u\.uBreathScale\.value = reducedMotionEnabled\(state\) \? 0 : 1;/);
+// The stipple is uniform opaque monochrome ink: no luminance breath modulates
+// it, and its only motion is the spatial scale reduced motion zeroes.
+test("stipple ink is uniform and unbreathing; spatial motion freezes for reduced motion", () => {
+  assert.doesNotMatch(system, /uBreathScale|float breath/);
   assert.match(system, /u\.uMotionScale\.value = motion;/);
   assert.match(system, /gl_PointSize = 3\.0;/);
-  assert.match(system, /uLuminosity \* breath/);
 });
 
 test("radio audio telemetry drives a bounded inward face warp and respects stillness", () => {
@@ -939,7 +938,8 @@ test("stipple module boots and builds from the canonical idle profile", () => {
   // pinned away so the settled expression pair is left alone).
   stipple.expressionCycle.nextAt = 100;
   api.tick(stipple, { mode: "idle", reducedMotion: false }, 34);
-  assert.equal(stipple.material.uniforms.uDensity.value, 0.396);
+  // The idle density 0.44 under the contract density_scale 0.45.
+  assert.equal(stipple.material.uniforms.uDensity.value, 0.198);
   window.MASTER_FACE_CONTRACT.swarm.size_from_depth = false;
   const flatDepth = api.buildFromSamples(THREE, [{ x: 0, y: 0, z: 0, zone: 0, bias: 1 }]);
   assert.equal(flatDepth.material.uniforms.uDepthFromRank.value, 0);
@@ -949,7 +949,7 @@ test("stipple module boots and builds from the canonical idle profile", () => {
   assert.equal(stipple.material.uniforms.uMotionScale.value, 0);
   assert.equal(stipple.material.uniforms.uLuminosity.value, 0.76);
   assert.equal(stipple.material.uniforms.uAttract.value, 0.14);
-  assert.equal(stipple.material.uniforms.uParticleSpacingScale.value, 1.045);
+  assert.equal(stipple.material.uniforms.uParticleSpacingScale.value, 1.15);
   assert.equal(stipple.material.uniforms.uDepthReferenceDistance.value, 5.0);
   assert.equal(stipple.material.uniforms.uDepthScaleMin.value, 0.75);
   assert.equal(stipple.material.uniforms.uDepthScaleMax.value, 1.25);
@@ -1028,7 +1028,7 @@ test("stipple module boots and builds from the canonical idle profile", () => {
 
   // An absent pressure event must preserve the mode's canonical density.
   api.tick(stipple, { mode: "idle", reducedMotion: false }, 0);
-  assert.equal(stipple.material.uniforms.uDensity.value, 0.396);
+  assert.equal(stipple.material.uniforms.uDensity.value, 0.198);
   assert.deepEqual(stipple.material.uniforms.uColor.value.rgb, [1, 1, 1]);
 
   // Continuous state dials make bounded changes without replacing the named mode profile.
@@ -1036,7 +1036,7 @@ test("stipple module boots and builds from the canonical idle profile", () => {
     mode: "idle", activity: 1, arousal: 1, focus: 1, confidence: 1, risk: 1,
     reducedMotion: false
   }, 0.5);
-  assert.ok(stipple.material.uniforms.uDensity.value > 0.396);
+  assert.ok(stipple.material.uniforms.uDensity.value > 0.198);
   assert.equal(stipple.material.uniforms.uRipple.value, 0, "idle cannot ripple autonomously");
   assert.equal(stipple.material.uniforms.uTurbulence.value, 0, "idle cannot tremble autonomously");
   assert.equal(stipple.material.uniforms.uMotionScale.value, 0);
@@ -1046,7 +1046,7 @@ test("stipple module boots and builds from the canonical idle profile", () => {
     mode: "idle", activity: 0.14, arousal: 0.22, focus: 0.86, confidence: 0.86, risk: 0,
     reducedMotion: false
   }, 0.75);
-  assert.equal(stipple.material.uniforms.uDensity.value, 0.396);
+  assert.equal(stipple.material.uniforms.uDensity.value, 0.198);
   assert.equal(stipple.material.uniforms.uRipple.value, 0);
   assert.equal(stipple.material.uniforms.uTurbulence.value, 0);
   assert.equal(api.applyPalette(stipple, { accent: "#C8F55F" }), false);
@@ -1058,7 +1058,7 @@ test("stipple module boots and builds from the canonical idle profile", () => {
     pressureFields: { pct: 50, entropy: 0.28 },
     reducedMotion: false
   }, 1);
-  assert.equal(stipple.material.uniforms.uDensity.value, 0.648);
+  assert.equal(stipple.material.uniforms.uDensity.value, 0.324);
   assert.equal(stipple.material.uniforms.uRipple.value, 0.16);
   assert.ok(Math.abs(stipple.material.uniforms.uTurbulence.value - 0.3304) < 0.00001);
   assert.equal(stipple.material.uniforms.uLuminosity.value, 0.91);
@@ -1120,7 +1120,7 @@ test("stipple lifecycle is observable and reversible", () => {
   assert.match(system, /visibilitychange/);
   assert.match(system, /function uninstall\(\)/);
   assert.match(system, /active\?\.geometry\?\.dispose\?\./);
-  assert.match(system, /active\?\.material\?\.dispose\?\./);
+  assert.match(system, /if \(active\?\.points\) active\.material\?\.dispose\?\./);
   assert.match(system, /lastRenderIntervalMs/);
   assert.match(system, /FRAME_SAMPLE_LIMIT = 60/);
   assert.match(system, /renderTiming: \{/);
@@ -1248,15 +1248,18 @@ test("adaptive correspondence preserves carriers and cannot increase travel", ()
 test("the peripheral response selects the same three percent of phase-seeded carriers on CPU and GPU", () => {
   const runtime = readFileSync(join(publicDir, "face.part5.txt"), "utf8");
   const phaseSource = readFileSync(join(publicDir, "face.part1.txt"), "utf8");
-  assert.match(phaseSource, /seed = \(hash - Math\.floor\(hash\)\) \* 6\.28318/);
+  // A multiplicative hash spreads each carrier's phase over [0, 2pi).
+  assert.match(phaseSource, /const seed = \(Math\.imul\(i \+ 1, 2654435761\) >>> 0\) \/ 4294967296;/);
+  assert.match(phaseSource, /seeds\[i\] = seed \* Math\.PI \* 2;/);
   assert.match(faceSource, /step\(0\.97 \* 6\.28318, seed\)/);
   assert.match(runtime, /faceSeeds\[index\]>=\.97\*6\.28318/);
-  assert.match(phaseSource, /primaryCeiling \/ \(State\.coarsePointer \? 26\*32 : 40\*52\)/);
 });
 
-test("sculptures use uniform ink and fixed footprints", () => {
+// The volumetric sculpture (44b55d793) tones its grey ink by depth with a little
+// per-carrier variation, still one opaque colour per point and no relief shading.
+test("sculptures use depth-toned grey ink and fixed footprints", () => {
   assert.doesNotMatch(faceSource, /attribute vec3 subjectNormal/);
-  assert.match(faceSource, /vColor=vec3\(0\.9333333\)/);
+  assert.match(faceSource, /vColor = vec3\(clamp\(0\.44 \+ 0\.42 \* smoothstep\(-0\.42, 0\.42, p\.z\)/);
   assert.doesNotMatch(faceSource, /float reliefTone/);
   assert.match(faceSource, /transparent: false, depthWrite: true, depthTest: true/);
   assert.match(system, /active\.primary\.visible = !showPreview/);

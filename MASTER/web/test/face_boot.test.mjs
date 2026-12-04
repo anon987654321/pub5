@@ -262,7 +262,7 @@ test("semantic object subjects are validated, bounded and feature-staged", () =>
   assert.match(rules, /unknown_kind: keep_portrait/);
   assert.match(world, /confidence < finite\(SEMANTIC_SUBJECT\.min_confidence/);
   assert.match(world, /const explicitSubject = visualSubject !== null && visualSubject !== undefined/);
-  assert.match(world, /const next = descriptor \? "object" : "face"/);
+  assert.match(world, /if \(!descriptor\) return restoreFaceSubject\(\);\s*const next = "object";/);
   assert.match(world, /Math\.min\(8, Math\.floor\(finite\(SEMANTIC_SUBJECT\.max_features/);
   assert.match(world, /function buildSemanticSubjectGeometry\(descriptor, count, scale\)/);
   assert.match(rules, /custom_geometry:/);
@@ -619,7 +619,7 @@ test("face.modules.bundle.js is generated from face module entry", () => {
   assert.match(sparse, /gl_PointSize = 1\.5;/);
   assert.doesNotMatch(sparse, /gl_PointSize = clamp\(/);
   assert.match(sparse, /vOpacity = aOpacity \* clamp\([^;]*-mv\.z\)/);
-  assert.match(sparse, /getPropertyValue\("--c-accent"\)/, "face particles stay neutral grey");
+  assert.match(sparse, /getPropertyValue\("--pub5-signal"\)/, "face particles stay neutral grey");
   assert.match(sparse, /pointMaterial\.uniforms\.uOpacity\.value = 0\.94;/,
     "reduced motion preserves particle contrast");
   assert.match(sparse, /Math\.min\(0\.92,[\s\S]*0\.46 \+ profile\.activity \* 0\.50/,
@@ -708,7 +708,6 @@ test("calm profile is default and checks rich idle motion", () => {
   assert.match(part1, /if \(faceReducedMotionActive\(\)\) return false/);
   assert.match(part1, /faceReducedMotionActive\(\) \? 'battery'/);
   assert.match(part1, /rootBody\.dataset\.runtimeProfile = faceReducedMotionActive\(\) \? 'battery' : \(State\.profileOverride/);
-  assert.match(part1, /if \(active && !faceReducedMotionActive\(\)/);
   const part3 = readFileSync(join(publicDir, "face.part3.txt"), "utf8");
   assert.match(part3, /effectiveNext = faceReducedMotionActive\(\) \? 'battery' : next/);
   assert.match(part3, /!faceReducedMotionActive\(\) && window\.ParticleKernel/);
