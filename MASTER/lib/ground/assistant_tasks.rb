@@ -96,26 +96,33 @@ module Master
         end
       end
 
+      # Urgency first: open before completed, dated before undated, soonest due
+      # first. Equal urgency puts the newest first by ledger position, since
+      # tasks created in one second share created_at and sort_by is not stable.
+      # The bound keeps the 50 most urgent; search reads every row.
       def list_tasks(state, query)
-        needle = query.to_s.strip.downcase
-        rows = state.fetch("tasks").select do |task|
-          needle.empty? || [task["id"], task["title"], task["description"], task["state"]]
-            .compact.any? { |value| value.to_s.downcase.include?(needle) }
-        end
-        rows = rows.sort_by do |task|
-          [task["state"] == "completed" ? 1 : 0, task["due_at"].to_s.empty? ? 1 : 0,
-           task["due_at"].to_s, task["created_at"].to_s]
-        end
+        ranked = matching_tasks(state, query).each_with_index.sort_by { |task, position| urgency(task, position) }
+        rows = ranked.map(&:first)
         current_time = Time.iso8601(now)
         {
           "status" => "ok",
           "count" => rows.size,
-          # The sort stays urgency-first; the bound cuts the tail so the
-          # newest rows survive a full ledger. Search reads every row.
-          "tasks" => rows.last(50).map { |task| public_task(task).merge("overdue" => overdue?(task, current_time)) },
+          "tasks" => rows.first(50).map { |task| public_task(task).merge("overdue" => overdue?(task, current_time)) },
           "truncated" => rows.size > 50,
           "note" => "Overdue tasks are labeled when listed. #{DELIVERY}",
         }
+      end
+
+      def urgency(task, position)
+        [task["state"] == "completed" ? 1 : 0, task["due_at"].to_s.empty? ? 1 : 0, task["due_at"].to_s, -position]
+      end
+
+      def matching_tasks(state, query)
+        needle = query.to_s.strip.downcase
+        state.fetch("tasks").select do |task|
+          needle.empty? || [task["id"], task["title"], task["description"], task["state"]]
+            .compact.any? { |value| value.to_s.downcase.include?(needle) }
+        end
       end
 
       def create!(state, title:, description:, due_at:, priority:)

@@ -114,7 +114,7 @@ class PledgeProfileTest < Minitest::Test
     assert_includes monotonic.practice, "one-way door"
     assert_includes ::Law.definitions.fetch(:PLEDGE_STAGED).fix, "stage 2"
     assert_includes ::Law.definitions.fetch(:BOUNDED_OPERATION_LIFECYCLE).fix, "process group"
-    assert_includes ::Law.definitions.fetch(:PROACTIVE_DEFECT_AUDIT).practice, "whole trust boundaries"
+    assert_includes ::Law.definitions.fetch(:PROACTIVE_DEFECT_AUDIT).practice, "the control that failed"
   end
 
   def test_stage_two_is_a_strict_capability_reduction

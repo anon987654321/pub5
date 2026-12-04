@@ -23,15 +23,20 @@ class DeployLogTest < Minitest::Test
     end
   end
 
+  # The log is owner-only, in an owner-only directory, at the path it was given.
+  def assert_private_log_in(dir, path)
+    assert File.file?(path)
+    assert_equal 0o600, File.stat(path).mode & 0o777
+    assert_equal 0o700, File.stat(dir).mode & 0o777
+    assert_equal dir, File.dirname(path)
+  end
+
   def test_local_log_is_private_and_keeps_all_lines_without_remote_file_paths
     Dir.mktmpdir do |dir|
       publisher = FakePublisher.new
       log = Operator::DeployLog.new(app: "all", sha: "a" * 40, directory: dir, publisher:)
 
-      assert File.file?(log.path)
-      assert_equal 0o600, File.stat(log.path).mode & 0o777
-      assert_equal 0o700, File.stat(dir).mode & 0o777
-      assert_match(%r{/deployments/|/tmp/}, log.path)
+      assert_private_log_in(dir, log.path)
       refute_includes File.read(log.path), "/var/log/pub5"
     end
   end

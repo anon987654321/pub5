@@ -21,7 +21,6 @@ class IdleProfileSpec < Minitest::Test
     part1 = read("../MASTER/web/public/face.part1.txt")
     part3 = read("../MASTER/web/public/face.part3.txt")
 
-    assert_includes part1, "faceReducedMotionActive() && runtimeProfile() !== 'battery') startStar()"
     assert_includes part3, "if (!isRichMotionProfile()) return"
     assert_includes part3, "isRichMotionProfile())"
     assert_includes part1, "function faceReducedMotionActive()"

@@ -37,7 +37,8 @@ class TestModelParse < Minitest::Test
     assert_equal "https://example.com/guide", e.args[:url]
     assert_equal 0.5, e.args[:wait]
     assert_equal false, e.args[:links]
-    assert_equal :policy_gated, e.reversibility.kind
+    # Page scripts can mutate remote state, so a visit needs approval (ed4440fe1).
+    assert_equal :approval_required, e.reversibility.kind
   end
 
   def test_browser_effect_schema_declares_bounded_read_only_fields
@@ -141,7 +142,8 @@ class TestModelOffer < Minitest::Test
   def test_read_only_capabilities_hide_exec_write_and_mutating_git_operations
     proof = Master::Core::Proof.new
     world = Master::Core::World.new(
-      root: Dir.pwd, capabilities: Master::Core::Capabilities.read_only, probe: ->(_argv) { nil }
+      root: Dir.pwd, capabilities: Master::Core::Capabilities.read_only, probe: ->(_argv) { nil },
+      process_runner: Master::Io::Exec
     )
     scope = proof.scope.merge(git_operations: world.git_operations)
     schema = Master::Core::Model.offer(world.verbs, scope)

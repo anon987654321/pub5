@@ -14,8 +14,13 @@ class ExternalAuditRedirectTest < Minitest::Test
     Net::HTTPFound.new("1.1", "302", "Found").tap { |response| response["Location"] = location }
   end
 
+  # SsrfGuard.request returns a response whose body it has already read, so
+  # Net::HTTP lets the caller take #body; a fresh fixture must say so too.
   def ok(body)
-    Net::HTTPOK.new("1.1", "200", "OK").tap { |response| response.body = body }
+    Net::HTTPOK.new("1.1", "200", "OK").tap do |response|
+      response.instance_variable_set(:@read, true)
+      response.body = body
+    end
   end
 
   def test_same_host_redirect_uses_a_fresh_bounded_request_for_each_hop

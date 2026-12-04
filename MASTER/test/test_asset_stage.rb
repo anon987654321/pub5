@@ -31,7 +31,7 @@ class AssetStageTest < Minitest::Test
     script = Shellwords.split(target.unpack_command).last
 
     assert script.start_with?("set -eu; ")
-    assert_includes script, "assets.stage.$$"
+    assert_includes script, "dir=/home/brgen/app/public/assets; stage=\"$dir.stage.$$\""
     assert_includes script, "tar -xf - -C \"$stage\""
     assert_includes script, "mv \"$stage\" /home/brgen/app/public/assets"
     assert script.end_with?("chown -R brgen /home/brgen/app/public/assets")

@@ -288,9 +288,9 @@ class StreamStageTest < Minitest::Test
     path = File.join(temporary_path, "large.rb")
     File.write(path, "# " + ("x" * 260_000) + "\\n")
     graph = FakeGraph.new(temporary_path)
-    graph.define_singleton_method(:source_digest) do |file|
-      Digest::SHA256.file(file).hexdigest
-    end
+    # Hashed before the stub, so only read_related's own reads are counted.
+    digest = Digest::SHA256.file(path).hexdigest
+    graph.define_singleton_method(:source_digest) { |_file| digest }
     original_open = File.method(:open)
     read_sizes = []
 
@@ -399,7 +399,8 @@ class StreamStageTest < Minitest::Test
   def circuit_open? = false
   def llm_stage_resources_ok?(_pass) = true
 
-  def temporary_path = @temporary_path ||= Dir.mktmpdir
+  # Real path: read_related opens File.realpath(root), and macOS /var is a symlink.
+  def temporary_path = @temporary_path ||= File.realpath(Dir.mktmpdir)
 
   # A FakeGraph over real files: the target, its callers and its dependencies, and the dynamic call
   # (file => method name) each reports.

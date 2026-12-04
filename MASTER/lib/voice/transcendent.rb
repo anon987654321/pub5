@@ -187,6 +187,8 @@ module Master
         [resolved_voice, resolved_rate, resolved_pitch]
       end
 
+      # The ceilings are the eager base (+6% here, +8Hz below): lower ones cut
+      # the house delivery to +2%/+4Hz while the policy stated +6%/+6Hz.
       def supportive_rate(clean, style, cfg)
         words = clean.split.length
         base = case style.to_sym
@@ -201,7 +203,7 @@ module Master
         warmth = cfg["warmth"].to_f.clamp(0.0, 1.0)
         depth = cfg["depth"].to_f.clamp(0.0, 1.0)
         delta = ((warmth - 0.5) * -2.0 + (depth - 0.5) * -1.0).round
-        format("%+d%%", (base + delta).clamp(-10, 2))
+        format("%+d%%", (base + delta).clamp(-10, 6))
       end
 
       def supportive_pitch(clean, style, cfg)
@@ -217,7 +219,7 @@ module Master
                end
         depth = cfg["depth"].to_f.clamp(0.0, 1.0)
         delta = ((depth - 0.5) * 14.0).round
-        format("%+dHz", (base - delta).clamp(-28, 4))
+        format("%+dHz", (base - delta).clamp(-28, 8))
       end
 
       def warm_erratic_prosody(voice, clean, style, _voice_locked, style_locked, resolved_voice)

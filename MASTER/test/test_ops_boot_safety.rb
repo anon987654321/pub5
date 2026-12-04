@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-require "minitest/autorun"
-require_relative "../lib/master"
+require_relative "test_helper"
 
 class BootSafetySpec < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
@@ -100,16 +99,21 @@ class BootSafetySpec < Minitest::Test
     source = File.read(CLI)
     assert_includes source, "RuntimeLoopGuards.install!"
     assert_operator source.index("Master.boot"), :<, source.index("RuntimeLoopGuards.install!")
-    boot = File.read(MASTER_BOOT)
-    # Master.boot runs boot_container inside Dmesg.booting; the runtime is prepared first thing there.
-    assert_includes boot[boot.index("def boot(root"), 120], "boot_container(root:)"
-    assert_includes boot[boot.index("def boot_container(root"), 80], "prepare_runtime!",
-                    "Master.boot prepares the runtime before it boots"
+    assert_boot_prepares_runtime_first(File.read(MASTER_BOOT))
 
     runtime_source = File.read(MASTER_RUNTIME)
     assert_includes runtime_source, "install_process_guards!"
     assert_operator runtime_source.index("apply_process_defaults!"), :<,
       runtime_source.index("install_process_guards!", runtime_source.index("def prepare_runtime!"))
+  end
+
+  # Master.boot runs boot_container inside Dmesg.booting, and boot_container
+  # prepares the runtime before any device or onboarding work.
+  def assert_boot_prepares_runtime_first(boot)
+    assert_includes boot[boot.index("def boot(root"), 120], "boot_container(root:)"
+    container = boot[boot.index("def boot_container(root")..]
+    assert_operator container.index("prepare_runtime!"), :<, container.index("emit_device_status"),
+                    "Master.boot prepares the runtime before any device or onboarding work"
   end
 
   def test_stale_process_lock_can_reclaim_a_dilla_player_only

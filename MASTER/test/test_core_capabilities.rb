@@ -35,12 +35,13 @@ class CoreCapabilitiesTest < Minitest::Test
   end
 
   def test_browser_process_capability_is_limited_to_mutating_operation_profiles
+    caps = Master::Core::Capabilities
     %i[fix repair deploy].each do |profile|
-      assert Capabilities.for(profile).allow?(:browser), "#{profile} should admit the scoped browser broker"
+      assert caps.for(profile).allow?(:browser), "#{profile} should admit the scoped browser broker"
     end
 
     %i[boot model observe plan device world].each do |profile|
-      refute Capabilities.for(profile).allow?(:browser), "#{profile} must not inherit a browser process"
+      refute caps.for(profile).allow?(:browser), "#{profile} must not inherit a browser process"
     end
   end
 
