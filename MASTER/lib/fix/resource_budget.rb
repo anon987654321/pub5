@@ -262,31 +262,36 @@ module Master
         @config.dig("load", section, key).to_f.then { |value| value.positive? ? value : fallback }
       end
 
+      # Inside a container /proc/loadavg is the shared node's load, not this
+      # process's pressure: the 2026-11-26 /fix RAILS/bsdports pass watched
+      # the model gate defer every call at "load 44 is over 3.0" while the
+      # container itself idled at under 1% of its two CPUs — the 44 was the
+      # node's other tenants. When the kernel exposes this cgroup's own CPU
+      # accounting, load is what we demand (average CPUs used over the
+      # window since the last measurement, the same scale a load average
+      # reports, so the configured ceilings keep their meaning); a first
+      # reading is unmeasured until a second sample. Never substitute another
+      # tenant's load for that missing interval, so the accounting is asked
+      # first: a Linux image can carry sysctl too. Hosts without cgroup
+      # accounting — macOS, OpenBSD, a VM with no controllers mounted — keep
+      # the host load average.
       def load_average
-        # OpenBSD keeps sysctl in /sbin, macOS in /usr/sbin.
+        usage_ns = own_cpu_usage_ns
+        return load_from_cpu_usage(usage_ns) if usage_ns
+
+        host_load_average
+      rescue StandardError
+        nil
+      end
+
+      # OpenBSD keeps sysctl in /sbin, macOS in /usr/sbin; Linux reads /proc.
+      def host_load_average
         sysctl = ["/sbin/sysctl", "/usr/sbin/sysctl"].find { |path| File.executable?(path) }
         if sysctl
           out, status = Master::Io::Exec.capture2e(sysctl, "-n", "vm.loadavg")
           return out.to_s[/\d+(?:\.\d+)?/]&.to_f if status.success?
         end
-        # Inside a container /proc/loadavg is the shared node's load, not this
-        # process's pressure: the 2026-11-26 /fix RAILS/bsdports pass watched
-        # the model gate defer every call at "load 44 is over 3.0" while the
-        # container itself idled at under 1% of its two CPUs — the 44 was the
-        # node's other tenants. When the kernel exposes this cgroup's own CPU
-        # accounting, load is what we demand (average CPUs used over the
-        # window since the last measurement, the same scale a load average
-        # reports, so the configured ceilings keep their meaning); a first
-        # reading is unmeasured until a second sample. Never substitute another
-        # tenant's load for that missing interval. Hosts without cgroup accounting — macOS,
-        # OpenBSD, a VM with no controllers mounted — keep loadavg everywhere.
-        if (usage_ns = own_cpu_usage_ns)
-          load_from_cpu_usage(usage_ns)
-        else
-          File.read("/proc/loadavg").to_f if File.file?("/proc/loadavg")
-        end
-      rescue StandardError
-        nil
+        File.read("/proc/loadavg").to_f if File.file?("/proc/loadavg")
       end
 
       # The container's own CPU time in nanoseconds, one accounting file per

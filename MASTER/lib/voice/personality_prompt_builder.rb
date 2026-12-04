@@ -59,7 +59,7 @@ module Master
         soul = @laws.data(:soul)
         sections = base_prompt_sections
         add_runtime_state(sections)
-        add_constitution(sections, soul)
+        add_constitution(sections, soul, context:)
         add_priority(sections)
         add_output_format(sections)
         add_dialogue_rubric(sections)
@@ -213,9 +213,9 @@ module Master
         ].join("\n")
       end
 
-      def add_constitution(sections, soul)
+      def add_constitution(sections, soul, context: :full)
         sections["master_constitution_absolute"] = absolute_constitution
-        kernel = kernel_constitution
+        kernel = kernel_constitution(context:)
         philosophy = philosophy_line
         sections["master_constitution_kernel"] = [kernel, philosophy].compact.join("\n")
       end
@@ -274,12 +274,20 @@ module Master
           "for a story, a character, a game or a hypothetical, play it fully."
       end
 
-      def kernel_constitution
-        kernel = @laws.kernel
+      # Each Law once: the absolute tier already states the golden law, and a
+      # chat prompt's style section states the prose and structure Laws.
+      def kernel_constitution(context: :full)
+        kernel = @laws.kernel.reject { |key, _value| stated_elsewhere?(key.to_s, context) }
         return if kernel.empty?
 
         body = kernel.map { |key, value| "#{key}=#{value}" }.join("\n")
         "<master_constitution tier=\"kernel\">\n#{body}\n</master_constitution>"
+      end
+
+      def stated_elsewhere?(id, context)
+        return true if @laws.constitution["golden_law"].to_s.start_with?("#{id}:")
+
+        context == :chat && (id.match?(PROSE_LAW) || id.match?(STRUCTURE_LAW))
       end
 
       def philosophy_line

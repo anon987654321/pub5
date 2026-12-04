@@ -98,13 +98,13 @@ class TestModernWebPlatformEvidence < Minitest::Test
     pass = Master::Fix::VisualPass.new(agent: nil, root: File.expand_path("..", __dir__))
     critique = Master::Result.ok(cherry_picks: ["tighten the hero spacing somewhere"])
 
-    result = pass.send(:anchored_findings, critique, [], {})
+    result = pass.send(:anchored_findings, critique, [], {}, captures: [])
     assert_kind_of Master::Result, result
     assert result.err?
     assert_equal :inconclusive, result.category
-    assert_includes result.message, "none could be anchored to source evidence"
+    assert_includes result.message, "could not all be anchored to captured surfaces and source evidence"
 
-    assert_equal [], pass.send(:anchored_findings, Master::Result.ok(cherry_picks: []), [], {}),
+    assert_equal [], pass.send(:anchored_findings, Master::Result.ok(cherry_picks: []), [], {}, captures: []),
                  "no picks is a clean pass, not an inconclusive one"
   end
 

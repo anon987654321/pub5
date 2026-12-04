@@ -47,8 +47,9 @@ module Operator
     def findings_for_paths(root: ROOT, paths:)
       root_real = File.realpath(root)
       owned = Array(paths).filter_map do |path|
+        # Containment is judged on the real path below: a caller's /var path
+        # and the realpath root /private/var name the same tree on macOS.
         absolute = File.expand_path(path.to_s, root_real)
-        next unless absolute.start_with?(root_real + File::SEPARATOR)
         next if File.symlink?(absolute)
         next unless File.file?(absolute)
 

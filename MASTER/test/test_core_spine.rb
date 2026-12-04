@@ -230,28 +230,36 @@ class TestKernelSpine < Minitest::Test
   end
 
   def test_two_hats_blocks_a_mixed_large_commit
-    memory = Master::Core::Memory.new
-    memory.record(Master::Core::Effect.write("MASTER/a.rb", "x\n" * 201), Master::Core::Observation.ok("ok"))
-    # Seed the two World-issued proof receipts. This test isolates the commit
-    # message Law, not command execution.
-    [%w[bundle exec rake test], %w[bin/check]].each do |argv|
-      receipt = Master::Core::ExecutionReceipt.from_process(
-        argv:, exitstatus: 0, output: "verified", elapsed_ms: 1.0
+    Dir.mktmpdir do |root|
+      memory = delivered_write(root, path: "MASTER/a.rb", content: "x\n" * 201)
+      # Seed the two World-issued proof receipts. This test isolates the commit
+      # message Law, not command execution.
+      [%w[bundle exec rake test], %w[bin/check]].each do |argv|
+        receipt = Master::Core::ExecutionReceipt.from_process(argv:, exitstatus: 0, output: "verified",
+                                                              elapsed_ms: 1.0)
+        observation = Master::Core::Observation.ok("verified", execution_receipt: receipt)
+        memory.record(Master::Core::Effect.exec(argv), observation)
+      end
+      # A commit names what it commits, and only a delivered write passes
+      # git_commit_scope, so the message is what two_hats judges.
+      verdict = constitution.admit(
+        Master::Core::Effect.git(:commit, paths: ["MASTER/a.rb"], message: "fix the bug and refactor the helper"),
+        memory,
       )
-      observation = Master::Core::Observation.ok("verified", execution_receipt: receipt)
-      memory.record(Master::Core::Effect.exec(argv), observation)
-    end
-    verdict = constitution.admit(
-      # paths: because a commit now has to name what it commits — an unscoped one
-      # is refused before two_hats ever sees it. This fixture is about the message
-      # mixing two hats, so it states a scope and lets that rule do the judging.
-      Master::Core::Effect.git(:commit, paths: ["MASTER/a.rb"],
-                                        message: "fix the bug and refactor the helper"),
-      memory,
-    )
 
-    assert_kind_of Master::Core::Verdict::Block, verdict
-    assert_equal :two_hats, verdict.by
+      assert_kind_of Master::Core::Verdict::Block, verdict
+      assert_equal :two_hats, verdict.by
+    end
+  end
+
+  # A fold's write of path inside an authorized delivery root.
+  def delivered_write(root, path:, content:)
+    FileUtils.mkdir_p(File.dirname(File.join(root, path)))
+    File.write(File.join(root, path), content)
+    Master::Core::Memory.new.tap do |memory|
+      memory.proof.authorize_repository_delivery!(root:)
+      memory.record(Master::Core::Effect.write(path, content), Master::Core::Observation.ok("ok"))
+    end
   end
 
   def test_two_hats_allows_a_small_mixed_message

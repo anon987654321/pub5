@@ -143,8 +143,10 @@ class TestPersonalityPromptBuilder < Minitest::Test
     # corpus this test refuses: soul's live performance profile (the
     # temperament block, ~2.7 KB) and the writing/structure laws the style
     # section renders from law source. The code, CSS and commerce corpus is
-    # 44 KB and stays out.
-    assert_operator prompt.bytesize, :<, 18_000
+    # 44 KB and stays out. 25,000 since 2026-12-04: the operator's 11-23
+    # rewrites lengthened the kernel statements by about 5.5 KB (PRESERVE_FIRST
+    # 114 to 966 bytes) after each Law was made to appear in the prompt once.
+    assert_operator prompt.bytesize, :<, 25_000
   end
 
   def test_chat_contract_uses_plain_multilingual_strunk_style_without_transcript_scaffolding

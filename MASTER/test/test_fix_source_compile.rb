@@ -38,7 +38,12 @@ class TestFixSourceCompile < Minitest::Test
   def test_a_shared_stylesheet_is_judged_by_every_app_entry
     found = "#{RAILS}/__shared/app/assets/stylesheets/_x.scss".match(Compile::RAILS_PATH)
 
-    assert_equal %w[amber brgen bsdports], Compile.entries(found, ".scss").map { |entry| entry.split("/")[-5] }.sort
+    # Every app whose Gemfile loads ../__shared; mrdamascy does not.
+    apps = Dir.glob(File.join(RAILS, "*", "Gemfile"))
+              .select { |gemfile| File.read(gemfile).match?(%r{path:\s*["']\.\./__shared["']}) }
+              .map { |gemfile| File.basename(File.dirname(gemfile)) }
+    assert_operator apps.size, :>=, 3
+    assert_equal apps.sort, Compile.entries(found, ".scss").map { |entry| entry.split("/")[-5] }.sort
   end
 
   def test_a_script_with_a_syntax_error_is_refused_and_files_outside_rails_are_not_read

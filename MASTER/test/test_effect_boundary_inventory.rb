@@ -30,8 +30,9 @@ class TestEffectBoundaryInventory < Minitest::Test
     "lib/fix/wishlist.rb" => "GitOperations",
     "lib/ground/orders.rb" => "GitOperations",
     "lib/operator/design_run.rb" => "GitOperations",
-    # CoreBridge's Git delivery and the Fold's fetch both run inside observed effects.
-    "lib/cli/core_bridge.rb" => "GitOperations,WebFetch",
+    # CoreBridge's Git delivery, the Fold's fetch and its governor-gated browser visit
+    # (ed4440fe1) all run inside observed effects.
+    "lib/cli/core_bridge.rb" => "GitOperations,WebBrowse,WebFetch",
     # `!command` in the REPL: the operator typing a shell line; Shell asks its governor.
     "lib/cli/session/repl_flow.rb" => "Shell",
   }.freeze

@@ -245,7 +245,9 @@ class TestInterModelContract < Minitest::Test
   def test_council_ideation_rejects_rephrased_duplicates_across_rounds
     ideation = Master::Review::Council::Ideation.new(agent: Object.new, root: @root)
     prior = ["Remove duplicate configuration parsing from the runtime loader"]
-    duplicate = "REMOVE duplicate configuration parsing from the runtime loader!"
+    # Case-only variants stay distinct, because identifiers differ by case, so
+    # the re-sent idea here differs by punctuation alone.
+    duplicate = "Remove duplicate configuration parsing from the runtime loader!"
     distinct = "Validate persisted session state at the serialization boundary"
 
     assert_equal [distinct], ideation.send(:distinct_additions, prior, [duplicate, distinct, distinct])
