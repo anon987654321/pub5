@@ -115,8 +115,10 @@ class TestRailsApiClient < Minitest::Test
   def test_http_attempt_has_a_hard_deadline_even_when_the_peer_drips
     client = Client.new(
       base_url: "https://rails.example.test", auth_strategy: :api_key,
-      api_key: "test-secret", log_root: @dir, timeout: 0.01, retries: 0
+      api_key: "test-secret", log_root: @dir, timeout: 1, retries: 0
     )
+    # The constructor accepts 1 s at least; a shorter deadline keeps the test fast.
+    client.instance_variable_set(:@timeout, 0.01)
     http = Object.new
     http.define_singleton_method(:start) { |&block| block.call(self) }
     http.define_singleton_method(:request) { |_request, &_response| sleep 0.05 }

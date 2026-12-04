@@ -8,7 +8,10 @@ require_relative "../lib/fix/screenshot_sweep"
 # The review set at RAILS/screenshot_*.png is replaced whole by each sweep, and
 # old sweep folders are pruned, so neither keeps growing.
 class TestScreenshotReviewSet < Minitest::Test
-  Row = Data.define(:app, :shots)
+  # A sweep row: note is nil when the capture succeeded.
+  Row = Data.define(:app, :shots, :note) do
+    def initialize(app:, shots:, note: nil) = super
+  end
   ReviewSet = Master::Fix::ScreenshotSweep::ReviewSet
   SWEEPS = %w[sweep-20261101T000000Z sweep-20261102T000000Z sweep-20261103T000000Z sweep-20261104T000000Z].freeze
 

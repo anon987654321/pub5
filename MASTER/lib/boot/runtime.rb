@@ -26,6 +26,8 @@ module Master
         # models.yml failover.max_retries is the one retry count, spent by
         # FallbackChain. The gem's default three retries would repeat every one of
         # those attempts inside a circuit-breaker call that counts one.
+        config.max_retries = 0
+
         # The gem logs to stdout, where tools and --output-format json write
         # their payload; one INFO line ahead of the JSON breaks every reader.
         # A caller that names RUBYLLM_LOG_FILE keeps its choice.

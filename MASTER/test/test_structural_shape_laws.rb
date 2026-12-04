@@ -45,7 +45,7 @@ class TestStructuralShapeRules < Minitest::Test
 
     assert_equal 2, found.size
     assert_includes found.first, "create!"
-    assert_includes found.last, "find_by!"
+    assert_includes found.last, "find_or_create_by!"
   end
 
   def test_predicate_side_effects_spares_observational_queries_and_explicit_commands

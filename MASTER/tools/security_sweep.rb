@@ -55,6 +55,8 @@ SKIP_PATH_RE = %r{
   .*/tests/|
   MASTER/data/eval_cases\.yml|
   MASTER/checks/data/law_fixtures\.yml|
+  # Generated from laws.yml, which is scanned, and the Laws' bad/good fixtures.
+  MASTER/data/laws_index\.json|
   MASTER/test/)
 }x.freeze
 

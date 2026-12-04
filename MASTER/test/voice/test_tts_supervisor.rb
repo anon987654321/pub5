@@ -186,6 +186,26 @@ class TestTtsSupervisor < Minitest::Test
     end
   end
 
+  def test_retire_socket_uses_the_slot_of_its_canonical_owned_path
+    seen = []
+    Dir.mktmpdir("t", "/tmp") do |root|
+      FileUtils.mkdir_p(File.join(root, ".master"))
+      pid = stub_daemon
+      @pids[1] = pid
+      path = Sup.socket_path(root, index: 1)
+
+      Sup.stub(:pool_size, 2) do
+        Sup.stub(:retire_daemon, ->(index) { seen << index; true }) do
+          Sup.stub(:with_daemon_lock, ->(_root, index: 0, &blk) { blk.call }) do
+            assert Sup.retire_socket(path, root:)
+          end
+        end
+      end
+    end
+
+    assert_equal [1], seen
+  end
+
   def test_retire_socket_rejects_a_noncanonical_path_without_touching_slot_zero
     Dir.mktmpdir("master_tts_bad_path") do |root|
       FileUtils.mkdir_p(File.join(root, ".master"))

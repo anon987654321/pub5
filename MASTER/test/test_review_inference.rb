@@ -179,57 +179,52 @@ class TestThroughInference < Minitest::Test
     saved.nil? ? ENV.delete("MASTER_FIX_DEEP_TRACE") : ENV["MASTER_FIX_DEEP_TRACE"] = saved
   end
 
+  FIRST_READ_ENV = {
+    "MASTER_FIX_DEEP_TRACE" => "0", "MASTER_FIX_TREE" => nil, "MASTER_FIX_STRUCTURAL_REVIEW" => nil,
+  }.freeze
+
   def test_fix_dry_run_keeps_whole_tree_reads_in_memory
-    old = {
-      deep_trace: ENV["MASTER_FIX_DEEP_TRACE"],
-      tree: ENV["MASTER_FIX_TREE"],
-      structural: ENV["MASTER_FIX_STRUCTURAL_REVIEW"],
-    }
-    ENV["MASTER_FIX_DEEP_TRACE"] = "0"
-    ENV.delete("MASTER_FIX_TREE")
-    ENV.delete("MASTER_FIX_STRUCTURAL_REVIEW")
-    calls = []
     proposal = Master::Fix::TreeProposals::Proposal.new(
       kind: "merge", paths: ["lib/a.rb", "lib/b.rb"], law: "SINGULARITY", reason: "one concept",
     )
-    tree_result = Master::Fix::TreeReasoning::Result.new(
-      state: :answered, summary: "1 proposal", proposals: [proposal], dropped: 0,
-    )
-    structural_result = Master::Fix::StructuralReview::Result.new(
-      state: :answered, summary: "0 findings", findings: [], dropped: 0,
-    )
-    tree_reader = Object.new
-    tree_reader.define_singleton_method(:call) do |target:, persist:|
-      calls << [:tree, target, persist]
-      tree_result
-    end
-    structural_reader = Object.new
-    structural_reader.define_singleton_method(:call) do |target:, persist:, first_read_proposals:|
-      calls << [:structural, target, persist, first_read_proposals]
-      structural_result
-    end
-    deliberation = Struct.new(:agent).new(Object.new)
-    registry = Master::CLI::CommandRegistry
-
-    Master::Fix::TreeReasoning.stub(:new, ->(**_kwargs) { tree_reader }) do
-      Master::Fix::StructuralReview.stub(:new, ->(**_kwargs) { structural_reader }) do
-        registry.stub(:run_pass, ->(_deps, **_kwargs) { "preview" }) do
-          registry.dispatch_fix(
-            scanner: Object.new, fix_loop: Object.new, deliberation:, root: Master::ROOT, bus: nil,
-            ctx: { args: "MASTER --dry-run" }
-          )
-        end
-      end
-    end
+    calls = with_env(FIRST_READ_ENV) { recorded_first_read(proposal) }
 
     assert_equal [:tree, "MASTER", false], calls[0]
     assert_equal [:structural, "MASTER", false, [proposal.to_h]], calls[1]
-  ensure
-    old&.each do |key, value|
-      name = { deep_trace: "MASTER_FIX_DEEP_TRACE", tree: "MASTER_FIX_TREE",
-               structural: "MASTER_FIX_STRUCTURAL_REVIEW" }.fetch(key)
-      value.nil? ? ENV.delete(name) : ENV[name] = value
+  end
+
+  # Runs `/fix MASTER --dry-run` with both first readers replaced by recorders.
+  def recorded_first_read(proposal)
+    calls = []
+    tree = Master::Fix::TreeReasoning::Result.new(state: :answered, summary: "1 proposal", proposals: [proposal],
+                                                  dropped: 0)
+    structural = Master::Fix::StructuralReview::Result.new(state: :answered, summary: "0 findings", findings: [],
+                                                           dropped: 0)
+    tree_reader = ->(target:, persist:, external_evidence: nil) { (calls << [:tree, target, persist]) && tree }
+    structural_reader = lambda do |target:, persist:, first_read_proposals:|
+      (calls << [:structural, target, persist, first_read_proposals]) && structural
     end
+    Master::Fix::TreeReasoning.stub(:new, ->(**_kwargs) { tree_reader }) do
+      Master::Fix::StructuralReview.stub(:new, ->(**_kwargs) { structural_reader }) { dispatch_dry_run }
+    end
+    calls
+  end
+
+  def dispatch_dry_run
+    registry = Master::CLI::CommandRegistry
+    registry.stub(:run_pass, ->(_deps, **_kwargs) { "preview" }) do
+      registry.dispatch_fix(scanner: Object.new, fix_loop: Object.new, deliberation: Struct.new(:agent).new(Object.new),
+                            root: Master::ROOT, bus: nil, ctx: { args: "MASTER --dry-run" })
+    end
+  end
+
+  # Sets each variable (nil unsets it) for the block and restores it after.
+  def with_env(values)
+    saved = values.keys.to_h { |name| [name, ENV[name]] }
+    values.each { |name, value| value.nil? ? ENV.delete(name) : ENV[name] = value }
+    yield
+  ensure
+    saved.each { |name, value| value.nil? ? ENV.delete(name) : ENV[name] = value }
   end
 
   def test_a_disabled_first_read_does_not_reuse_stale_tree_hints

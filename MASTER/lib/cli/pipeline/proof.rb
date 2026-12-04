@@ -333,13 +333,14 @@ module Master
 
           tree, root = PROOF_ROOTS.find { |_name, dir| abs == dir || abs.start_with?("#{dir}/") }
           return unless tree
+          # BIZ's complete proof is its document inventory/build check, for the
+          # tree and any path in it; the node runner owns every published
+          # HTML/PDF pair, not per-file Ruby tests.
+          return ["BIZ documents", -> { suite_proof(chain, tree) }] if tree == "BIZ"
           # A narrower target proves with the tests that map to it, as `bin/operator test` does;
           # the whole suites answer for the whole tree. A file or directory took the full suites
           # of its tree for every pass, thirty minutes to repair one file.
           return [tree, -> { suite_proof(chain, tree) }] if abs == root
-          # BIZ's complete proof is its document inventory/build check; the
-          # node runner owns every published HTML/PDF pair, not per-file Ruby tests.
-          return ["BIZ documents", -> { suite_proof(chain, tree) }] if tree == "BIZ"
 
           ["#{tree} tests for #{File.basename(abs)}", -> { targeted_proof(chain, abs) }]
         end
