@@ -434,10 +434,8 @@ class VpsSafetyCheckTest < Minitest::Test
       path = File.join(dir, "OPENBSD", "bin", "vps-deploy")
       original = File.read(path)
       text = original.sub(
-        "  # The parent spans child deploys and cooldowns. Its own flag keeps the\n" \
-        "  # resource guard out until the whole batch (or its failure recovery) ends.\n" \
-        "  keep_deploy_flag\n",
-        ""
+        "  ensure_host_admission\n  keep_deploy_flag\n",
+        "  ensure_host_admission\n"
       )
       refute_equal original, text, "the safety mutation must remove the parent heartbeat"
       File.write(path, text)
@@ -484,10 +482,11 @@ class VpsSafetyCheckTest < Minitest::Test
     end
   end
 
+  # ci-run refuses outright on vm23; turning it into an unbounded runner must fail the check.
   def test_ci_runner_must_keep_its_timeout_bounded
     with_fixture do |dir, _|
       path = File.join(dir, "OPENBSD", "mirror", "usr", "local", "libexec", "ci-run.ksh")
-      File.write(path, File.read(path).sub('[ "$timeout" -le 7200 ]', '[ "$timeout" -le 7201 ]'))
+      File.write(path, "#!/bin/ksh\ncd \"/home/$1/app\" && exec bin/ci\n")
       out, status = run_check(dir)
 
       refute status.success?

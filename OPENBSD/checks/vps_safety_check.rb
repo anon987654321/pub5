@@ -217,7 +217,10 @@ end
 runner_path = File.join(OPENBSD, "mirror", "usr", "local", "libexec", "ci-run.ksh")
 if File.file?(runner_path) && !File.symlink?(runner_path)
   runner = File.read(runner_path)
-  runner_contract = runner.include?("brgen|amber|bsdports|mrdamascy") &&
+  # vm23 runs no CI, so an unconditional refusal is the stricter contract.
+  refuses = runner.lines.reject { |line| line.strip.empty? || line.start_with?("#") }
+                  .then { |code| code.size == 2 && code.first.start_with?("echo ") && code.last.strip.match?(/\Aexit [1-9]\d*\z/) }
+  runner_contract = refuses || runner.include?("brgen|amber|bsdports|mrdamascy") &&
                     runner.include?('[ "$timeout" -ge 1 ] && [ "$timeout" -le 7200 ]') &&
                     runner.include?('cd /home/$app/app') &&
                     runner.include?('exec /usr/bin/su -m "$app" -c "$script"') &&
@@ -233,7 +236,10 @@ if File.file?(rails_task_path) && !File.symlink?(rails_task_path)
   rails_task = File.read(rails_task_path)
   rails_task_contract = rails_task.include?("master|brgen|amber|bsdports|mrdamascy") &&
                         rails_task.include?("overlay-initializers|overlay-public") &&
-                        rails_task.include?("bundle-install|bundle-check|ci-bundle-install|db-prepare|db-seed|assets-precompile|ci") &&
+                        # A fixed task list that refuses anything else; CI and asset builds left vm23.
+                        rails_task.include?("refused task: $task") &&
+                        %w[bundle-install db-prepare db-seed].all? { |task| rails_task.include?(task) } &&
+                        %w[ci-bundle-install assets-precompile].none? { |task| rails_task.include?(task) } &&
                         rails_task.include?("db-storage-migrate") &&
                         rails_task.include?("secondary-db-check)") &&
                         rails_task.include?('exec /usr/bin/su -m "$app" -c "$script"') &&
@@ -417,7 +423,9 @@ Dir.glob(File.join(OPENBSD, "mirror", "etc", "rc.d", "*")).sort.each do |path|
 
   text = File.read(path)
   rel = path.delete_prefix("#{ROOT}/")
-  if text.include?("falcon serve") && !text.match?(/\${_bundle} exec falcon/)
+  # Directly, or through a _serve variable that holds the falcon command line.
+  via_serve = text.match?(/^_serve="falcon serve/) && text.match?(/\${_bundle} exec \${_serve}/)
+  if text.include?("falcon serve") && !text.match?(/\${_bundle} exec falcon/) && !via_serve
     failures << "#{rel} must invoke falcon via ${_bundle} exec (gem binstub, not PATH)"
   end
 end
