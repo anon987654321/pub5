@@ -20,8 +20,6 @@ module Master
         # Lower concurrency buys per-call margin and spends more total wall
         # clock, which is the opposite of what it looks like it does.
         MAX_CONCURRENT = 4
-        MAX_CODE_BYTES = 8_192
-        TRUNCATE_MARKER = "\n... [truncated to #{MAX_CODE_BYTES} bytes for review]".freeze
         # One deadline for the WHOLE council, not per persona or per batch —
         # see collect_parallel, which computes it once and hands the same
         # instant to every join_or_kill.
