@@ -111,24 +111,27 @@ class FixTraceTest < Minitest::Test
     assert_equal "file_timeout", records("fixes").last["outcome"]
   end
 
-  def test_transcript_redacts_caps_and_prunes
-    transcript = Transcript.new(root: @root, run_id: "r", max_bytes: 600, keep: 2)
+  def test_transcript_redacts_without_discarding_records_or_old_runs
+    transcript = Transcript.new(root: @root, run_id: "r")
     secret = "sk-ant-#{"a" * 30}"
     assert transcript.append("fixes", { prompt: "key #{secret}", token: "x" })
-    text = File.read(File.join(transcript.dir, "fixes.ndjson"))
+    path = ledger_path(transcript, "fixes")
+    text = File.read(path)
     refute_includes text, secret
     assert_includes text, "[REDACTED]"
-    # Words, not one long run: a 2000-character token reads as a secret and is redacted to fit.
-    refute transcript.append("fixes", { prompt: "word " * 400 })
-    assert_includes File.read(File.join(transcript.dir, "critique.ndjson")), "truncated"
+    large = "word " * 400
+    assert transcript.append("fixes", { prompt: large })
+    assert_equal large, JSON.parse(File.readlines(path).last)["prompt"]
 
-    %w[old1 old2 old3].each_with_index do |name, i|
-      dir = File.join(@root, Transcript::DIR, name)
+    12.times do |i|
+      dir = File.join(@root, Transcript::DIR, "old#{i}")
       FileUtils.mkdir_p(dir)
-      File.utime(Time.now - 1000 + i, Time.now - 1000 + i, dir)
+      File.write(File.join(dir, "retained"), i.to_s)
     end
-    Transcript.new(root: @root, run_id: "new", keep: 2).append("critique", { a: 1 })
-    assert_equal %w[new r], Dir.children(File.join(@root, Transcript::DIR)).sort
+    assert Transcript.new(root: @root, run_id: "new").append("critique", { a: 1 })
+    12.times do |i|
+      assert_equal i.to_s, File.read(File.join(@root, Transcript::DIR, "old#{i}", "retained"))
+    end
   end
 
   def test_tail_prints_history_then_new_lines
@@ -213,12 +216,26 @@ class FixTraceTest < Minitest::Test
     assert Transcript.verify(ledger_path(resumed, "fixes")).ok
   end
 
-  def test_a_truncation_marker_stays_on_the_chain
-    transcript = Transcript.new(root: @root, run_id: "cap", max_bytes: 700)
-    20.times { |n| transcript.append("critique", { n:, text: "x" * 40 }) }
+  def test_complete_transcript_chain_retains_every_record
+    transcript = Transcript.new(root: @root, run_id: "complete")
+    20.times { |n| assert transcript.append("critique", { n:, text: "word " * 40 }) }
     path = ledger_path(transcript, "critique")
 
-    assert_includes File.read(path), "truncated"
+    assert_equal (0...20).to_a, File.readlines(path).map { |line| JSON.parse(line)["n"] }
     assert Transcript.verify(path).ok
+  end
+
+  def test_large_proposed_patch_is_recorded_in_full
+    file = File.join(@root, "large.rb")
+    File.write(file, "")
+    source = (1..2_100).map { |i| "value_#{i} = #{i}\n" }.join
+    Trace.begin_attempt("LAW_X", file)
+    lines do
+      Trace.proposed("LAW_X", file, source)
+      Trace.accepted("LAW_X", file)
+    end
+    patch = records("fixes").last.fetch("patch")
+    assert_includes patch, "+value_2100 = 2100"
+    assert_equal 2_100, patch.lines.count { |line| line.start_with?("+") }
   end
 end
