@@ -205,7 +205,9 @@ module Master
           revisions = proposed - ordered
           unless revisions.empty?
             remaining = deadline && deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-            approved = council_order(revisions, agent:, domain:, artifact:, bus:, budget: remaining, image:, require_selection: true) { |row| yield(row) }
+            # A hybrid must compete with its parents, not just other hybrids.
+            approved = council_order(revisions + selected, agent:, domain:, artifact:, bus:, budget: remaining, image:, require_selection: true) { |row| yield(row) }
+            approved &= revisions
             bus&.publish("fix:candidate_synthesis_review", proposed: revisions.size, selected: approved.size,
               status: approved.empty? ? :inconclusive : :observed)
             ordered = approved + ordered
@@ -224,9 +226,10 @@ module Master
         ordered = rows.dup
         seen = ordered.map { |row| yield(row) }
         preferred = ordered.first(preferred_count)
+        return ordered if preferred.empty?
+
         SYNTHESIS_ROUNDS.times do |round|
           break if deadline && Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
-          break if ordered.size >= MAX_N
 
           complementary = preferred.reject { |row| row == ordered.first }.map { |row| yield(row) }
           context = [critique, "Synthesis round #{round + 1}: combine only compatible strengths; preserve the underlying structure.",
