@@ -120,7 +120,7 @@ module Master
             round_context = feedback_summary(previous, context)
             if @candidate_limit
               open = index < max_rounds - CANDIDATE_COMPARISON_ROUNDS && candidates.size < @candidate_limit
-              if !open && candidates.any? && candidates.size < @candidate_limit
+              if !open && candidates.size < @candidate_limit
                 return Result.err("council: candidate exploration incomplete (#{candidates.size}/#{@candidate_limit})", category: :inconclusive)
               end
               round_context = [round_context, candidate_brief(candidates, open:)].compact.join("\n\n")
@@ -145,7 +145,7 @@ module Master
               @bus&.publish(:council_candidate_comparison, round: index + 1, completed: comparison_rounds, required: CANDIDATE_COMPARISON_ROUNDS, candidates: candidates.size, coverage:)
             end
             compared = comparison_rounds >= CANDIDATE_COMPARISON_ROUNDS
-            stable = candidates.empty? && converged?(previous, history.last)
+            stable = !@candidate_limit && converged?(previous, history.last)
             if peer_rounds >= CANDIDATE_COMPARISON_ROUNDS && (compared || stable)
               @bus&.publish(:council_converged, round: index + 1, basis: compared ? :candidate_comparison : :stable_findings)
               break
@@ -156,7 +156,7 @@ module Master
             @bus&.publish(:council_deliberation_incomplete, completed: peer_rounds, required: CANDIDATE_COMPARISON_ROUNDS)
             return Result.err("council: peer deliberation incomplete (#{peer_rounds}/#{CANDIDATE_COMPARISON_ROUNDS})", category: :inconclusive)
           end
-          if @candidate_limit && candidates.any? && comparison_rounds < CANDIDATE_COMPARISON_ROUNDS
+          if @candidate_limit && comparison_rounds < CANDIDATE_COMPARISON_ROUNDS
             return Result.err("council: candidate comparison incomplete (#{comparison_rounds}/#{CANDIDATE_COMPARISON_ROUNDS})", category: :inconclusive)
           end
           judge_context = @candidate_limit ? [context, candidate_judge_brief(candidates, votes: comparison_votes)].compact.join("\n\n") : context
