@@ -6,8 +6,6 @@ module Master
   module CLI
     # CouncilCrit — run the persona council on a git diff artifact (in-process).
     module CouncilCrit
-      MAX_DIFF_BYTES = 32_000
-
       module_function
 
       def run(root:, deliberation:, scope: "diff", bus: nil)
@@ -33,12 +31,12 @@ module Master
           end
           vetoed_by = nil unless result.category == :validation && known_veto
           if vetoed_by
-            bus&.publish("council:veto", vetoed_by:, veto_exercised: true, security_veto_exercised: vetoed_by.casecmp?("Security"), message: message[0, 500])
+            bus&.publish("council:veto", vetoed_by:, veto_exercised: true, security_veto_exercised: vetoed_by.casecmp?("Security"), message: message)
           else
             bus&.publish(
               "council:inconclusive",
               category: result.category.to_s,
-              reason: message[0, 500],
+              reason: message,
             )
           end
           return result
@@ -100,23 +98,22 @@ module Master
       def git_capture(root, *args)
         out, status = Master::Io::Exec.capture2e("git", "-C", root, *args)
         # A pipe read comes back tagged binary, and the personas' prompts join this to UTF-8 text.
-        text = out.to_s.dup.force_encoding(Encoding::UTF_8).scrub
+        text = out.to_s.dup.force_encoding(Encoding::UTF_8)
+        raise "git diff is not valid UTF-8; complete text review unavailable" unless text.valid_encoding?
         unless status.success?
-          detail = text.lines.last(8).join.strip
+          detail = text.strip
           raise "git #{args.join(" ")} failed#{detail.empty? ? "" : ": #{detail}"}"
         end
 
-        return text if text.bytesize <= MAX_DIFF_BYTES
-
-        "#{text.byteslice(0, MAX_DIFF_BYTES).scrub}\n... [truncated]"
+        text
       end
 
       def tribunal_summary(feedback)
-        lines = feedback.reject { |e| e[:role] == "Synthesis" }.first(6).map do |entry|
-          "#{entry[:persona]}: #{entry[:feedback].to_s.strip.lines.first.to_s[0, 120]}"
+        lines = feedback.reject { |e| e[:role] == "Synthesis" }.map do |entry|
+          "#{entry[:persona]}: #{entry[:feedback]}"
         end
         judge = feedback.find { |e| e[:role] == "Synthesis" }
-        lines << "synthesis: #{judge[:feedback].to_s.strip[0, 200]}" if judge
+        lines << "synthesis: #{judge[:feedback]}" if judge
         ["critique: council pass", *lines].join("\n")
       end
     end
