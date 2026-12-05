@@ -15,7 +15,6 @@ module Master
           TABLE = {
             ui: {
               preset_key: "ui_critique",
-              max_bytes: 32_768,
               panel: nil,
               files: %w[
                 ../MASTER/web/public/face.css ../MASTER/web/public/face.js ../MASTER/web/public/chat.js
@@ -46,7 +45,6 @@ module Master
             },
             sound: {
               preset_key: "sound_critique",
-              max_bytes: 24_576,
               panel: [
                 "Electronic Music Producer", "Hip-Hop Producer", "Sound Designer", "Sound Engineer",
                 "User Advocate", "Accessibility", "Layperson", "Skeptic"
@@ -74,7 +72,6 @@ module Master
             },
             dilla: {
               preset_key: "dilla_critique",
-              max_bytes: 400_000,
               panel: [
                 "Electronic Music Producer", "Sound Engineer", "Label Executive", "Graphic Designer",
                 "Web Designer", "Sound Designer", "Organ Composer", "Hip-Hop Producer", "Skeptic"
@@ -108,7 +105,6 @@ module Master
             # scanned path could be Ruby, JS, CSS, or YAML.
             general: {
               preset_key: "general_critique",
-              max_bytes: 32_768,
               panel: nil,
               files: [].freeze,
               quality_kind: :general,
