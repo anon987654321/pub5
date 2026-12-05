@@ -50,7 +50,7 @@ class TestIoTools < Minitest::Test
   # Full reads are explicit. The normal path remains bounded, but an audit or
   # external-agent handoff must be able to inspect every line without a silent
   # truncation marker.
-  def test_read_file_supports_an_explicit_full_read
+  def test_read_file_defaults_to_complete_content
     with_root do |root|
       write(root, "large.txt", (1..2_005).map { |n| "line #{n}\n" }.join)
       tool = Master::Io::ReadFile.new(root:, undo: nil)
@@ -58,9 +58,13 @@ class TestIoTools < Minitest::Test
       normal = tool.call(path: "large.txt")
       full = tool.call(path: "large.txt", full: true)
 
-      assert_includes normal.value!, "[...truncated, 2005 total lines]"
-      assert_includes full.value!, "2005\tline 2005"
-      refute_includes full.value!, "[...truncated"
+      assert_equal normal.value!, full.value!
+      assert_includes normal.value!, "2005\tline 2005"
+      assert_includes normal.value!, "content=full"
+      page = tool.call(path: "large.txt", limit: 2_000).value!
+      assert_includes page, "content=partial"
+      assert_includes page, "next_offset=2000"
+      assert_includes tool.call(path: "large.txt", offset: 2_000).value!, "2005\tline 2005"
     end
   end
 
