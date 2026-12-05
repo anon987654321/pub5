@@ -7,9 +7,14 @@ class CouncilVisualEvidenceTest < Minitest::Test
     agent = Object.new
     agent.define_singleton_method(:ask) { |*| raise "unexpected model call" }
     delib = Master::Review::Council::Deliberation.new(personas: [], agent:)
-    prompt = delib.send(:build_judge_prompt, feedback: [], context: "Keep the canonical renderer and terminal.")
+    source = "€" * 20_000 + "\nfinal source line\n"
+    prompt = delib.send(:build_judge_prompt, feedback: [], code: source, context: "Keep the canonical renderer and terminal.")
 
     assert_includes prompt, "Keep the canonical renderer and terminal."
+    assert_includes prompt, source
+    persona = Struct.new(:name, :role, :bias, :prompt).new("Architect", "Reviewer", "structure", "review")
+    critic = delib.send(:build_prompt, persona:, code: source, context: nil)
+    assert_includes critic, source
   end
 
   def test_judge_receives_the_rendered_image
