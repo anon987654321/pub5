@@ -8,9 +8,8 @@ module Master
     class ReadFile
       include PathGuard
       TIER = :safe
-      MAX_LINES = 2000
       NAME = "read_file".freeze
-      DESCRIPTION = "Read a file with line numbers and a whole-file SHA-256 receipt. Guarded to project root; full=true reads every line.".freeze
+      DESCRIPTION = "Read a file with line numbers and a whole-file SHA-256 receipt. Guarded to project root; Complete by default; explicit ranges include coverage receipts.".freeze
 
       def initialize(root:, undo:, event_bus: nil, ground_truth: nil)
         @root = File.realpath(root)
@@ -25,12 +24,10 @@ module Master
         @cache.clear
       end
 
-      def call(path:, offset: 0, limit: MAX_LINES, hashline: false, full: false)
-        # Normal reads stay bounded so an accidental giant file cannot consume
-        # the turn. `full: true` is the explicit escape hatch for audits,
-        # snapshots and files whose complete contents are required.
+      def call(path:, offset: 0, limit: nil, hashline: false, full: false)
+        # A requested range is a scope, not an implicit content ceiling.
         offset = [offset.to_i, 0].max
-        limit = full ? nil : limit.to_i.clamp(1, MAX_LINES)
+        limit = full || limit.nil? ? nil : [limit.to_i, 1].max
         key = [path, offset, limit, hashline, full]
         resolved = resolve(path, write: false)
         return resolved if resolved.err?
@@ -79,14 +76,13 @@ module Master
           else
             slice.each_with_index.map { |l, i| "#{offset + i + 1}\t#{l}" }.join
           end
-        suffix = limit && total > offset + limit ? "\n[...truncated, #{total} total lines]" : ""
-        output = "#{numbered}#{suffix}"
+        output = numbered
         output << "\n" unless output.empty? || output.end_with?("\n")
         content_complete = offset.zero? && slice.size == total
         relative_path = full_path.delete_prefix(@root + File::SEPARATOR)
         output << "[read receipt: path=#{relative_path.inspect} sha256=#{digest} bytes=#{content.bytesize} lines=#{total} " \
                   "shown=#{slice.size} offset=#{offset} content=#{content_complete ? "full" : "partial"} " \
-                  "digest_scope=whole_file]"
+                  "next_offset=#{offset + slice.size < total ? offset + slice.size : 'none'} digest_scope=whole_file]"
       end
     end
   end
