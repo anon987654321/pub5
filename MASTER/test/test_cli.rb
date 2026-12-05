@@ -307,7 +307,7 @@ class TestCLI < Minitest::Test
     end
   end
 
-  def test_council_crit_summarizes_pass_and_truncates_large_artifacts
+  def test_council_crit_preserves_full_artifacts_and_feedback
     reviewed = nil
     events = []
     bus = Object.new
@@ -334,7 +334,8 @@ class TestCLI < Minitest::Test
       assert_includes result.value!, "critique: council pass"
       assert_includes result.value!, "Rhea: looks good"
       assert_includes result.value!, "synthesis: ship it"
-      assert_equal Master::CLI::CouncilCrit::MAX_DIFF_BYTES + "\n... [truncated]".bytesize, reviewed.bytesize
+      assert_equal "x" * 40_000, reviewed
+      assert_includes result.value!, "Rhea: looks good\nwith detail"
       assert_equal(
         ["council:pass", {
           jurors: 3,
