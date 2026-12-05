@@ -109,9 +109,10 @@ class PathGuardEscapeTest < Minitest::Test
     assert_equal "SECRET=hunter2\n", File.read(File.join(@root, ".env"))
   end
 
-  def test_read_limit_is_clamped
+  def test_requested_read_limit_is_not_clamped
     body = read_file.call(path: "notes.txt", limit: 1_000_000).value!
-    assert_match(/truncated, 5000 total lines/, body) # source-assertion: ok — the tool's returned text, not a source file
+    assert_includes body, "shown=5000"
+    assert_includes body, "content=full"
   end
 
   def test_search_files_stays_inside_the_root
