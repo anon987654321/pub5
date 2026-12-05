@@ -164,12 +164,12 @@ module Master
 
         def evidence_for(payload)
           files = Array(payload[:files]).map(&:to_s)
-          observations = payload[:combined].to_s.strip
+          observations = payload[:combined].to_s
           Evidence.new(
             artifact: @mode[:preset_key],
             domain: @mode[:quality_kind],
-            status: observations.empty? ? :inconclusive : :observed,
-            observations: observations.empty? ? [] : [observations],
+            status: observations.strip.empty? ? :inconclusive : :observed,
+            observations: observations.strip.empty? ? [] : [observations],
             measurements: payload[:metrics] || {},
             structure: { file_count: files.size },
             anchors: files,
@@ -182,7 +182,7 @@ module Master
             Array(entry[:structured_findings]).select { |finding| CherryPick.actionable?(finding) }.map do |finding|
               { persona: entry[:persona], summary: finding["claim"], feedback: finding["evidence"], location: finding["location"] }
             end
-          end.uniq { |issue| issue.values_at(:location, :summary) }.first(12)
+          end.uniq { |issue| issue.values_at(:location, :summary) }
         end
 
         def harvest_path(payload:, feedback:, ideas:, cherry:, reason:)
