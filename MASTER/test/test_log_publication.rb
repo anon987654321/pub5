@@ -6,7 +6,7 @@ require_relative "../lib/fix/log_publication"
 # LogPublication posts the /fix run's log to a gist or keyless pastebin after
 # each run. Every test here drives an injected HTTP double; nothing leaves the
 # machine. The contract under test: redaction with a residue refusal, the
-# 512KB tail bound, the env gates, and fail-soft behavior on network errors.
+# complete-log publication limit, the env gates, and fail-soft behavior on network errors.
 class LogPublicationTest < Minitest::Test
   Publication = Master::Fix::LogPublication
 
@@ -117,7 +117,7 @@ class LogPublicationTest < Minitest::Test
     assert_match(/no url/, result.error)
   end
 
-  def test_redacts_before_truncating_a_secret_value
+  def test_redacts_before_checking_publication_size
     captured = nil
     http = lambda do |_url, payload, _headers, **_opts|
       captured = payload[:files]["fix-run-1.log"][:content]
@@ -136,18 +136,13 @@ class LogPublicationTest < Minitest::Test
     refute_includes captured, secret
   end
 
-  def test_tail_bounded_at_max_bytes
-    captured = nil
-    http = lambda do |_url, payload, _headers, **_opts|
-      captured = payload[:files]["fix-run-1.log"][:content]
-      { "html_url" => "https://gist.github.com/anon/big" }
-    end
-    big = "a" * (Publication::MAX_BYTES + 100_000)
-    result = publish(log_text: big, env: { "GITHUB_TOKEN" => "tok" }, http:)
+  def test_oversized_log_is_retained_locally_not_uploaded
+    big = "first line\n" + "a" * Publication::MAX_BYTES + "\nlast line"
+    result = publish(log_text: big, env: { "GITHUB_TOKEN" => "tok" })
 
-    assert_equal true, result.truncated
-    assert captured.bytesize <= Publication::MAX_BYTES
-    assert captured.start_with?("[log truncated")
+    assert_nil result.sink
+    assert_nil result.url
+    assert_match(/complete log exceeds publication limit/, result.skipped)
   end
 
   def test_command_line_helper_uses_the_redacting_publisher
