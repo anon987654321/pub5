@@ -24,6 +24,7 @@ module Master
         def append_judge_synthesis(feedback:, code:, context:, image: nil)
           machine = Master::Cognition::Intelligence.synthesize_judgments(feedback)
           @bus&.publish(:council_reasoning_synthesis, synthesis: machine)
+          @bus&.publish(:council_model_coverage, model_coverage(feedback))
 
           result = @judge_enabled ? judge(feedback:, code:, context:, image:) : nil
           return unless result
@@ -35,7 +36,26 @@ module Master
             feedback: synthesis, structured_findings: result.dig("data", "findings"),
             position: result.dig("data", "position"), position_reason: result.dig("data", "position_reason"),
             position_evidence: result.dig("data", "position_evidence"),
-            cognition: machine
+            cognition: machine, model: result["answer_model"], model_coverage: model_coverage(feedback)
+          }
+        end
+
+        # Distinct identifiers are not proof of independent model families.
+        def model_coverage(feedback)
+          reviews = feedback.reject { |entry| entry[:persona] == "Judge" }
+          models = reviews.filter_map { |entry| entry[:model].to_s.strip unless entry[:model].to_s.strip.empty? }
+          distinct = models.uniq
+          {
+            answer_models: distinct,
+            unattributed_answers: reviews.size - models.size,
+            reviewer_answers: reviews.size,
+            status: if models.size != reviews.size || distinct.empty?
+                      :unknown
+                    elsif distinct.size == 1
+                      :single_model
+                    else
+                      :multiple_reported_models
+                    end
           }
         end
 
@@ -140,10 +160,11 @@ module Master
         def judge(feedback:, code:, context:, image: nil)
           request_prompt = build_judge_prompt(feedback:, code:, context:)
           prior_findings = feedback.flat_map { |entry| Array(entry[:structured_findings]) }.uniq
-          InterModelContract.exchange(
+          result = InterModelContract.exchange(
             prompt: request_prompt, role: "judge", bus: @bus, prior_findings:,
             spent: -> { Master::Review::PassClock.expired? },
           ) do |outbound, _retrying|
+            Thread.current[:master_llm_answer_model] = nil
             if @local_only
               model = Io::LaneSelection.spread(["Judge"], local_candidates(image:))["Judge"]
               raise "no loopback arbitration model available" unless model
@@ -161,6 +182,7 @@ module Master
               image ? @agent.ask(outbound, image:) : @agent.ask(outbound)
             end
           end
+          result.merge("answer_model" => Thread.current[:master_llm_answer_model])
         rescue StandardError => e
           @bus&.publish(:council_judge_error, error_class: e.class.name)
           nil
