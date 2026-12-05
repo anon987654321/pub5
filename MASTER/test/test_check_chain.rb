@@ -59,6 +59,14 @@ class TestCheckChain < Minitest::Test
     previous ? ENV["MASTER_FIX_CHECK_STAGES"] = previous : ENV.delete("MASTER_FIX_CHECK_STAGES")
   end
 
+  def test_fix_baseline_uses_the_tree_of_a_sibling_path
+    assert_equal "RAILS", G.baseline_scope_key("../RAILS/brgen")
+    assert_equal "OPENBSD", G.baseline_scope_key("../OPENBSD/test")
+    assert_equal "STUDIO", G.baseline_scope_key("../STUDIO/dilla")
+    assert_equal "BIZ", G.baseline_scope_key("../BIZ")
+    assert_equal "MASTER", G.baseline_scope_key("lib/operator")
+  end
+
   def test_default_fix_measures_structural_proof_once_without_removing_explicit_stages
     previous = ENV.delete("MASTER_FIX_CHECK_STAGES")
     G::TREES.each do |tree|

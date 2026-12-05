@@ -472,7 +472,7 @@ module Operator
             when "OPENBSD" then File.join(ROOT, "OPENBSD")
             when "STUDIO" then File.join(ROOT, "STUDIO")
             when "BIZ" then File.join(ROOT, "BIZ")
-            else File.expand_path(text, ROOT)
+            else File.expand_path(relative, ROOT)
             end
       return TREES if abs == ROOT
       return ["RAILS"] if abs == File.join(ROOT, "RAILS") || abs.start_with?("#{File.join(ROOT, "RAILS")}/")
