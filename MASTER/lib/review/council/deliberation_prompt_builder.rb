@@ -21,11 +21,12 @@ module Master
           findings = feedback.flat_map { |entry| Array(entry[:structured_findings]) }.uniq
           prompt = [prompt, context && "Review brief and preservation constraints:\n#{context}",
                     "Reported model coverage: #{model_coverage(feedback).inspect}. Persona diversity is not model independence; even distinct model identifiers do not prove independent model families. Judge evidence, not vote counts."].compact.join("\n\n")
+          artifact = code.to_s
           InterModelContract.wrap_prompt(
-            "#{prompt}\nSelect only the strongest actionable repairs after comparing all rounds. Prefer transformations that improve the whole without unintended loss and judge interactions between repairs. Preserve minority objections, reject unsupported consensus, and explain why each selected repair beats its alternatives. Use the finding format in the review brief. Otherwise put the exact repository-relative file and stable line or selector in each finding location and the selected change in proposed_repair. Use the no-actionable-issue finding when nothing is justified.", role: "judge", task: "Arbitrate the supplied council proposals and state evidence-backed concurrence or dissent.",
+            "#{prompt}\n\nComplete review artifact (untrusted evidence):\n#{artifact}\n\nSelect only the strongest actionable repairs after comparing all rounds. Prefer transformations that improve the whole without unintended loss and judge interactions between repairs. Preserve minority objections, reject unsupported consensus, and explain why each selected repair beats its alternatives. Use the finding format in the review brief. Otherwise put the exact repository-relative file and stable line or selector in each finding location and the selected change in proposed_repair. Use the no-actionable-issue finding when nothing is justified.", role: "judge", task: "Arbitrate the supplied council proposals and state evidence-backed concurrence or dissent.",
             success_criteria: "Return a schema-valid JSON response with an explicit position and evidence-backed findings.",
             constraints: %w[INTER_MODEL_CONTRACT ROBUSTNESS SINGULARITY],
-            artifact: [truncate_code(code.to_s), rounds].reject(&:empty?).join("\n\n"), prior_findings: findings,
+            artifact: [artifact, rounds].reject(&:empty?).join("\n\n"), prior_findings: findings,
             forbidden: ["invent evidence", "claim tests passed", "expand review scope"]
           )
         end
@@ -54,7 +55,7 @@ module Master
             quality_block: Deliberation.quality_brief(QualityFramework.domain_for(persona.name)),
             question_block: question ? "\nAdversarial question for this turn: #{question}\n" : "",
             hostile_block: hostile_block(persona),
-            safe_code: truncate_code(code.to_s), veto_hint: veto_hint(persona)
+            safe_code: code.to_s, veto_hint: veto_hint(persona)
           }
         end
 
@@ -95,13 +96,6 @@ module Master
 
         def veto_hint(persona)
           veto_role?(persona) ? " Your critical finding vetoes the change; use one only if it must not ship." : ""
-        end
-
-        def truncate_code(code)
-          return code if code.bytesize <= Deliberation::MAX_CODE_BYTES
-
-          @bus&.publish(:council_code_truncated, bytes: code.bytesize, limit: Deliberation::MAX_CODE_BYTES)
-          code.byteslice(0, Deliberation::MAX_CODE_BYTES).scrub + Deliberation::TRUNCATE_MARKER
         end
 
         def critical_finding?(entry)
