@@ -3,37 +3,38 @@
 require_relative "test_helper"
 
 class TestSnapshotArtifact < Minitest::Test
-  # The council's snapshot_artifact byte-truncates file contents (SNAPSHOT_FILE_BYTES = 8000)
-  # via String#b so a byte limit can't be exceeded by a multi-byte char -- but that leaves
-  # the result tagged BINARY. Concatenating it into a UTF-8 prompt (every council persona
-  # does this) raised Encoding::CompatibilityError whenever the byte cut landed mid-character
-  # and the surviving bytes weren't valid ASCII -- confirmed live: every persona failing
-  # identically across every council reading this session, until this was found and fixed.
-  def test_truncated_multibyte_content_stays_valid_utf8
+  def test_multibyte_file_is_preserved_exactly
     Dir.mktmpdir do |dir|
-      # "€" is 3 bytes in UTF-8; repeating it means byte offset 8000 (not a
-      # multiple of 3) reliably lands mid-character.
       path = File.join(dir, "sample.rb")
-      File.write(path, "€" * 4000)
+      source = "€" * 4_000 + "\nlast line\n"
+      File.write(path, source)
 
       result = Master::CLI::CommandRegistry.snapshot_artifact(path)
-
-      refute_equal Encoding::ASCII_8BIT, result.encoding,
-                   "must not stay tagged BINARY -- that's what crashed every council persona"
-      assert result.valid_encoding?, "truncated snapshot must be valid in its own encoding"
+      assert_equal Encoding::UTF_8, result.encoding
+      assert_equal source, result
     end
   end
 
-  def test_truncated_dir_snapshot_stays_valid_utf8
+  def test_directory_snapshot_preserves_every_eligible_file
     Dir.mktmpdir do |dir|
-      File.write(File.join(dir, "a.rb"), "€" * 4000)
-      File.write(File.join(dir, "b.rb"), "hello world\n")
+      expected = 45.times.map do |i|
+        name = format("file_%02d.rb", i)
+        source = "€" * 4_000 + "\nlast line #{i}\n"
+        File.write(File.join(dir, name), source)
+        "--- #{name} ---\n#{source}"
+      end.join("\n\n")
 
       result = Master::CLI::CommandRegistry.snapshot_artifact(dir)
+      assert_equal Encoding::UTF_8, result.encoding
+      assert_equal expected, result
+    end
+  end
 
-      refute_equal Encoding::ASCII_8BIT, result.encoding,
-                   "must not stay tagged BINARY -- that's what crashed every council persona"
-      assert result.valid_encoding?, "truncated dir snapshot must be valid in its own encoding"
+  def test_binary_or_invalid_text_is_rejected_instead_of_scrubbed
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "invalid.rb")
+      File.binwrite(path, "\xFF")
+      assert_raises(ArgumentError) { Master::CLI::CommandRegistry.snapshot_artifact(path) }
     end
   end
 end
