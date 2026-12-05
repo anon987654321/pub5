@@ -19,7 +19,8 @@ module Master
           prompt = format(Deliberation.prompts.fetch("judge"),
                           quality_brief: Deliberation.quality_brief(:general), rounds:)
           findings = feedback.flat_map { |entry| Array(entry[:structured_findings]) }.uniq
-          prompt = [prompt, context && "Review brief and preservation constraints:\n#{context}"].compact.join("\n\n")
+          prompt = [prompt, context && "Review brief and preservation constraints:\n#{context}",
+                    "Reported model coverage: #{model_coverage(feedback).inspect}. Persona diversity is not model independence; even distinct model identifiers do not prove independent model families. Judge evidence, not vote counts."].compact.join("\n\n")
           InterModelContract.wrap_prompt(
             "#{prompt}\nSelect only the strongest actionable repairs after comparing all rounds. Prefer transformations that improve the whole without unintended loss and judge interactions between repairs. Preserve minority objections, reject unsupported consensus, and explain why each selected repair beats its alternatives. Use the finding format in the review brief. Otherwise put the exact repository-relative file and stable line or selector in each finding location and the selected change in proposed_repair. Use the no-actionable-issue finding when nothing is justified.", role: "judge", task: "Arbitrate the supplied council proposals and state evidence-backed concurrence or dissent.",
             success_criteria: "Return a schema-valid JSON response with an explicit position and evidence-backed findings.",
@@ -73,7 +74,7 @@ module Master
 
         def format_round(entry)
           axiom = entry[:axiom] ? "[#{entry[:axiom]}] " : ""
-          "#{axiom}#{entry[:persona]} (#{entry[:role]}): #{entry[:feedback]}"
+          "#{axiom}#{entry[:persona]} (#{entry[:role]}, answering model: #{entry[:model] || 'unknown'}): #{entry[:feedback]}"
         end
 
         def primary_axiom(persona)
