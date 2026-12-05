@@ -19,9 +19,7 @@ module Master
     #   2. Redacted: the published body passes through SecretRedaction and the
     #      residue audit refuses the upload if any secret-shaped line survives
     #      — an unredacted log never leaves the box.
-    #   3. Bounded: at most MAX_BYTES of the most recent log lines are sent;
-    #      a giant run publishes its tail with a truncation marker, never a
-    #      partial middle.
+    #   3. Complete: oversized logs remain local; never publish a partial tail.
     #   4. Explicit opt-in: PUB5_FIX_LOG_PUBLISH=1 enables sharing.
     #      MASTER_LOCAL_ONLY=1 forbids it even with opt-in.
     #
@@ -71,14 +69,16 @@ module Master
 
         return Result.new(skipped: "log publication requires PUB5_FIX_LOG_PUBLISH=1") unless ENABLE_VALUES.include?(setting)
 
-        # Redact before byte-bounding: slicing the tail first can remove a
-        # secret's key name and leave its value looking like ordinary text.
-        full_text = log_text.to_s.encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
-        redacted = ::SecretRedaction.redact(full_text)
-        body, truncated = bounded(redacted)
+        full_text = log_text.to_s.dup.force_encoding(Encoding::UTF_8)
+        return Result.new(skipped: "complete publication requires valid UTF-8") unless full_text.valid_encoding?
+
+        body = ::SecretRedaction.redact(full_text)
+        return Result.new(skipped: "complete log exceeds publication limit (#{body.bytesize}/#{MAX_BYTES} bytes); retained locally") if body.bytesize > MAX_BYTES
+
+        truncated = false
         residue = ::SecretRedaction.residue(body)
         unless residue.empty?
-          return Result.new(skipped: "residue audit refused publication: #{residue.first(3).join('; ')}")
+          return Result.new(skipped: "residue audit refused publication: #{residue.join('; ')}")
         end
 
         if (token = env["GITHUB_TOKEN"].to_s.empty? ? env["GH_TOKEN"].to_s : env["GITHUB_TOKEN"].to_s) && !token.empty?
@@ -91,16 +91,6 @@ module Master
       end
 
       private
-
-      def bounded(text)
-        return [text, false] if text.bytesize <= MAX_BYTES
-
-        marker = "[log truncated to the last #{MAX_BYTES} bytes]\n"
-        # Leave room for the marker and a possible UTF-8 replacement character.
-        limit = MAX_BYTES - marker.bytesize - 3
-        tail = text.byteslice(-limit, limit).scrub
-        ["#{marker}#{tail}", true]
-      end
 
       def gist(run_id:, body:, token:, truncated:)
         payload = {
