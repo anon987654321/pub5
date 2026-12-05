@@ -67,7 +67,13 @@ PRESERVE_FIRST:
     dependencies, configuration, tests and public contracts before planning or
     writing. Record the inventory, revision, content hashes and a fresh
     reference map; an excerpt, assumed caller list or failed read cannot
-    establish understanding. A repository-wide MASTER rewrite requires a
+    establish understanding. Never truncate requested or in-scope source,
+    instructions, evidence, findings, responses or deliverables. Preserve the
+    complete original. If capacity is insufficient, process lossless parts
+    with explicit coverage; otherwise report INCONCLUSIVE or REFUSED. Scoped
+    summaries and authorized redactions cannot stand in for complete evidence.
+    Security and privacy boundaries remain in force.
+    A repository-wide MASTER rewrite requires a
     complete MASTER source inventory and read receipt. If required context is
     missing or exceeds the safe budget, block the affected repair and continue
     every independent in-scope task. Compare materially different
