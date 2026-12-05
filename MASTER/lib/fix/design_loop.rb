@@ -201,7 +201,7 @@ module Master
         end)
         BestOfN.distinct_changes(reviewed) do |candidate|
           candidate_signature(candidate)
-        end.first(BestOfN::MAX_N)
+        end.first(BestOfN::MAX_N + BestOfN::SYNTHESIS_ROUNDS)
       end
 
       def candidate_signature(candidate)
