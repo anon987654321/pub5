@@ -308,16 +308,14 @@ module Master
 
       class ReadFile < RubyLLM::Tool
         include ToolForwarding
-        DEFAULT_LIMIT = 2000
-
-        description "Read a file with line numbers and a whole-file SHA-256 receipt. The receipt distinguishes content=full from content=partial; use full=true when complete contents are required."
+        description "Read a file with line numbers and a whole-file SHA-256 receipt. Complete by default; an explicitly requested range includes coverage and a continuation offset."
         parameter :path, description: "File path relative to project root", required: true
         parameter :offset, description: "First line to read (0-indexed)", type: "integer", required: false
-        parameter :limit, description: "Maximum number of lines to return unless full=true", type: "integer", required: false
-        parameter :full, description: "Read the complete file without the normal line cap", type: "boolean", required: false
+        parameter :limit, description: "Optional requested range length; omit for complete contents", type: "integer", required: false
+        parameter :full, description: "Ignore an explicit line limit; preserve the requested offset", type: "boolean", required: false
 
-        def execute(path:, offset: 0, limit: DEFAULT_LIMIT, full: false)
-          forward(path: path.to_s, offset: offset.to_i, limit: limit.to_i, full: full == true)
+        def execute(path:, offset: 0, limit: nil, full: false)
+          forward(path: path.to_s, offset: offset.to_i, limit: limit&.to_i, full: full == true)
         end
       end
 
