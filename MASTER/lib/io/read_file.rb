@@ -9,7 +9,7 @@ module Master
       include PathGuard
       TIER = :safe
       NAME = "read_file".freeze
-      DESCRIPTION = "Read a file with line numbers and a whole-file SHA-256 receipt. Guarded to project root; Complete by default; explicit ranges include coverage receipts.".freeze
+      DESCRIPTION = "Read a file with line numbers and a whole-file SHA-256 receipt. Guarded to project root; complete by default; explicit ranges include coverage receipts.".freeze
 
       def initialize(root:, undo:, event_bus: nil, ground_truth: nil)
         @root = File.realpath(root)
@@ -61,8 +61,10 @@ module Master
       private
 
       def format_file_slice(full_path, offset:, limit:, hashline:, full:)
-        lines = File.readlines(full_path)
-        content = lines.join
+        content = File.binread(full_path).force_encoding(Encoding::UTF_8)
+        return Result.err("complete text read requires valid UTF-8", category: :validation) unless content.valid_encoding?
+
+        lines = content.lines
         digest = Digest::SHA256.hexdigest(content)
         if @ground_truth && !@ground_truth.record_read!(full_path, content:)
           return Result.err("read completed but its ground-truth receipt could not be recorded", category: :infrastructure)
