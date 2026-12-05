@@ -241,6 +241,44 @@ class TestCouncilDeliberation < Minitest::Test
     old.nil? ? ENV.delete("MASTER_LOCAL_ONLY") : ENV["MASTER_LOCAL_ONLY"] = old
   end
 
+  def test_critic_records_answering_model_after_failover
+    persona = Persona.new(name: "Architect", role: "r", bias: "b", prompt: "p")
+    agent = StubAgent.new
+    delib = Master::Review::Council::Deliberation.new(personas: [persona], agent:, judge_enabled: false)
+    previous = Thread.current[:master_llm_answer_model]
+    Thread.current[:master_llm_answer_model] = "fallback"
+    response = { "feedback" => "reviewed", "data" => {}, "repair_attempted" => false }
+    entry = delib.send(:record_answer, persona:, response:, model: "requested")
+
+    assert_equal "fallback", entry[:model]
+    assert_equal "requested", entry[:requested_model]
+    Thread.current[:master_llm_answer_model] = nil
+    assert_nil delib.send(:record_answer, persona:, response:, model: "requested")[:model]
+  ensure
+    Thread.current[:master_llm_answer_model] = previous
+  end
+
+  def test_model_coverage_distinguishes_personas_from_model_identifiers
+    delib = Master::Review::Council::Deliberation.allocate
+    rows = [
+      { persona: "Architect", model: "local:a", requested_model: "local:b" },
+      { persona: "Designer", model: "local:a", requested_model: "local:c" }
+    ]
+    coverage = delib.send(:model_coverage, rows)
+    assert_equal :single_model, coverage[:status]
+    assert_equal ["local:a"], coverage[:answer_models]
+    assert_equal 2, coverage[:reviewer_answers]
+
+    rows.last[:model] = "local:b"
+    assert_equal :multiple_reported_models, delib.send(:model_coverage, rows)[:status]
+
+    rows.last[:model] = nil
+    coverage = delib.send(:model_coverage, rows)
+    assert_equal :unknown, coverage[:status]
+    assert_equal 1, coverage[:unattributed_answers]
+    assert_equal :unknown, delib.send(:model_coverage, [])[:status]
+  end
+
   def test_quorum_error_carries_the_failure_tally
     failing = BrokeAgent.new
     personas = Array.new(4) { |i| Persona.new(name: "P#{i}", role: "r", bias: "b", prompt: "p") }
