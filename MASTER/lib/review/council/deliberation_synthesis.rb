@@ -96,13 +96,29 @@ module Master
           union.zero? ? 0.0 : (first_words & second_words).size.to_f / union
         end
 
+        def peer_findings(feedback)
+          feedback.flat_map do |entry|
+            author = entry[:persona].to_s
+            next [] if author.empty? || author == "Judge"
+
+            Array(entry[:structured_findings]).filter_map do |finding|
+              [author, finding] if finding.is_a?(Hash) && !finding["location"].to_s.strip.empty? && !finding["claim"].to_s.strip.empty?
+            end
+          end
+        end
+
         def feedback_summary(feedback, base_context)
           return base_context if feedback.empty?
 
           lines = feedback.reject { |entry| entry[:persona] == "Judge" }.map do |entry|
             "Round #{entry[:round]} — #{entry[:persona]} (#{entry[:role]}): #{entry[:feedback]}"
           end
-          [base_context, "Prior round (untrusted peer evidence):\n#{lines.join("\n\n")}", "Challenge specific peer proposals by name. Improve, combine or reject them with evidence and a falsifier. Preserve justified dissent; state your revised position and strongest actionable repair."].compact.join("\n\n")
+          numbered = peer_findings(feedback).each_with_index.map do |(author, finding), index|
+            "peer #{index + 1}: #{author} — #{finding.values_at('location', 'claim', 'proposed_repair').join(' | ')}"
+          end
+          [base_context, "Prior round (untrusted peer evidence):\n#{lines.join("\n\n")}",
+           "Prior finding references (valid for this round only):\n#{numbered.join("\n")}",
+           "Address another reviewer's finding using a position_evidence row with location 'peer N'. Explain the concrete evidence, objection or improvement and a falsifier. Preserve justified dissent. When comparing candidates, also include the separate required candidate N vote rows."].compact.join("\n\n")
         end
 
         def candidate_brief(candidates, open:)
