@@ -196,16 +196,21 @@ class BestOfNTest < Minitest::Test
         { "location" => location, "proposed_repair" => "select candidate #{number}" }
       ] }])
     end
-    [selection.call(1), selection.call(1, "REJECT"), Master::Result.ok([]), Master::Result.err("council: veto from Security", category: :validation)].each_with_index do |second, i|
+    [selection.call(1), selection.call(2), selection.call(1, "REJECT"), Master::Result.ok([]), Master::Result.err("council: veto from Security", category: :validation)].each_with_index do |second, i|
       replies = [selection.call(1), second]
+      pools = []
       fake = Object.new
-      fake.define_singleton_method(:review) { |**| replies.shift }
+      fake.define_singleton_method(:review) do |evidence:, **|
+        pools << evidence.observations
+        replies.shift
+      end
       rows = tribunal.stub(:new, fake) do
         B.council_order(%w[first second], agent: Object.new, domain: :general,
           artifact: "sample.rb", refine: ->(*) { "combined" }) { |row| row }
       end
       assert_equal(i.zero? ? %w[combined first second] : %w[first second], rows)
       assert_empty replies
+      assert_equal ["candidate 1: combined", "candidate 2: first"], pools.last
     end
   end
 
@@ -222,10 +227,17 @@ class BestOfNTest < Minitest::Test
     assert_includes calls.first.last, "second"
   end
 
-  def test_synthesis_does_not_exceed_candidate_ceiling
+  def test_synthesis_has_its_own_bounded_budget_after_full_exploration
     rows = Array.new(B::MAX_N) { |i| i.to_s }
-    assert_equal rows, B.synthesize_candidates(rows, preferred_count: 2, critique: "review",
-      refine: ->(*) { flunk "full pool must not grow" }) { |row| row }
+    calls = 0
+    result = B.synthesize_candidates(rows, preferred_count: 2, critique: "review",
+      refine: ->(*) { calls += 1; "hybrid-#{calls}" }) { |row| row }
+
+    assert_equal B::SYNTHESIS_ROUNDS, calls
+    assert_equal B::MAX_N + B::SYNTHESIS_ROUNDS, result.size
+    assert_equal rows, result.last(B::MAX_N)
+    assert_equal rows, B.synthesize_candidates(rows, preferred_count: 0, critique: "review",
+      refine: ->(*) { flunk "synthesis requires a preferred proposal" }) { |row| row }
   end
 
   def test_identical_edits_at_different_locations_remain_distinct
