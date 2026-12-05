@@ -68,6 +68,22 @@ class TestIoTools < Minitest::Test
     end
   end
 
+  def test_read_file_preserves_utf8_and_rejects_invalid_text
+    with_root do |root|
+      source = "Søknad €\n" * 2_005
+      write(root, "utf8.txt", source)
+      tool = Master::Io::ReadFile.new(root:, undo: nil)
+      result = tool.call(path: "utf8.txt").value!
+      assert_equal Encoding::UTF_8, result.encoding
+      assert_includes result, "2005\tSøknad €"
+      assert_includes result, Digest::SHA256.hexdigest(source)
+      assert_includes result, "content=full"
+
+      File.binwrite(File.join(root, "invalid.txt"), "\xFF")
+      assert tool.call(path: "invalid.txt").err?
+    end
+  end
+
   def test_delete_path_removes_files_and_requires_governor
     with_root do |root|
       path = write(root, "remove.txt", "gone\n")
