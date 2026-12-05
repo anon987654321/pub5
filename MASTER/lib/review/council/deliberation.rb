@@ -813,7 +813,7 @@ module Master
 
         def format_prior_turns(entries)
           lines = entries.map do |entry|
-            "#{entry[:persona]} (#{entry[:role]}): #{entry[:feedback].to_s.lines.first(3).join.strip}"
+            "#{entry[:persona]} (#{entry[:role]}): #{entry[:feedback]}"
           end
           lines.join("\n\n")
         end
