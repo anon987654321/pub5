@@ -87,6 +87,35 @@ class TestCouncilDeliberation < Minitest::Test
     end
   end
 
+  def test_empty_candidate_exploration_cannot_converge_or_arbitrate
+    deliberation = Master::Review::Council::Deliberation.allocate
+    deliberation.instance_variable_set(:@candidate_limit, 10)
+    deliberation.instance_variable_set(:@judge_enabled, true)
+    feedback = %w[Architect Designer].map do |name|
+      { persona: name, position: "mixed", position_reason: "reviewed",
+        position_evidence: [{ "location" => "code", "evidence" => "observed" }],
+        structured_findings: [] }
+    end
+    calls = 0
+    review = ->(*, **) { calls += 1; Master::Result.ok(feedback) }
+
+    deliberation.stub(:review, review) do
+      deliberation.stub(:collect_candidates, []) do
+        deliberation.stub(:peer_exchange?, true) do
+          deliberation.stub(:converged?, true) do
+            deliberation.stub(:append_judge_synthesis, ->(**) { flunk "arbitration without candidates" }) do
+              result = deliberation.review_convergent("code", max_rounds: 5)
+              assert result.err?
+              assert_equal :inconclusive, result.category
+              assert_match(/candidate exploration incomplete \(0\/10\)/, result.message)
+              assert_equal 3, calls
+            end
+          end
+        end
+      end
+    end
+  end
+
   def test_candidate_deduplication_preserves_conflicting_mechanisms
     cherry = Master::Review::Council::Critique::CherryPick
     pairs = [
