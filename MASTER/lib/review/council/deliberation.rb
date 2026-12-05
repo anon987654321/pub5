@@ -662,9 +662,11 @@ module Master
 
           temperature = persona.respond_to?(:temperature) ? persona.temperature : nil
           request_prompt = build_prompt(persona:, code:, context:, prior_findings:)
+          Thread.current[:master_llm_answer_model] = nil
           response = InterModelContract.exchange(
             prompt: request_prompt, role: "critic", bus: @bus, model:, prior_findings:,
           ) do |outbound, retrying|
+            Thread.current[:master_llm_answer_model] = nil
             chosen_temperature = retrying ? 0.0 : temperature
             if @local_only
               @agent.ask_once(outbound, model:, image:, temperature: chosen_temperature, local_only: true)
@@ -681,7 +683,8 @@ module Master
         end
 
         def record_answer(persona:, response:, model:)
-          entry = persona_entry(persona, response.fetch("feedback"), model)
+          entry = persona_entry(persona, response.fetch("feedback"), Thread.current[:master_llm_answer_model])
+          entry[:requested_model] = model
           entry[:position] = response.dig("data", "position")
           entry[:position_reason] = response.dig("data", "position_reason")
           entry[:position_evidence] = response.dig("data", "position_evidence")
