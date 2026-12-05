@@ -288,16 +288,22 @@ module Master
         end
 
         def peer_exchange?(previous, current)
-          prior = previous.select { |entry| Array(entry[:structured_findings]).any? }
-                          .map { |entry| entry[:persona].to_s }.reject(&:empty?).uniq
-          return false if prior.size < 2
+          findings = peer_findings(previous)
+          authors = findings.map(&:first).uniq
+          return false if authors.size < 2
 
           responders = current.select do |entry|
             name = entry[:persona].to_s
-            !name.empty? && name != "Judge" && (prior - [name]).any? &&
-              %w[concur dissent mixed].include?(entry[:position]) &&
-              !entry[:position_reason].to_s.strip.empty? &&
-              Array(entry[:position_evidence]).any?
+            next false unless authors.include?(name) && %w[concur dissent mixed].include?(entry[:position])
+            next false if entry[:position_reason].to_s.strip.empty?
+
+            Array(entry[:position_evidence]).any? do |row|
+              next false unless row.is_a?(Hash) && !row["evidence"].to_s.strip.empty?
+
+              match = row["location"].to_s.match(/\Apeer ([1-9]\d*)\z/i)
+              index = match && match[1].to_i - 1
+              index && index < findings.size && findings[index].first != name
+            end
           end
           responders.map { |entry| entry[:persona] }.uniq.size >= 2
         end
