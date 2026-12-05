@@ -17,7 +17,6 @@ module Master
     module FixTrace
       PICK_CHARS = 200
       DIFF_LINES = 30
-      PATCH_LINES = 2000
 
       module_function
 
@@ -87,7 +86,9 @@ module Master
       def record(name, kind, data)
         return false if ENV["MASTER_IN_PROOF"] == "1" && ENV["MASTER_FIX_TRANSCRIPT_ROOT"].to_s.empty?
 
-        transcript.append(name, { kind: kind.to_s }.merge(data))
+        saved = transcript.append(name, { kind: kind.to_s }.merge(data))
+        say("fix0", "INCONCLUSIVE: transcript record could not be persisted (#{name}/#{kind})") unless saved
+        saved
       end
 
       # council critique
@@ -172,7 +173,7 @@ module Master
         diff = diff_of(old_src, new_src)
         added = diff.count { |l| l.start_with?("+") && !l.start_with?("+++") }
         removed = diff.count { |l| l.start_with?("-") && !l.start_with?("---") }
-        attempt.merge!(law: law.to_s, file: file.to_s, patch: diff.first(PATCH_LINES).join, added:, removed:)
+        attempt.merge!(law: law.to_s, file: file.to_s, patch: diff.join, added:, removed:)
         say("fix0", "#{law} #{File.basename(file.to_s)} proposed +#{added} -#{removed}")
         diff.first(DIFF_LINES).each { |line| say("fix0", "  #{line.chomp}") } if verbose?
         nil
