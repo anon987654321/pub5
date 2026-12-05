@@ -36,6 +36,10 @@ module Master
           payload = build_payload(preset)
           @bus&.publish(@mode[:start_event], files: payload[:files], personas: panel.map(&:name))
 
+          if payload[:coverage][:read] != payload[:coverage][:supplied]
+            return Master::Result.err("critique: incomplete source coverage (#{payload[:coverage][:read]}/#{payload[:coverage][:supplied]})", category: :inconclusive)
+          end
+
           result = deliberate(panel, payload)
           return result unless result.ok?
 
@@ -281,17 +285,12 @@ module Master
                   else
                     Array(preset["files"]).any? ? preset["files"] : @mode[:files]
                   end
-          source_limit = @mode[:max_bytes]
-          if @mode[:quality_kind] == :general && files.any?
-            # Reserve room for the envelope and give every named source a share of the input.
-            source_limit = (Deliberation::MAX_CODE_BYTES * 3 / 4) / files.size
-          end
-          sources = files.filter_map { |file| read_source(file, source_limit) }
+          sources = files.filter_map { |file| read_source(file) }
           combined = sources.map { |source| source[:text] }.join("\n\n")
           metrics = mix_metrics_block if @mode[:include_mix_metrics]
           combined = [metrics, combined].compact.join("\n\n") if metrics
           combined = [@visual_context, combined].compact.join("\n\n") if @visual_context
-          coverage = { supplied: files.size, read: sources.size, excerpts: sources.count { |row| row[:excerpt] } }
+          coverage = { supplied: files.size, read: sources.size, excerpts: 0 }
           { combined:, files:, metrics:, coverage:, visual_image: @visual_image }
         end
 
@@ -305,7 +304,7 @@ module Master
           "mix metrics unavailable: #{e.message}"
         end
 
-        def read_source(rel, limit)
+        def read_source(rel)
           # @files_override entries (whatever /scan or /fix just processed)
           # come in as absolute paths already; preset/mode file lists are
           # MASTER-root-relative.
@@ -313,12 +312,12 @@ module Master
           return unless File.file?(path)
 
           label = File.expand_path(path).delete_prefix("#{Master::REPO_ROOT}/")
-          raw = File.binread(path, limit + 1).to_s
-          return if raw.empty? || raw.include?("\0")
+          text = File.binread(path).force_encoding(Encoding::UTF_8)
+          return unless text.valid_encoding? && !text.include?("\0")
 
-          excerpt = raw.bytesize > limit
-          text = raw.byteslice(0, limit).force_encoding(Encoding::UTF_8).scrub
-          { text: "file: #{label}\n#{text}#{"\n... [source excerpt]" if excerpt}", excerpt: }
+          { text: "file: #{label}\n#{text}", excerpt: false }
+        rescue SystemCallError
+          nil
         end
       end
     end
