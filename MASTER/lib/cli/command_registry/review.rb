@@ -20,10 +20,6 @@ module Master
     module CommandRegistry
       module_function
 
-      SNAPSHOT_FILE_BYTES = 8_000
-      SNAPSHOT_DIR_FILE_BYTES = 1_200
-      SNAPSHOT_DIR_TOTAL_BYTES = 32_000
-      SNAPSHOT_DIR_FILE_LIMIT = 40
       SNAPSHOT_EXTENSIONS = %w[.rb .erb .yml].freeze
       SNAPSHOT_SKIP_SEGMENTS = %w[
         .git .bundle node_modules vendor tmp log coverage storage cache dist build knowledge public var
@@ -1248,57 +1244,47 @@ module Master
       end
 
       def snapshot_artifact(abs_path)
-        return "not found: #{abs_path}" unless File.exist?(abs_path)
-        return snapshot_truncate(File.read(abs_path), SNAPSHOT_FILE_BYTES) if File.file?(abs_path)
+        raise ArgumentError, "not found: #{abs_path}" unless File.exist?(abs_path)
+        raise ArgumentError, "snapshot target is a symlink: #{abs_path}" if File.symlink?(abs_path)
+        return snapshot_text(abs_path) if File.file?(abs_path)
 
         files = snapshot_files(abs_path)
         files.map do |f|
-          "--- #{f.sub(abs_path + "/", "")} ---\n#{snapshot_truncate(File.read(f), SNAPSHOT_DIR_FILE_BYTES)}"
-        end.join("\n\n")[0, SNAPSHOT_DIR_TOTAL_BYTES]
+          "--- #{f.sub(abs_path + "/", "")} ---\n#{snapshot_text(f)}"
+        end.join("\n\n")
       end
 
-      # Byte-truncate via .b (so a byte limit can't be exceeded by a
-      # multi-byte char) but re-tag as UTF-8 and scrub afterward -- callers
-      # concatenate this into UTF-8 prompt text, and a truncation boundary
-      # landing mid-character otherwise raises Encoding::CompatibilityError
-      # the moment it's joined with anything not itself forced to BINARY
-      # (confirmed live: every council persona failing with exactly that
-      # error, tracing back to this truncation never restoring the tag).
-      def snapshot_truncate(text, byte_limit)
-        text.b[0, byte_limit].force_encoding("UTF-8").scrub
+      def snapshot_text(path)
+        text = File.binread(path).force_encoding(Encoding::UTF_8)
+        raise ArgumentError, "snapshot requires valid UTF-8 text: #{path}" unless text.valid_encoding? && !text.include?("\0")
+
+        text
       end
 
       def snapshot_files(abs_path)
         pending = [abs_path]
         files = []
-        until pending.empty? || files.size >= SNAPSHOT_DIR_FILE_LIMIT
+        until pending.empty?
           scan_snapshot_dir(pending.shift, pending, files)
         end
         files
       end
 
+      # Scope excludes dependency, generated and symlinked entries, not
+      # eligible source files that happen to exceed a size or count limit.
       def scan_snapshot_dir(current, pending, files)
         Dir.children(current).sort.each do |entry|
           path = File.join(current, entry)
-          next if snapshot_skip_path?(path)
+          next if SNAPSHOT_SKIP_SEGMENTS.include?(entry) || File.symlink?(path)
 
           add_snapshot_entry(path, pending, files)
-          break if files.size >= SNAPSHOT_DIR_FILE_LIMIT
         end
-      rescue StandardError => e
-        Master::Ground::Swallow.log(e, context: "CommandRegistry.scan_snapshot_dir")
-        nil
       end
 
       def add_snapshot_entry(path, pending, files)
         return pending << path if File.directory?(path)
 
         files << path if snapshot_file?(path)
-      end
-
-      def snapshot_skip_path?(path)
-        segments = path.split(File::SEPARATOR)
-        SNAPSHOT_SKIP_SEGMENTS.any? { |segment| segments.include?(segment) }
       end
 
       def snapshot_file?(path)
