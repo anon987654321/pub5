@@ -152,20 +152,35 @@ class TestCouncilDeliberation < Minitest::Test
     assert_equal({ 1 => ["Designer"] }, votes.transform_values(&:keys))
   end
 
-  def test_peer_exchange_requires_two_distinct_structured_responses
+  def test_peer_exchange_requires_two_distinct_cross_reviewer_references
     deliberation = Master::Review::Council::Deliberation.allocate
     prior = %w[Architect Security].map do |name|
-      { persona: name, structured_findings: [{ "claim" => "observed" }] }
+      { persona: name, structured_findings: [{ "location" => "file.rb:1", "claim" => "observed" }] }
     end
-    answers = prior.map do |entry|
-      entry.merge(position: "mixed", position_reason: "counterexample",
-                  position_evidence: [{ "location" => "code", "evidence" => "counterexample" }])
+    answer = ->(name, location, evidence = "specific counterexample") do
+      { persona: name, position: "mixed", position_reason: "counterexample",
+        position_evidence: [{ "location" => location, "evidence" => evidence }] }
     end
+    a = answer.call("Architect", "peer 2")
+    b = answer.call("Security", "peer 1")
 
-    assert deliberation.send(:peer_exchange?, prior, answers)
-    refute deliberation.send(:peer_exchange?, prior, [answers.first, answers.first])
-    refute deliberation.send(:peer_exchange?, prior, prior)
-    refute deliberation.send(:peer_exchange?, [], answers)
+    assert deliberation.send(:peer_exchange?, prior, [a, b])
+    refute deliberation.send(:peer_exchange?, prior, [a, a])
+    refute deliberation.send(:peer_exchange?, prior, [answer.call("Architect", "file.rb:1"), b])
+    refute deliberation.send(:peer_exchange?, prior, [answer.call("Architect", "peer 1"), b])
+    refute deliberation.send(:peer_exchange?, prior, [answer.call("Architect", "peer 3"), b])
+    refute deliberation.send(:peer_exchange?, prior, [answer.call("Architect", "peer 0"), b])
+    refute deliberation.send(:peer_exchange?, prior, [answer.call("Architect", "peer 2", " "), b])
+    refute deliberation.send(:peer_exchange?, prior, [answer.call("Judge", "peer 2"), b])
+    refute deliberation.send(:peer_exchange?, prior, [answer.call("Other", "peer 2"), b])
+    refute deliberation.send(:peer_exchange?, [], [a, b])
+    refute deliberation.send(:peer_exchange?, prior, [answer.call("Architect", "candidate 2"), b])
+    refute deliberation.send(:peer_exchange?, prior, [a, b.merge(position: "independent")])
+
+    summary = deliberation.send(:feedback_summary, prior, nil)
+    assert_includes summary, "peer 1: Architect"
+    assert_includes summary, "peer 2: Security"
+    assert_includes summary, "candidate N vote rows"
   end
 
   def test_explicit_veto_does_not_require_a_full_panel
