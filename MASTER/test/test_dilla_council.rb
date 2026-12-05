@@ -14,7 +14,7 @@ class TestDillaCouncil < Minitest::Test
     dilla = modes[:dilla]
     assert_equal "dilla_critique", dilla[:preset_key]
     assert dilla[:include_mix_metrics]
-    assert_operator dilla[:max_bytes], :>=, 400_000
+    refute dilla.key?(:max_bytes)
     # 967424596 retired per-mode ideation prompts; the panel's specialists compare repairs.
     assert_includes dilla[:panel], "Hip-Hop Producer"
     assert_includes dilla[:files], "../STUDIO/dilla/dilla.rb"
