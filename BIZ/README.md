@@ -174,7 +174,7 @@ documents density acceptance, it names DENSITY_kanso, not a private rule.
 A BIZ package that grows a Rails app later inherits the RAILS entry pattern
 (`MASTER/data/css_architecture.yml` and the existing RAILS entry stylesheets) unchanged.
 
-## ## The folder law
+## The folder law
 
 Each published workstream folder contains only its reader-facing HTML, its
 optional SVG mark and the PDF printed from that HTML. This keeps the published
